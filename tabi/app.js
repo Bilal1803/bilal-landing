@@ -662,8 +662,8 @@ function prepTip(){
 const dkey=i=>{const t=dayDate(i);return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};
 const ateKey=m=>dkey(clamp(S.day,0,(S.plan?.days.length||1)-1))+'|'+clamp(m??S.member,0,S.family.length-1);
 const ateList=m=>(S.ate||{})[ateKey(m)]||[];
-function eaten(d,mi){
-  const L=ateList(mi),t={k:0,p:0,f:0,c:0,n:0};
+function eaten(d,mi,di){
+  const L=di==null?ateList(mi):((S.ate||{})[dkey(di)+'|'+mi]||[]),t={k:0,p:0,f:0,c:0,n:0};
   L.forEach(k=>{
     if(String(k).startsWith('e')){const e=d.extra?.[+String(k).slice(1)];if(!e||e.j!==mi)return;const P=PROD[e.pid],q=e.g/100;t.k+=P.k*q;t.p+=P.p*q;t.f+=P.f*q;t.c+=P.c*q;t.n++;return}
     const x=d.meals[+k];if(!x?.rid)return;const r=plannedRecipe(S.plan,x.rid),f=x.fac[mi]||0;if(!f)return;
@@ -699,7 +699,7 @@ function vHome(){
   ${missingNote(rec)}
   <div class="days">${S.plan.days.map((_,i)=>{const dt=dayDate(i);const ck=S.plan.days[i].meals.some(x=>x.prep),ti=todayIdx();return `<button class="dchip tap ${i===S.day?'on':''} ${ck?'ck':''} ${i<ti?'past':''} ${i===ti?'today':''}" data-act="day" data-v="${i}" ${ck?'title="День готовки"':''}>${WD[dt.getDay()]}<b>${dt.getDate()}</b>${ck?'<i class="pot"></i>':''}</button>`}).join('')}</div>
   ${S.family.length>1?`<div class="ctl">${seg('member',mi,S.family.map((x,i)=>[i,esc(x.name||'Без имени')]))}</div>`:''}
-  ${(()=>{const e=eaten(d,mi),pc=(a,b)=>Math.min(a/Math.max(b,1),1)*100,mini=(l,a,b,col)=>`<div class="km"><span>${l} <b>${Math.round(a)}</b>/${b} г</span><div class="mb"><i style="width:${pc(a,b)}%;background:${col}"></i></div></div>`;
+  ${(()=>{const e=hTotals(dkey(S.day)),pc=(a,b)=>Math.min(a/Math.max(b,1),1)*100,mini=(l,a,b,col)=>`<div class="km"><span>${l} <b>${Math.round(a)}</b>/${b} г</span><div class="mb"><i style="width:${pc(a,b)}%;background:${col}"></i></div></div>`;
     return `<div class="kcard" role="group" aria-label="Съедено за день"><div class="kc1"><span class="kt">${e.n?'Съедено':'Отмечайте съеденное ✓'}</span><span class="kv"><b class="cn" data-ck="ate" data-n="${Math.round(e.k)}">${Math.round(e.k).toLocaleString('ru-RU')}</b> / ${t.kcal.toLocaleString('ru-RU')} ккал</span></div>
     <div class="kb2"><i style="width:${pc(e.k,t.kcal)}%"></i><s style="left:${pc(v.k,t.kcal)}%" title="по меню"></s></div>
     <div class="kms">${mini('Б',e.p,t.p,'var(--pro)')}${mini('Ж',e.f,t.f,'var(--fat)')}${mini('У',e.c,t.c,'var(--carb)')}</div></div>`})()}
@@ -1249,7 +1249,9 @@ function bindSlide(){
 }
 
 /* ------------------------------ отрисовка ------------------------------ */
-const TABS=[['home','Сегодня',I.home],['basket','Корзина',I.cart],['recipes','Рецепты',I.book],['profile','Профиль',I.user]];
+I.health='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/><path d="M3 12h4l2-4 3 8 2-4h7"/></svg>';
+I.camera='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h4l2-3h4l2 3h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>';
+const TABS=[['home','Сегодня',I.home],['basket','Корзина',I.cart],['recipes','Рецепты',I.book],['health','Здоровье',I.health],['profile','Профиль',I.user]];
 function render(keepScroll){ resub();
   const y=scrollY;
   const app=$('#app'),tb=$('#tabbar');
@@ -1257,7 +1259,7 @@ function render(keepScroll){ resub();
   if(WIZ!=null){app.innerHTML='';tb.style.display='none';$('#layer').innerHTML=vWiz();bindInputs();afterRender($('#layer'));return}
   if($('#layer .onb,#layer .wiz'))$('#layer').innerHTML='';
   tb.style.display='';
-  const html={home:vHome,basket:vBasket,recipes:vRecipes,profile:vProfile}[S.tab]();
+  const html={home:vHome,basket:vBasket,recipes:vRecipes,health:vHealth,profile:vProfile}[S.tab]();
   /* тот же экран — меняем только изменившееся (переходы кнопок и переключателей проигрываются);
      другой экран — рисуем заново с появлением блоков */
   if(keepScroll&&app.dataset.tab===S.tab&&app.firstElementChild){morph(app,html.replace('class="screen','class="screen still'))}
@@ -1465,7 +1467,7 @@ const A={
   wizDone:()=>{if(WIZ===3&&!WPV&&!activeStores().length){toast('Включите хотя бы один магазин','shopping_cart');return}
     if((!S.plan||S.dirty)&&!generate(false))return;
     transition(()=>{WIZ=null;WPV=false;S.onb=true;S.tab='home';save();render();scrollTo(0,0)},'fade');toast('Готово! Меню и корзина собраны','sparkles')},
-  reset:()=>{if(confirm('Удалить все данные приложения и начать заново?')){localStorage.removeItem(KEY);location.reload()}}
+  reset:()=>{if(confirm('Удалить все данные приложения и начать заново?')){localStorage.removeItem(KEY);localStorage.removeItem(HKEY);location.reload()}}
 };
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-act]');if(!a)return;
