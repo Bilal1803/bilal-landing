@@ -1251,7 +1251,7 @@ function bindSlide(){
 /* ------------------------------ отрисовка ------------------------------ */
 I.health='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/><path d="M3 12h4l2-4 3 8 2-4h7"/></svg>';
 I.camera='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h4l2-3h4l2 3h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>';
-const TABS=[['home','Сегодня',I.home],['basket','Корзина',I.cart],['recipes','Рецепты',I.book],['health','Здоровье',I.health],['profile','Профиль',I.user]];
+const TABS=[['home','Сегодня',I.home],['basket','Корзина',I.cart],['recipes','Рецепты',I.book],['health','Сканер',I.camera],['profile','Профиль',I.user]];
 function render(keepScroll){ resub();
   const y=scrollY;
   const app=$('#app'),tb=$('#tabbar');
