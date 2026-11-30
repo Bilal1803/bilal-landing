@@ -21,7 +21,6 @@
 @media(prefers-reduced-motion:reduce){.scan-track>i,.scanner-primary,.scanner-gallery{transition:none}.scan-progress.is-waiting .scan-track::after{animation:none;opacity:.5}}
 @media(max-width:350px){.scanner-hero{padding:18px;border-radius:28px}.scanner-hero h1{font-size:32px}.scanner-visual{height:134px;max-width:210px}.scanner-plate{width:112px;height:112px}.health-section-heading{align-items:flex-start;flex-direction:column;gap:4px}}
 .app:has(.health-screen){padding-bottom:calc(120px + env(safe-area-inset-bottom));scroll-padding-bottom:110px}
-body:has(.health-screen) .tabbar .tab.on{background:rgba(255,255,255,.14);color:#fff}
 .health-workspace,.health-scan-column,.health-journal{min-width:0}
 .scanner-hero{margin-bottom:16px;padding:20px}
 .scanner-visual{height:90px;max-width:190px;margin:16px auto 12px;background:none}
