@@ -47,13 +47,3 @@ body:has(.health-screen) .tabbar .tab.on{background:rgba(255,255,255,.14);color:
 .health-advice>summary span.health-advice-chevron{display:grid;place-items:center;rotate:90deg;width:32px;height:32px;transition:rotate .15s cubic-bezier(.2,0,0,1)}
 .health-advice-chevron svg{width:16px;height:16px}.health-advice[open]>summary span.health-advice-chevron{rotate:-90deg}
 .health-source{font-size:12px;line-height:1.6;color:var(--ink2);border-top:1px solid var(--line);margin:0;padding:16px 0 20px}.health-source a{display:block;margin-bottom:6px}
-@media(min-width:900px){
- .app:has(.health-screen){max-width:1160px;margin:94px auto 0;padding:20px 32px 40px;height:calc(100dvh - 94px)}
- body:has(.health-screen)::after{inset:0 0 auto;height:94px}
- body:has(.health-screen) .tabbar{top:18px;bottom:auto;left:50%;translate:-50% 0}
- body:has(.health-screen) .tabbar .tab{width:auto;padding:0 18px}
- body:has(.health-screen) .tabbar .tl{max-width:100px;opacity:1}
- .health-screen>.top{margin-bottom:24px}.health-workspace{display:grid;grid-template-columns:minmax(300px,.8fr) minmax(0,1.2fr);gap:36px;align-items:start}
- .health-scan-column{position:sticky;top:24px}.scanner-hero{padding:26px;border-radius:32px}.scanner-visual{height:134px;max-width:240px;margin:22px auto}.scanner-plate{width:112px;height:112px}.scanner-hero h1{font-size:38px}
- .health-journal>.health-section-heading{margin-top:0}
-}
