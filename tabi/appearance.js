@@ -15,7 +15,7 @@
     const theme=state.theme==='system'?(media?.matches?'dark':'light'):state.theme;
     root.dataset.theme=theme;root.dataset.accent=state.accent;root.dataset.themePreference=state.theme;
     root.style.colorScheme=theme;
-    const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==='dark'?'#0A101A':'#F4F6F8';
+    const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=theme==='dark'?'#101217':'#EEF0F3';
     if(animate){void root.offsetHeight;requestAnimationFrame(()=>requestAnimationFrame(()=>root.classList.remove('theme-changing')))}
     window.dispatchEvent(new CustomEvent('tabi:appearance',{detail:{...state,resolvedTheme:theme}}));
   }
