@@ -1045,6 +1045,7 @@ function vProfile(){
   ${sec('Вкусы',pPrefs(),'taste',false,[PREFS.filter(p=>S.prefs[p.id]).length&&PREFS.filter(p=>S.prefs[p.id]).map(p=>p.n).join(', '),S.likes.length&&S.likes.length+' любимых',(S.nodish||[]).length&&'не предлагаем '+S.nodish.length].filter(Boolean).join(' · ')||'','heart')}
   ${sec('Кухня и запасы',pPantry(),'pan',false,[PREP()>1&&'готовка раз в '+PREP()+' дня',!kit().oven&&'без духовки',!kit().stove&&'без плиты',kit().mc&&'мультиварка',Object.keys(S.pantry).length&&Object.keys(S.pantry).length+' дома'].filter(Boolean).join(' · '),'house')}
   ${sec('Ещё',`<div class="list">
+    <button class="row tap" data-quick="widgets">${ri('lime',I.plus)}<span class="rl">Виджеты и команды для iPhone<div>Обед, дневник и бюджет — одним нажатием</div></span><span class="chev">${I.chev}</span></button>
     <button class="row tap" data-act="prices">${ri('',I.tag)}<span class="rl">Цены в магазинах<div>${FEED||S.priceSrc&&Object.keys(S.priceSrc).length?'Есть настоящие цены'+(feedDate()?' от '+dmy(feedDate()):''):'Встроенные, примерные'}</div></span><span class="chev">${I.chev}</span></button>
     ${standalone()?'':`<button class="row tap" data-act="install">${ri('lime',I.plus)}<span class="rl">Поставить на экран телефона<div>Со значком, работает без интернета</div></span><span class="chev">${I.chev}</span></button>`}
     <button class="row tap" data-act="wizard">${ri('dark',I.spark)}<span class="rl">Пройти настройку заново</span><span class="chev">${I.chev}</span></button>

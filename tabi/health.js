@@ -11,9 +11,17 @@ function hTotals(date){
   if(plan?.start){const di=Math.round((new Date(date+'T12:00:00')-new Date(new Date(plan.start).toLocaleDateString('en-CA')+'T12:00:00'))/864e5);if(plan.days[di])Object.assign(v,eaten(plan.days[di],S.family.indexOf(m),di))}
   HLOG.filter(e=>e.date===date&&e.member===m?.healthId).forEach(e=>{v.k+=e.kcal;v.p+=e.p;v.f+=e.f;v.c+=e.c;v.n++});return v;
 }
+function hPlannedEntries(date){
+ const person=hPerson(),mi=S.family.indexOf(person),di=S.plan?.days?.findIndex((_,i)=>dkey(i)===date)??-1;if(di<0)return [];
+ const day=S.plan.days[di],keys=(S.ate?.[date+'|'+mi]||[]).map(String);
+ return keys.flatMap(key=>{
+  if(key.startsWith('e')){const x=day.extra?.[Number(key.slice(1))],p=x&&PROD[x.pid];if(!p||x.j!==mi)return [];const fac=x.g/100;return [{key,name:p.n,grams:x.g,kcal:p.k*fac,p:p.p*fac,f:p.f*fac,c:p.c*fac}]}
+  const x=day.meals[Number(key)];if(!x?.rid||!(x.fac?.[mi]>0))return [];const r=plannedRecipe(S.plan,x.rid);if(!r)return [];const fac=x.fac[mi];return [{key,name:r.n,grams:Math.round(cookedG(r)*fac),kcal:r.kcal*fac,p:r.p*fac,f:r.f*fac,c:r.c*fac}];
+ });
+}
 function vHealth(){
  const m=hPerson();if(!m)return '<div class="screen"><h1>Добавьте участника семьи в профиле</h1></div>';
- const t=target(m),v=hTotals(HDATE),entries=HLOG.filter(e=>e.date===HDATE&&e.member===m.healthId),pct=Math.min(100,100*v.k/Math.max(t.kcal,1));
+ const t=target(m),v=hTotals(HDATE),planned=hPlannedEntries(HDATE),entries=HLOG.filter(e=>e.date===HDATE&&e.member===m.healthId),pct=Math.min(100,100*v.k/Math.max(t.kcal,1));
  return `<div class="screen health-screen"><div class="top"><div class="who"><span>Узнайте больше о своей еде</span><b class="lt">Сканер еды</b></div><span class="health-mark">${I.camera}</span></div>
  <div class="health-workspace"><aside class="health-scan-column"><section class="scanner-hero"><div class="scanner-heading"><span class="scanner-badge">Фото → калории и БЖУ</span><span class="scanner-spark">✦</span></div><div class="scanner-visual" aria-hidden="true"><div class="scanner-plate"><span>${I.camera}</span></div><i></i><i></i><i></i><i></i></div><h1>Что на тарелке?</h1><p>Добавьте фото блюда — оценим состав, калории и размер порции.</p><button class="scanner-primary tap" data-health="photo">${I.camera}<span>Сканировать еду</span><span>↗</span></button><button class="scanner-gallery tap" data-health="photo-gallery">Выбрать из галереи</button></section><section class="health-connections" aria-label="Меню и покупки"><h2>От тарелки к покупкам</h2><p>Планируйте питание и собирайте продукты в рамках своего бюджета.</p><button data-act="tab" data-v="home"><span>${I.book}</span><span><b>Меню на сегодня</b><small>${S.plan?'Посмотреть запланированные блюда':'Подобрать блюда для семьи'}</small></span>${I.chev}</button><button data-act="tab" data-v="basket"><span>${I.cart}</span><span><b>Список покупок</b><small>${S.budget?'Бюджет на продукты · '+rub(S.budget):'Продукты по вашему меню'}</small></span>${I.chev}</button></section></aside><div class="health-journal">
  <div class="health-section-heading"><h2>Моё питание</h2><span>Дневник и ориентиры</span></div>
@@ -23,8 +31,8 @@ function vHealth(){
  <p class="foot">Учтены отметки съеденного из текущего меню и записи дневника. Если блюдо уже отмечено в меню, повторно добавлять его не нужно. Нормы и оценки — ориентиры, а не медицинские назначения.</p>
 
  <div class="h2">Дневник питания<button class="pill tap" data-health="manual">+ Добавить</button></div>
- <p class="foot">Отмеченные в меню блюда включены в сумму выше. Здесь — еда, добавленная отдельно.</p>
- <div class="list" data-noclamp>${entries.length?entries.map(e=>`<div class="row"><span class="ri">${e.source==='photo'?I.camera:I.fork}</span><span class="rl"><b>${esc(e.name)}</b><div>${e.grams} г · Б ${e.p} · Ж ${e.f} · У ${e.c}${e.source==='photo'?' · оценка по фото':''}</div></span><span class="rv">${Math.round(e.kcal)} ккал</span><button class="rb tap" data-health="edit" data-id="${e.id}" aria-label="Изменить ${esc(e.name)}">${I.pen||I.gear}</button></div>`).join(''):'<div class="row"><span class="rl">Пока нет дополнительных записей<div>Добавьте блюдо вручную или по фотографии.</div></span></div>'}</div>
+ <p class="foot">Съеденное из меню и отдельные записи. Каждая порция учитывается один раз.</p>
+ <div class="list" data-noclamp>${planned.map(e=>`<div class="row health-menu-entry"><span class="ri">${I.fork}</span><span class="rl"><b>${esc(e.name)}</b><div>Из меню · ${Math.round(e.grams)} г · Б ${Math.round(e.p)} · Ж ${Math.round(e.f)} · У ${Math.round(e.c)}</div></span><span class="rv">${Math.round(e.kcal)} ккал</span><button class="rb" data-health="unmark" data-value="${e.key}" aria-label="Убрать отметку: ${esc(e.name)}" aria-pressed="true">${I.check}</button></div>`).join('')}${entries.length?entries.map(e=>`<div class="row"><span class="ri">${e.source==='photo'?I.camera:I.fork}</span><span class="rl"><b>${esc(e.name)}</b><div>${e.grams} г · Б ${e.p} · Ж ${e.f} · У ${e.c}${e.source==='photo'?' · оценка по фото':''}</div></span><span class="rv">${Math.round(e.kcal)} ккал</span><button class="rb tap" data-health="edit" data-id="${e.id}" aria-label="Изменить ${esc(e.name)}">${I.pen||I.gear}</button></div>`).join(''):planned.length?'':'<div class="row"><span class="rl">Пока нет записей за этот день<div>Добавьте блюдо вручную, из меню или по фотографии.</div></span></div>'}</div>
  <section class="health-history" aria-labelledby="health-history-title"><div class="h2" id="health-history-title">Последние 7 дней</div><div class="health-chart-caption"><span>Калории за день</span><span>Пунктир — 100% ориентира</span></div><div class="health-week">${Array.from({length:7},(_,i)=>{const dt=new Date(HDATE+'T12:00:00');dt.setDate(dt.getDate()-6+i);const date=dt.toLocaleDateString('en-CA'),sum=hTotals(date);return `<button data-health="date" data-date="${date}" aria-pressed="${date===HDATE}" aria-label="${dt.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}: ${Math.round(sum.k)} ккал" class="${date===HDATE?'on':''}"><b>${Math.round(sum.k)}</b><i><s style="height:${Math.min(100,100*sum.k/Math.max(1,t.kcal)/1.2)}%"></s></i><span>${dt.toLocaleDateString('ru-RU',{day:'numeric',month:'numeric'})}</span></button>`}).join('')}</div><p class="foot">${v.n||v.k?'Нажмите на день, чтобы открыть его записи.':'Пока нет записей за выбранный день. Добавьте первое блюдо — здесь появится ваш прогресс.'}</p></section>
  <details class="health-advice"><summary>Советы по питанию<span class="health-advice-chevron">${I.chev}</span></summary><div class="health-tips"><article><span>01 / Разнообразие</span><h3>Добавляйте разные продукты</h3><p>Чередуйте овощи, фрукты, крупы и источники белка с учётом ваших ограничений. Одно число калорий не описывает всё питание.</p></article><article><span>02 / Спокойный учёт</span><h3>Наблюдайте без оценок «плохо» и «хорошо»</h3><p>Записи помогают замечать привычки. Пропущенный день можно продолжить со следующего приёма пищи.</p></article></div>
  <p class="health-source"><a href="https://www.who.int/news-room/fact-sheets/detail/healthy-diet" target="_blank" rel="noopener">Принципы разнообразного питания · ВОЗ</a>. Советы общие, не учитывают заболевания и индивидуальные назначения.</p></details></div></div></div>`;
@@ -121,6 +129,12 @@ document.addEventListener('click',event=>{
  if(act==='photo')hOpenPhoto();
  else if(act==='photo-gallery'){hOpenPhoto();document.getElementById('health-gallery')?.click()}
  else if(act==='camera'||act==='gallery')document.getElementById('health-'+act)?.click();
+ else if(act==='unmark'){
+  const mi=S.family.indexOf(hPerson()),key=HDATE+'|'+mi,before=S.ate,value=b.dataset.value;
+  if(!hPlannedEntries(HDATE).some(x=>x.key===value))return;
+  S.ate={...S.ate,[key]:(S.ate?.[key]||[]).filter(x=>String(x)!==value)};if(!S.ate[key].length)delete S.ate[key];
+  try{save();hRefresh()}catch(e){S.ate=before;toast('Не удалось сохранить. Попробуйте ещё раз.')}
+ }
  else if(act==='manual'){++HREQUEST;hEditor()}
  else if(act==='analyze')hAnalyze();
  else if(act==='add-photo')hAddScan();

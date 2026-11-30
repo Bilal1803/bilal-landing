@@ -1,0 +1,14 @@
+#quick-panel .shead h2{font-size:26px;line-height:1.15;overflow-wrap:break-word}
+.quick-heading{font-size:17px;font-weight:600;line-height:1.35;margin:24px 2px 12px}
+.quick-person{display:grid;gap:7px;margin:8px 0 12px}.quick-person select{font-size:16px}
+.quick-facts{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;margin:18px 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;font-variant-numeric:tabular-nums}
+.quick-facts>b{font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1.2}.quick-facts b small{font-size:14px;font-weight:500;margin-left:6px}.quick-facts>span{font-size:14px;color:var(--ink2)}.quick-facts>div{flex-basis:100%;font-size:14px;color:var(--ink2)}
+.quick-main{margin-top:12px}.quick-main:disabled{background:var(--fill);color:var(--ink2);cursor:default}
+.quick-back{width:100%;min-height:44px;margin-top:12px;color:var(--ink2);font-size:13px}
+#quick-panel .row{min-height:56px}#quick-panel .rl b{font-size:14px;line-height:1.4}#quick-panel .rl{overflow-wrap:anywhere}#quick-panel .rv{font-size:13px}
+.quick-command{padding:16px 0;border-bottom:1px solid var(--line)}.quick-command h3{font-size:16px;line-height:1.35;margin:0 0 12px}.quick-command label{display:block;margin-bottom:6px}.quick-command input{font-size:16px;width:100%;min-width:0}.quick-link-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.quick-link-actions a{text-decoration:none}
+.quick-instructions{padding-left:24px;margin:0}.quick-instructions li{padding-left:4px;margin:12px 0;font-size:14px;line-height:1.6}
+.quick-alternatives{margin-top:16px;border-top:1px solid var(--line)}.quick-alternatives summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-size:14px}.quick-alternatives summary::after{content:'›';margin-left:auto}.quick-alternatives[open] summary::after{rotate:90deg}
+.quick-source{display:inline-block;min-height:44px;padding:12px 0;color:var(--accentText);font-size:12px}
+#quick-panel button:focus-visible,#quick-panel a:focus-visible,#quick-panel input:focus-visible,#quick-panel select:focus-visible,#quick-panel summary:focus-visible{outline:2px solid var(--lime2);outline-offset:3px}
+.health-menu-entry .rb{background:var(--lime);color:var(--limeInk)}
