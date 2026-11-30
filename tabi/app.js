@@ -690,12 +690,18 @@ function vHome(){
   const mi=clamp(S.member,0,S.family.length-1),t=S.plan.targets[mi]||target(S.family[mi]),v=dayTotals(d)[mi]||{k:0,p:0,f:0,c:0};
   const nd=S.plan.days.length,per=nd===7?'неделю':nd===30?'месяц':nd+' '+plural(nd,'день','дня','дней');
   const m=S.family[mi]||me,goal=m.goal==='lose'?'худеет':m.goal==='gain'?'набирает':'держит вес';
-  let h=`<div class="screen">
+  let h=`<div class="screen home-screen">
   <div class="top"><button class="ava tap" data-act="tab" data-v="profile" aria-label="Профиль">${TabiPersonal.avatar(me)}</button>
-    <div class="who"><span>${greet()}${me.name&&me.name!=='Я'?', '+esc(me.name):''}</span><b>${todayLabel()}</b></div>
-    ${S.dirty||planOver()?'':`<button class="rb tap" data-act="fab" aria-label="Другой вариант меню" title="Другой вариант меню">${I.spark}</button>`}</div>
+    <div class="who"><h1>Сегодня</h1><span>${todayLabel()}</span></div>
+    ${S.dirty||planOver()?'':`<button class="rb tap" data-act="fab" aria-label="Другой вариант меню" title="Другой вариант меню">${I.spark}</button>`}</div><div class="home-layout"><div class="home-overview">
   ${planOver()?`<div class="banner"><div class="t">Меню закончилось ${dayDate(S.plan.days.length-1).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}. Собрать на ${per}?</div><button data-act="fab">Собрать</button></div>`
    :S.dirty?`<div class="banner"><div class="t">Настройки изменились. Пересобрать меню?</div><button data-act="regen">Обновить</button></div>`:''}
+  <div class="days">${S.plan.days.map((_,i)=>{const dt=dayDate(i);const ck=S.plan.days[i].meals.some(x=>x.prep),ti=todayIdx();return `<button class="dchip tap ${i===S.day?'on':''} ${ck?'ck':''} ${i<ti?'past':''} ${i===ti?'today':''}" data-act="day" data-v="${i}" ${ck?'title="День готовки"':''}>${WD[dt.getDay()]}<b>${dt.getDate()}</b>${ck?'<i class="pot"></i>':''}</button>`}).join('')}</div>
+  ${S.family.length>1?`<div class="ctl">${seg('member',mi,S.family.map((x,i)=>[i,esc(x.name||'Без имени')]))}</div>`:''}
+  ${(()=>{const e=hTotals(dkey(S.day)),pc=(a,b)=>Math.min(a/Math.max(b,1),1)*100,mini=(l,a,b,col)=>`<div class="km"><span class="km-name">${l}</span><div class="km-value"><b>${Math.round(a)}</b><small> / ${b} г</small></div><div class="mb"><i style="width:${pc(a,b)}%;background:${col}"></i></div></div>`;
+    return `<div class="kcard" role="group" aria-label="Съедено за день"><div class="kc1"><div class="kc-meta"><span class="kt">Питание за день</span><button class="journal-link" data-act="tab" data-v="health">Дневник ${I.chev}</button></div><span class="kv"><b class="cn" data-ck="ate" data-n="${Math.round(e.k)}">${Math.round(e.k).toLocaleString('ru-RU')}</b> / ${t.kcal.toLocaleString('ru-RU')} ккал</span></div>
+    <div class="kb2"><i style="width:${pc(e.k,t.kcal)}%"></i><s style="left:${pc(v.k,t.kcal)}%" title="по меню"></s></div>
+    <div class="kms">${mini('Белки',e.p,t.p,'var(--pro)')}${mini('Жиры',e.f,t.f,'var(--fat)')}${mini('Углеводы',e.c,t.c,'var(--carb)')}</div></div>`})()}
   <button class="hero tap" data-act="tab" data-v="basket">
     <div class="k">Корзина на ${per}</div>
     ${S.budget?`<span class="badge dark corner">${Math.round(pct*100)}% бюджета</span>`:''}
@@ -703,16 +709,11 @@ function vHome(){
     <div class="sub">${spent>0?`потрачено ${rub(spent)} · `:''}${left>=0?`из ${rub(S.budget)} · останется <b>${rub(left)}</b>`:`<b>Не хватает ${rub(-left)}</b>`}</div>
     <div class="bar"><i style="width:${Math.min(pct,1)*100}%"></i></div>
     <div class="chips">${rec.set.filter(s=>rec.alloc[s]).map(s=>`<span class="tap" data-act="toStore" data-v="${s}" role="link" aria-label="${SN(s)} в корзине">${smark(s)}${SN(s)}</span>`).join('')}</div>
-    <img class="fig" src="img2/ui/middle.webp" alt="" onerror="this.remove()">
+
   </button>
   ${shortNote(rec.total)}
   ${missingNote(rec)}
-  <div class="days">${S.plan.days.map((_,i)=>{const dt=dayDate(i);const ck=S.plan.days[i].meals.some(x=>x.prep),ti=todayIdx();return `<button class="dchip tap ${i===S.day?'on':''} ${ck?'ck':''} ${i<ti?'past':''} ${i===ti?'today':''}" data-act="day" data-v="${i}" ${ck?'title="День готовки"':''}>${WD[dt.getDay()]}<b>${dt.getDate()}</b>${ck?'<i class="pot"></i>':''}</button>`}).join('')}</div>
-  ${S.family.length>1?`<div class="ctl">${seg('member',mi,S.family.map((x,i)=>[i,esc(x.name||'Без имени')]))}</div>`:''}
-  ${(()=>{const e=hTotals(dkey(S.day)),pc=(a,b)=>Math.min(a/Math.max(b,1),1)*100,mini=(l,a,b,col)=>`<div class="km"><span>${l} <b>${Math.round(a)}</b>/${b} г</span><div class="mb"><i style="width:${pc(a,b)}%;background:${col}"></i></div></div>`;
-    return `<div class="kcard" role="group" aria-label="Съедено за день"><div class="kc1"><span class="kt">${e.n?'Съедено':'Отмечайте съеденное ✓'}</span><span class="kv"><b class="cn" data-ck="ate" data-n="${Math.round(e.k)}">${Math.round(e.k).toLocaleString('ru-RU')}</b> / ${t.kcal.toLocaleString('ru-RU')} ккал</span></div>
-    <div class="kb2"><i style="width:${pc(e.k,t.kcal)}%"></i><s style="left:${pc(v.k,t.kcal)}%" title="по меню"></s></div>
-    <div class="kms">${mini('Б',e.p,t.p,'var(--pro)')}${mini('Ж',e.f,t.f,'var(--fat)')}${mini('У',e.c,t.c,'var(--carb)')}</div></div>`})()}
+</div><div class="home-menu">
   ${cookCard()}${prepTip()}
   <div class="h2">Меню на день<small>${S.family.length>1?'порция: '+esc(m.name):''}</small></div><div class="dayx">`;
   d.meals.forEach((x,j)=>{
@@ -738,7 +739,7 @@ function vHome(){
     <div class="kbar"><i style="width:${Math.min(v.k/t.kcal,1)*100}%"></i></div>
     <div class="split">${sp('Белки',v.p,t.p,'var(--pro)')}${sp('Жиры',v.f,t.f,'var(--fat)')}${sp('Углеводы',v.c,t.c,'var(--carb)')}</div>
     <p class="foot" style="margin:12px 2px 0">Столько получится, если съесть всё меню дня. Что уже съели, видно в карточке «Съедено» вверху.</p></div>
-  </div>`;
+  </div></div></div>`;
   return h;
 }
 /* фото товара из магазина (расширение, закладка, скрипт), иначе — иллюстрация */
@@ -765,7 +766,7 @@ function vBasket(){
   const worst=complete[complete.length-1];
   const save_=worst&&!rec.missing.length?worst.total-rec.total:0;
   const all=sh.toBuy.length,done=sh.toBuy.filter(i=>S.bought[i.pid]).length;
-  let h=`<div class="screen"><div class="top"><div class="who"><span>${all} ${plural(all,'товар','товара','товаров')}</span><b class="lt">Корзина</b></div></div>
+  let h=`<div class="screen basket-screen"><div class="top"><div class="who"><span>${all} ${plural(all,'товар','товара','товаров')}</span><b class="lt">Корзина</b></div></div>
   ${S.dirty?`<div class="banner"><div class="t">Настройки изменились. Пересобрать меню?</div><button data-act="regen">Обновить</button></div>`:''}
   ${S.shopMode&&all?`<div class="smode">${I.bag}<span>Режим магазина: купленное уходит вниз</span></div>`:''}
   <div class="hero dark"><div class="k">${!all?'Покупки не нужны':rec.missing.length?'Доступные покупки':'Выгоднее всего'}</div>
@@ -872,7 +873,7 @@ const rHead=()=>{const n=rList().length,so=RSORT.find(x=>x[0]===S.rs)||RSORT[0];
 function vRecipes(){
   const F=[['all','Все'],['fav',`Избранное${S.likes.length?' · '+S.likes.length:''}`],['b','Завтраки'],['l','Обеды'],['d','Ужины'],['s','Перекусы']];
   const so=RSORT.find(x=>x[0]===S.rs)||RSORT[0];
-  return `<div class="screen"><div class="top"><div class="who"><span id="rcount">${rHead()}</span><b class="lt">Рецепты</b></div>
+  return `<div class="screen recipes-screen"><div class="top"><div class="who"><span id="rcount">${rHead()}</span><b class="lt">Рецепты</b></div>
     <button class="rb tap sortb ${S.rs!=='def'?'on':''}" data-act="rsort" aria-label="Сортировка: ${so[1]}">${I.sort}</button></div>
   <label class="rsearch">${I.search}<input id="rq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Блюдо или продукт" value="${esc(RQ)}" aria-label="Поиск рецептов"><button type="button" class="rqx tap" data-act="rqClear" aria-label="Очистить поиск" ${RQ?'':'hidden'}>${I.x}</button></label>
   <div class="pills ctl">${F.map(([v,n])=>`<button class="pill tap ${S.rf===v?'on':''}" data-act="rf" data-v="${v}">${v==='fav'?I.star:''}${n}</button>`).join('')}</div>
@@ -1036,7 +1037,7 @@ function vProfile(){
   /* разделы сворачиваются; при входе в профиль все свёрнуты — сводка видна в шапке раздела */
   const sec=(title,body,k,def,hint,ic)=>k?`<details class="sec" data-k="p:${k}" ${dOpen('p:'+k,def)?'open':''}><summary class="h2">${ic?`<img class="sico" src="img2/ui/${ic}.webp" alt="">`:''}${title}<small>${hint||''}</small><span class="chev">${I.chev}</span></summary><div class="secb">${body}</div></details>`:`<div class="h2">${title}</div>${body}`;
   const ri=(cls,ic)=>`<span class="ri ${cls}">${ic}</span>`;
-  return `<div class="screen"><div class="top"><div class="who"><span>Семья, бюджет, магазины</span><b class="lt">Профиль</b></div><img class="brand-signature" src="brand/tabi-wordmark.svg" alt="tabi"></div>
+  return `<div class="screen profile-screen"><div class="top"><div class="who"><span>Семья, бюджет, магазины</span><b class="lt">Профиль</b></div><img class="brand-signature" src="brand/tabi-wordmark.svg" alt="tabi"></div>
   ${TabiPersonal.profileCard(S.family[0])}
   ${sec('Оформление',TabiPersonal.appearancePanel(),'appearance',false,TabiPersonal.appearanceHint())}
   ${sec('Семья',pFamily(),'fam',false,S.family.length+' '+plural(S.family.length,'человек','человека','человек'),'family')}
@@ -1194,13 +1195,13 @@ function sheetPrices(){
 
 /* ------------------------------ онбординг и мастер ------------------------------ */
 function vOnb(){
-  /* бегущая строка логотипов сетей: список дважды подряд — сдвиг на половину даёт бесконечную ленту */
+  /* Лента сетей листается вручную, без постоянного движения. */
   const ids=['magnit','pyat','chizhik','svetofor','perek','dixy','vkusvill','azbuka','samokat','lavka','ozon'];
   const row=ids.map(s=>`<span class="ml"><img src="img2/store/${s}.webp" alt="${esc(SN(s))}" loading="eager"></span>`).join('');
   const r=RID.b1,kc=Math.round(r.kcal),pr=Math.round(r.p);
   return `<div class="onb onb2"><div class="in">
     <div class="logo" aria-label="tabi — таби"><img class="tabi-mark" src="brand/tabi-app-icon.svg" alt=""><img class="tabi-wordmark" src="brand/tabi-wordmark.svg" alt="tabi"></div>
-    <div class="marq" aria-hidden="true"><div class="mtrack">${row}${row}</div></div>
+    <div class="marq" aria-hidden="true"><div class="mtrack">${row}</div></div>
     <div class="ohero" aria-hidden="true"><div class="gstack">
       <div class="gcard gmain"><span class="gk">Корзина на неделю</span><b class="gsum">3 850 <small>₽</small></b><span class="gsave">−1 420 ₽</span>
         <div class="gbar"><i></i></div><span class="gmeta">1 поход · 7 дней · 21 блюдо</span></div>
