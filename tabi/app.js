@@ -1253,7 +1253,7 @@ I.health='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
 I.camera='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h4l2-3h4l2 3h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>';
 const TABS=[['home','Сегодня',I.home],['basket','Корзина',I.cart],['recipes','Рецепты',I.book],['health','Сканер',I.camera],['profile','Профиль',I.user]];
 function render(keepScroll){ resub();
-  const y=scrollY;
+  const y=scrollY,innerY=$('#app').scrollTop;
   const app=$('#app'),tb=$('#tabbar');
   if(!S.onb&&WIZ==null){app.innerHTML='';tb.style.display='none';$('#layer').innerHTML=vOnb();bindSlide();return}
   if(WIZ!=null){app.innerHTML='';tb.style.display='none';$('#layer').innerHTML=vWiz();bindInputs();afterRender($('#layer'));return}
@@ -1268,7 +1268,7 @@ function render(keepScroll){ resub();
   if(tb.firstElementChild)morph(tb,tabs);else tb.innerHTML=tabs;
   clampAll(app);
   bindInputs();
-  if(keepScroll)scrollTo(0,y);
+  if(keepScroll){scrollTo(0,y);app.scrollTop=innerY}else app.scrollTop=0;
   if(S.tab==='home')centerDay(false);
   afterRender(app);
 }
