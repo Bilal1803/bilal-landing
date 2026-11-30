@@ -15,7 +15,7 @@ function vHealth(){
  const m=hPerson();if(!m)return '<div class="screen"><h1>Добавьте участника семьи в профиле</h1></div>';
  const t=target(m),v=hTotals(HDATE),entries=HLOG.filter(e=>e.date===HDATE&&e.member===m.healthId),pct=Math.min(100,100*v.k/Math.max(t.kcal,1));
  return `<div class="screen health-screen"><div class="top"><div class="who"><span>Узнайте больше о своей еде</span><b class="lt">Сканер еды</b></div><span class="health-mark">${I.camera}</span></div>
- <div class="health-workspace"><aside class="health-scan-column"><section class="scanner-hero"><div class="scanner-heading"><span class="scanner-badge">Фото → калории и БЖУ</span><span class="scanner-spark">✦</span></div><div class="scanner-visual" aria-hidden="true"><div class="scanner-plate"><span>${I.camera}</span></div><i></i><i></i><i></i><i></i></div><h1>Что на вашей<br>тарелке?</h1><p>Добавьте фото блюда — оценим состав, калории и размер порции.</p><button class="scanner-primary tap" data-health="photo">${I.camera}<span>Сканировать еду</span><span>↗</span></button><button class="scanner-gallery tap" data-health="photo-gallery">Выбрать из галереи</button></section><section class="health-connections" aria-label="Меню и покупки"><h2>От тарелки к покупкам</h2><p>Планируйте питание и собирайте продукты в рамках своего бюджета.</p><button data-act="tab" data-v="home"><span>${I.book}</span><span><b>Меню на сегодня</b><small>${S.plan?'Посмотреть запланированные блюда':'Подобрать блюда для семьи'}</small></span>${I.chev}</button><button data-act="tab" data-v="basket"><span>${I.cart}</span><span><b>Список покупок</b><small>${S.budget?'Бюджет на продукты · '+rub(S.budget):'Продукты по вашему меню'}</small></span>${I.chev}</button></section></aside><div class="health-journal">
+ <div class="health-workspace"><aside class="health-scan-column"><section class="scanner-hero"><div class="scanner-heading"><span class="scanner-badge">Фото → калории и БЖУ</span><span class="scanner-spark">✦</span></div><div class="scanner-visual" aria-hidden="true"><div class="scanner-plate"><span>${I.camera}</span></div><i></i><i></i><i></i><i></i></div><h1>Что на тарелке?</h1><p>Добавьте фото блюда — оценим состав, калории и размер порции.</p><button class="scanner-primary tap" data-health="photo">${I.camera}<span>Сканировать еду</span><span>↗</span></button><button class="scanner-gallery tap" data-health="photo-gallery">Выбрать из галереи</button></section><section class="health-connections" aria-label="Меню и покупки"><h2>От тарелки к покупкам</h2><p>Планируйте питание и собирайте продукты в рамках своего бюджета.</p><button data-act="tab" data-v="home"><span>${I.book}</span><span><b>Меню на сегодня</b><small>${S.plan?'Посмотреть запланированные блюда':'Подобрать блюда для семьи'}</small></span>${I.chev}</button><button data-act="tab" data-v="basket"><span>${I.cart}</span><span><b>Список покупок</b><small>${S.budget?'Бюджет на продукты · '+rub(S.budget):'Продукты по вашему меню'}</small></span>${I.chev}</button></section></aside><div class="health-journal">
  <div class="health-section-heading"><h2>Моё питание</h2><span>Дневник и ориентиры</span></div>
  <div class="health-controls"><label><span class="mini">Для кого</span><select class="field" id="health-member">${S.family.map((p,i)=>`<option value="${i}" ${p===m?'selected':''}>${esc(p.name||'Участник '+(i+1))}</option>`).join('')}</select></label><label><span class="mini">День дневника</span><input type="date" class="field" id="health-date" value="${HDATE}" max="${hToday()}"></label></div>
  <section class="health-summary"><div class="health-ring" style="--progress:${pct}%"><div><b>${Math.round(v.k)}</b><span>ккал записано</span></div></div><div class="health-summary-copy"><span class="mini">Ориентир из профиля</span><b>${t.kcal} ккал</b><span>за день · ${esc(m.name||'участник семьи')}</span><button class="pill tap" data-act="kbju" data-v="${S.family.indexOf(m)}">Изменить ориентир</button></div></section>
@@ -42,28 +42,26 @@ function hEditor(entry){
 }
 async function hOpenPhoto(){
  ++HREQUEST;HXHR?.abort();HBUSY=false;HSCAN=null;HIMAGE=null;HREADY=null;
- openSheet(`<div id="health-scanner"><div class="shead"><h2 class="lt">Сканировать еду</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div><p class="foot">Снимите тарелку сверху или под углом, целиком и при хорошем свете. Вес, масло и соусы по фото определяются приблизительно.</p>
+ openSheet(`<div id="health-scanner"><div class="shead"><h2 class="lt">Сканер еды</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div><p class="foot scan-intro">Снимите блюдо целиком при хорошем свете.</p>
  <div class="health-upload"><div id="health-preview"><span>${I.camera}</span><b>Что у вас на тарелке?</b><small>JPG, PNG или WebP · до 10 МБ</small></div><div class="health-upload-buttons"><button class="pill" data-health="camera">Снять фото</button><button class="pill" data-health="gallery">Из галереи</button></div></div>
  <input id="health-camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden><input id="health-gallery" type="file" accept="image/jpeg,image/png,image/webp" hidden>
  <label class="lbl" for="health-note">Уточнение, если знаете</label><input id="health-note" class="field" maxlength="500" placeholder="Например: 250 г, жарилось на масле">
- <section id="scan-progress" class="scan-progress" hidden aria-label="Этапы обработки фото"><div class="scan-progress-head"><div><span id="scan-progress-label">Готовим фото</span><b id="scan-percent">0%</b></div><span id="scan-progress-icon" class="scan-progress-icon">${I.camera}</span></div><div class="scan-track" id="scan-track" role="progressbar" aria-label="Подготовка фото" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="scan-progress-fill"></i></div><ol class="scan-checklist"><li data-scan-step="0"><span></span><div><b>Фото подготовлено</b><small>Размер и качество проверены</small></div></li><li data-scan-step="1"><span></span><div><b>Фото отправлено</b><small>Загружаем для распознавания</small></div></li><li data-scan-step="2"><span></span><div><b>Блюдо распознано</b><small>Оцениваем состав и порцию</small></div></li><li data-scan-step="3"><span></span><div><b>Калории и БЖУ готовы</b><small>Можно проверить и сохранить</small></div></li></ol></section><p id="health-scan-status" class="health-status" role="status" aria-live="polite">Проверяем подключение…</p><button class="btn go" id="health-analyze" data-health="analyze" disabled>Оценить калории и БЖУ</button><div id="health-scan-result"></div><button class="btn soft" data-health="manual">Внести вручную</button></div>`);
+ <section id="scan-progress" class="scan-progress" hidden aria-label="Этапы обработки фото"><div class="scan-progress-head"><div><span id="scan-progress-label">Готовим фото</span><b id="scan-percent">0%</b></div><span id="scan-progress-icon" class="scan-progress-icon">${I.camera}</span></div><div class="scan-track" id="scan-track" role="progressbar" aria-label="Подготовка фото" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="scan-progress-fill"></i></div></section><p id="health-scan-status" class="health-status" role="status" aria-live="polite">Проверяем подключение…</p><button class="btn go" id="health-analyze" data-health="analyze" disabled>Оценить калории и БЖУ</button><div id="health-scan-result" aria-live="polite"></div><button class="btn soft" data-health="manual">Внести вручную</button></div>`);
  const scanner=document.getElementById('health-scanner');
  if(location.protocol==='file:'){hScanStatus('Для ИИ откройте приложение через локальный сервер. Ручной дневник работает и здесь.');return}
  try{const res=await fetch('api/health',{cache:'no-store'});if(!res.ok)throw Error();const data=await res.json();if(document.getElementById('health-scanner')!==scanner)return;HREADY=data.enabled===true;hScanStatus(HREADY?'Выберите фото и нажмите «Оценить калории и БЖУ».':'Распознавание ещё не подключено. Можно внести блюдо вручную.');hUpdateAnalyze()}catch(e){if(document.getElementById('health-scanner')!==scanner)return;HREADY=false;hScanStatus('На этой версии сайта ИИ пока недоступен. Можно внести блюдо вручную.')}
 }
 function hScanStatus(text){const el=document.getElementById('health-scan-status');if(el)el.textContent=text}
-function hUpdateAnalyze(){const b=document.getElementById('health-analyze');if(b)b.disabled=HBUSY||!HREADY||!HIMAGE;document.getElementById('health-scanner')?.classList.toggle('is-processing',HBUSY)}
+function hUpdateAnalyze(){const b=document.getElementById('health-analyze');if(b)b.disabled=HBUSY||!HREADY||!HIMAGE;const scanner=document.getElementById('health-scanner');scanner?.classList.toggle('is-processing',HBUSY);scanner?.classList.toggle('has-result',!!HSCAN);if(b)b.hidden=HBUSY||!!HSCAN}
 function hProgress(stage,percent){
- const box=document.getElementById('scan-progress');if(!box)return;box.hidden=false;box.dataset.stage=stage;
- const labels={prepare:'Готовим фото',ready:'Фото готово к анализу',upload:'Отправляем фото',analyze:'ИИ анализирует блюдо',done:'Оценка готова',error:'Нужно попробовать ещё раз'};
+ const box=document.getElementById('scan-progress');if(!box)return;box.hidden=stage==='ready'||stage==='done';box.dataset.stage=stage;
+ const labels={prepare:'Готовим фото',ready:'Фото готово к анализу',upload:'Отправляем фото',analyze:'Анализируем блюдо…',done:'Оценка готова',error:'Нужно попробовать ещё раз'};
  document.getElementById('scan-progress-label').textContent=labels[stage];
  const number=document.getElementById('scan-percent'),track=document.getElementById('scan-track'),fill=document.getElementById('scan-progress-fill');
  const waiting=stage==='analyze',value=Math.max(0,Math.min(100,Math.round(percent||0)));
- number.textContent=waiting?'Фото загружено':stage==='done'?'100%':stage==='error'?'Попробуем ещё?':value+'%';
+ number.textContent=waiting||stage==='error'?'':value+'%';
  track.setAttribute('aria-label',labels[stage]);if(waiting||stage==='error')track.removeAttribute('aria-valuenow');else track.setAttribute('aria-valuenow',value);
  fill.style.width=(waiting?100:value)+'%';box.classList.toggle('is-waiting',waiting);
- const finished={prepare:-1,ready:0,upload:0,analyze:1,done:3,error:-1}[stage];
- box.querySelectorAll('[data-scan-step]').forEach((li,i)=>{li.classList.toggle('done',i<=finished);li.classList.toggle('active',i===finished+1&&stage!=='ready'&&stage!=='error');li.querySelector('span').innerHTML=i<=finished?I.check:String(i+1);li.querySelector('b').textContent=(i<=finished?['Фото подготовлено','Фото отправлено','Блюдо распознано','Калории и БЖУ готовы']:['Подготовка фото','Отправка фото','Распознавание блюда','Расчёт калорий и БЖУ'])[i];if(i===1)li.querySelector('small').textContent=i<=finished?'Загрузка завершена':'Загружаем для распознавания'});
  document.getElementById('scan-progress-icon').innerHTML=stage==='done'?I.check:I.camera;
 }
 async function hLoadPhoto(file){
@@ -88,10 +86,34 @@ async function hAnalyze(){
  HBUSY=true;hUpdateAnalyze();hProgress('upload',0);hScanStatus('Оцениваем состав и порцию…');const request=HREQUEST,photo=HIMAGE,note=document.getElementById('health-note').value;
  try{const tokenRes=await fetch('api/collector',{cache:'no-store'});if(!tokenRes.ok)throw Error('Не удалось подтвердить подключение. Обновите страницу.');const {token}=await tokenRes.json();if(request!==HREQUEST||!document.getElementById('health-scanner'))return;const data=await hUpload({image:photo,note,consent:true},token,request);if(request!==HREQUEST||!document.getElementById('health-scanner'))return;if(!data.is_food){hProgress('error',0);hScanStatus(data.message);return}
  if(!Array.isArray(data.items)||!data.items.length||data.items.some(x=>typeof x.name!=='string'||['grams','kcal','p','f','c'].some(k=>!Number.isFinite(x[k])||x[k]<0)))throw Error('Сервис вернул непонятную оценку.');
- HSCAN={name:data.items.map(x=>x.name).join(', ').slice(0,120),source:'photo'};for(const k of ['grams','kcal','p','f','c'])HSCAN[k]=Math.round(data.items.reduce((sum,x)=>sum+x[k],0)*10)/10;
- document.getElementById('health-scan-result').innerHTML=`<div class="health-result"><span class="mini">Приблизительно · вся порция</span><h3>${esc(HSCAN.name)}</h3><b>≈ ${Math.round(HSCAN.kcal)} ккал</b><p>${HSCAN.grams} г · Б ${HSCAN.p} · Ж ${HSCAN.f} · У ${HSCAN.c}</p><p>${esc(data.notes||'Уточните состав и вес перед сохранением.')}</p><button class="btn go" data-health="confirm-photo">Уточнить и добавить</button></div>`;hProgress('done',100);hScanStatus('Оценка готова. Проверьте порцию перед сохранением.');
+ HSCAN={source:'photo',items:data.items.map(x=>({...x})),notes:data.notes||''};hScanTotals();hRenderResult();hProgress('done',100);hScanStatus('');
+
  }catch(e){if(request===HREQUEST){hProgress('error',0);hScanStatus(e.name==='TimeoutError'?'Сервис долго отвечает. Попробуйте позже.':e.message||'Не удалось связаться с ИИ.')}}finally{if(request===HREQUEST){HBUSY=false;hUpdateAnalyze()}}
 }
+function hScanTotals(){
+ if(!HSCAN)return;HSCAN.name=HSCAN.items.length===1?HSCAN.items[0].name:'Блюдо по фото';
+ for(const k of ['grams','kcal','p','f','c'])HSCAN[k]=Math.round(HSCAN.items.reduce((sum,x)=>sum+x[k],0)*10)/10;
+}
+function hRenderResult(){
+ if(!HSCAN)return;const result=document.getElementById('health-scan-result'),wasOpen=result.querySelector('.scan-ingredients')?.open;
+ result.innerHTML=`<div class="health-result"><span class="mini">Оценка по фото · вся порция</span><h3>${esc(HSCAN.name)}</h3><b>≈ ${Math.round(HSCAN.kcal)} ккал</b><p class="scan-nutrients">≈ ${HSCAN.grams} г · Б ${HSCAN.p} · Ж ${HSCAN.f} · У ${HSCAN.c}</p><details class="scan-ingredients" ${wasOpen?'open':''}><summary>Состав блюда <span>${HSCAN.items.length} · ${I.chev}</span></summary><div>${HSCAN.items.map((x,i)=>`<div class="scan-ingredient"><span>${esc(x.name)}</span><label><span class="sr-only">Вес: ${esc(x.name)}, г</span><input type="number" min="1" max="5000" step="0.1" inputmode="decimal" data-scan-grams="${i}" value="${x.grams}"><small>г</small></label><button class="rb" data-health="remove-ingredient" data-index="${i}" ${HSCAN.items.length===1?'disabled':''} aria-label="Убрать ${esc(x.name)}">${I.x}</button></div>`).join('')}</div><p class="foot">Измените вес или уберите лишнее — итог пересчитается.</p></details><details class="scan-notes"><summary>Подробнее об оценке ${I.chev}</summary><p>${esc(HSCAN.notes||'Вес и состав по фото приблизительны. При необходимости уточните порцию перед сохранением.')}</p></details><button class="btn go" data-health="add-photo">Добавить в дневник</button><button class="btn soft" data-health="confirm-photo">Уточнить</button><button class="scan-replace" data-health="photo">Другое фото</button></div>`;
+ hUpdateAnalyze();
+}
+function hAddScan(){
+ if(!HSCAN||!HSCAN.items.length)return;
+ if(HSCAN.grams<1||HSCAN.grams>5000||HSCAN.kcal>10000||['p','f','c'].some(k=>HSCAN[k]>1500)){hEditor(HSCAN);return}
+ const entry={id:crypto.randomUUID(),member:hPerson().healthId,date:HDATE,source:'photo',name:HSCAN.name};
+ for(const k of ['grams','kcal','p','f','c'])entry[k]=HSCAN[k];
+ if(hSave([...HLOG,entry])){HSCAN=null;++HREQUEST;closeSheet();hRefresh();toast('Добавлено в дневник')}
+}
+document.addEventListener('change',event=>{
+ const input=event.target;if(!input.matches('[data-scan-grams]')||!HSCAN)return;
+ const item=HSCAN.items[+input.dataset.scanGrams];if(!item)return;
+ const grams=+input.value;if(!input.value||!input.checkValidity()||grams<=0){input.value=item.grams;toast('Укажите вес от 1 до 5 000 г');return}
+ const factor=grams/Math.max(item.grams,.1);for(const k of ['kcal','p','f','c'])item[k]*=factor;item.grams=grams;hScanTotals();
+ const result=document.getElementById('health-scan-result');result.querySelector('.health-result>b').textContent='≈ '+Math.round(HSCAN.kcal)+' ккал';result.querySelector('.scan-nutrients').textContent='≈ '+HSCAN.grams+' г · Б '+HSCAN.p+' · Ж '+HSCAN.f+' · У '+HSCAN.c;
+});
+
 document.addEventListener('change',event=>{if(event.target.id==='health-date'){if(/^\d{4}-\d{2}-\d{2}$/.test(event.target.value)&&event.target.value<=hToday()){HDATE=event.target.value;hRefresh()}}else if(event.target.id==='health-member'){S.member=+event.target.value;save();hRefresh()}else if(['health-gallery','health-camera'].includes(event.target.id))hLoadPhoto(event.target.files?.[0])});
 document.addEventListener('click',event=>{
  const b=event.target.closest('[data-health]');if(!b)return;const act=b.dataset.health;
@@ -100,6 +122,8 @@ document.addEventListener('click',event=>{
  else if(act==='camera'||act==='gallery')document.getElementById('health-'+act)?.click();
  else if(act==='manual'){++HREQUEST;hEditor()}
  else if(act==='analyze')hAnalyze();
+ else if(act==='add-photo')hAddScan();
+ else if(act==='remove-ingredient'&&HSCAN){if(HSCAN.items.length>1){HSCAN.items.splice(+b.dataset.index,1);hScanTotals();hRenderResult()}}
  else if(act==='confirm-photo'&&HSCAN){++HREQUEST;hEditor(HSCAN)}
  else if(act==='edit'){const e=HLOG.find(x=>x.id===b.dataset.id&&x.member===hPerson()?.healthId);if(e)hEditor(e)}
  else if(act==='date'){HDATE=b.dataset.date;hRefresh()}

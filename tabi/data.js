@@ -39,7 +39,9 @@ const CITY={
   'Новосибирск':{k:.92,s:['magnit','pyat','svetofor','perek','samokat']},
   'Нижний Новгород':{k:.9,s:['magnit','pyat','chizhik','svetofor','perek','vkusvill','samokat','lavka']},
   'Краснодар':{k:.9,s:['magnit','pyat','svetofor','perek','samokat']},
-  'Другой город':{k:.92,s:['magnit','pyat','chizhik','svetofor','perek','samokat']}
+  /* Подтверждённые сети Сочи: локальная база OSM и городские списки доставки. */
+  'Сочи':{k:.92,s:['magnit','pyat','perek','vkusvill','samokat','lavka','ozon']},
+  'Другой город':{k:.92,s:[]}
 };
 
 // id, название, категория, упаковка (г/мл), подпись упаковки, ккал, Б, Ж, У на 100 г, цены: Магнит, Дикси, Пятёрочка, Перекрёсток, ВкусВилл, Азбука вкуса (₽ за упаковку, примерные)

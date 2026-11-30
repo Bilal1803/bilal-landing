@@ -83,14 +83,14 @@ function geoPanel(){
   const h=S.home,near=S.near||{};
   const list=h?OFFLINE.filter(id=>near[id]).sort((a,b)=>near[a].d-near[b].d):[];
   return `<span class="lbl">Где искать магазины</span>
-  <div class="addr"><input class="field" id="addrIn" type="text" aria-label="Город, улица или адрес" autocomplete="off" enterkeyhint="search" placeholder="Город или город, улица и дом" value="${esc(h?h.label:S.city!=='Другой город'?S.city:'')}">
+  <div class="addr"><input class="field" id="addrIn" type="text" aria-label="Город, улица или адрес" autocomplete="off" enterkeyhint="search" placeholder="Город или город, улица и дом" value="${esc(h?h.label:'')}">
     <button class="rb tap" data-act="geoLocate" aria-label="Определить по геопозиции" title="Определить по геопозиции">${I.pin}</button>
     <div class="sug" id="addrSug" role="listbox"></div></div>
-  ${h?.scope==='city'?`<p class="foot" style="margin:6px 0 14px">Выбрано: ${esc(h.town)}. Показываем сети по всему городу. Добавьте улицу или дом в это же поле, чтобы найти магазины рядом.</p>`:h?`<button class="pill tap" data-act="clearHome" style="margin-bottom:10px">Искать по всему городу</button>
+  ${h?.scope==='city'?`<p class="foot" style="margin:6px 0 14px">Выбрано: ${esc(h.town)}. ${GBUSY?'Проверяем магазины…':S.cityPresence?.error?'Не удалось проверить магазины. Повторите поиск.':'Показываем сети из справочника города.'} Добавьте улицу или дом в это же поле, чтобы найти магазины рядом.</p>${S.cityPresence?.error?'<button class="pill tap" data-act="retryCity">Повторить поиск магазинов</button>':''}`:h?`<button class="pill tap" data-act="clearHome" style="margin-bottom:10px">Искать по всему городу</button>
   <div class="map" id="map" aria-label="Карта: дом и магазины рядом"></div>
   <div class="nearl">${GBUSY?'<div class="cap">Ищем магазины рядом…</div>':list.length?`<div class="list">${list.map(id=>`<div class="row">${smark(id)}<span class="rl">${SN(id)}<div>${esc(near[id].addr||'адрес не указан на карте')}</div></span><span class="rv">${fmtD(near[id].d)}</span></div>`).join('')}</div>`
-    :S.near==null?'<div class="cap">Поиск магазинов не завершён. Пока используем список сетей города.</div><button class="pill tap" data-act="retryNear">Повторить поиск</button>'
-    :`<div class="cap">В радиусе ${fmtD(NEAR_R)} магазинов этих сетей не нашли. Оставим все сети вашего города.</div>`}</div>`
+    :S.near==null?'<div class="cap">Поиск магазинов не завершён. Пока показываем подтверждённые сети города.</div><button class="pill tap" data-act="retryNear">Повторить поиск</button>'
+    :`<div class="cap">В радиусе ${fmtD(NEAR_R)} магазинов этих сетей не нашли. Добавьте другой адрес или выберите город целиком.</div>`}</div>`
   :`<p class="foot" style="margin:6px 0 14px">Введите город — покажем сети в нём. Добавьте улицу или дом — найдём магазины рядом. Выберите подходящую подсказку; квартира не нужна.</p>`}`;
 }
 
@@ -137,13 +137,28 @@ async function setHome(lat,lon,props){
     if(!town)return;
     ++GNEAR;GBUSY=false;
     S.home={scope:'city',lat:Number.isFinite(lat)?lat:null,lon:Number.isFinite(lon)?lon:null,label:town,town,city:cityOf({...props,city:town}),region:props.region||props.state||''};
-    S.city=S.home.city;S.near=null;markDirty();rerenderBody();return;
+    S.city=S.home.city;S.near=null;S.cityPresence=null;S.dlvOn={};markDirty();rerenderBody();if(!CITY[town]||town==='Другой город')await findCityStores();return;
   }
   if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
   S.home={lat:+lat.toFixed(5),lon:+lon.toFixed(5),label:addrLabel(props),city:cityOf(props),
     town:props.city||props.town||props.village||'',region:props.region||props.state||''};
-  S.city=S.home.city;S.near=null;GBUSY=true;markDirty();rerenderBody();
+  S.city=S.home.city;S.near=null;S.cityPresence=null;S.dlvOn={};GBUSY=true;markDirty();rerenderBody();
   await findNear();
+}
+/* Unknown towns need positive map evidence; never substitute the nationwide list. */
+async function findCityStores(){
+ const home=S.home;if(!home||home.scope!=='city')return;
+ const town=home.town,request=++GNEAR;GBUSY=true;rerenderBody();
+ const re='Пят[её]рочка|Магнит|Перекр[её]сток|Дикси|ВкусВилл|Азбука вкуса|Чижик|Светофор';
+ const q=`[out:json][timeout:15];area["boundary"="administrative"]["name"=${JSON.stringify(town)}]["admin_level"~"^(6|8)$"]->.city;(.city;nwr(area.city)["shop"~"^(supermarket|convenience|grocery|food|general)$"]["brand"~"${re}",i];nwr(area.city)["shop"~"^(supermarket|convenience|grocery|food|general)$"]["name"~"${re}",i];);out tags;`;
+ const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),20000);
+ try{
+  const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',signal:ac.signal,body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+  if(!r.ok)throw Error();const data=await r.json();if(data.remark||!data.elements?.some(e=>e.type==='area'))throw Error();
+  const found=new Set(data.elements.filter(e=>e.tags?.shop).map(e=>{const name=(e.tags.brand||'')+' '+(e.tags.name||'');return OFFLINE.find(id=>CHAINS[id].test(name.toLowerCase()))}).filter(Boolean));
+  if(request!==GNEAR||S.home!==home)return;S.cityPresence={town,stores:[...found],date:new Date().toISOString().slice(0,10)};
+ }catch(e){if(request!==GNEAR||S.home!==home)return;S.cityPresence={town,stores:[],error:true}}
+ finally{clearTimeout(timer);if(request===GNEAR&&S.home===home){GBUSY=false;markDirty();rerenderBody()}}
 }
 /* ближайший магазин каждой сети в радиусе NEAR_R.
    Основной источник — своя база stores/<квадрат>.json (собирает parser/build_stores.py раз в месяц);
@@ -156,7 +171,7 @@ async function storesAround(h){
     const parts=await Promise.all([...cells].map(c=>fetch(`stores/${c}.json`).then(r=>r.ok?r.json():[]).catch(()=>[])));
     return parts.flat().map(([lat,lon,id,addr])=>({lat,lon,id,addr}));
   }
-  const re='Пят[её]рочка|Магнит|Перекр[её]сток|Дикси|ВкусВилл|Азбука вкуса';
+  const re='Пят[её]рочка|Магнит|Перекр[её]сток|Дикси|ВкусВилл|Азбука вкуса|Чижик|Светофор';
   const q=`[out:json][timeout:20];(nwr["shop"]["brand"~"${re}",i](around:${NEAR_R},${h.lat},${h.lon});nwr["shop"]["name"~"${re}",i](around:${NEAR_R},${h.lat},${h.lon}););out center tags;`;
   const ac=new AbortController(),t=setTimeout(()=>ac.abort(),25000);
   try{

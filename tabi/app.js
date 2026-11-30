@@ -37,7 +37,7 @@ const I={
 };
 
 /* ------------------------------ состояние ------------------------------ */
-const DEF={budget:5000,days:7,city:'Москва',maxStores:2,snack:true,cook:'shared',prep:1,prepB:false,home:null,near:null,stores:{magnit:true,dixy:true,pyat:true,chizhik:true,svetofor:true,perek:true,vkusvill:true,azbuka:true,samokat:true,lavka:true,ozon:true},tiers:{eco:true,mid:true,dlv:true,prem:false},
+const DEF={budget:5000,days:7,city:'Москва',maxStores:2,snack:true,cook:'shared',prep:1,prepB:false,home:null,near:null,cityPresence:null,storeMode:'price',storeOrder:[],stores:{magnit:true,dixy:true,pyat:true,chizhik:true,svetofor:true,perek:true,vkusvill:true,azbuka:true,samokat:true,lavka:true,ozon:true},tiers:{eco:true,mid:true,dlv:true,prem:false},
   family:[{name:'Я',sex:'m',age:30,weight:75,height:178,act:1.375,goal:'keep'}],
   ate:{},prefs:{},dislikes:[],likes:[],nodish:[],eatOff:[],baseOut:[],hideApprox:false,halalMode:'mark',kit:{stove:true,oven:true,mc:false,air:false,blender:false,micro:false},pantry:{sol:1000,sahar:500},prices:{},seed:1,
   onb:false,plan:null,bought:{},paid:{},shopMode:false,day:0,member:0,tab:'home',rf:'all',rs:'def',dirty:false};
@@ -92,7 +92,7 @@ function target(m){
   return autoTarget(m);
 }
 /* магазины, доступные пользователю: если указан адрес и рядом что-то нашлось — только сети в радиусе 3 км (+ доставка по городу) */
-const nearOn=()=>S.home&&S.near&&Object.keys(S.near).length>0;
+const nearOn=()=>!!(S.home&&S.home.scope!=='city'&&S.near&&typeof S.near==='object');
 /* магазины: если указан дом — те, что карта нашла рядом (список города не важен);
    доставку можно включить всегда, но если не знаем, возит ли она в этот город, — только вручную (dlvOn) */
 const nrm=t=>(t||'').toLowerCase().replace(/ё/g,'е').trim();
@@ -104,8 +104,17 @@ function dlvStatus(s){const t=nrm(homeTown()),r=nrm(S.home&&S.home.region);if(!t
   return 'no'}
 const dlvKnown=s=>dlvStatus(s)==='yes';
 const dlvOk=s=>ST(s)!=='dlv'||dlvKnown(s)||!!(S.dlvOn&&S.dlvOn[s]);
-const cityStores=()=>{const c=CITY[S.city].s,dl=SK.filter(s=>ST(s)==='dlv');
-  return nearOn()?SK.filter(s=>ST(s)==='dlv'||S.near[s]):[...new Set([...c,...dl])]};
+let CITY_CACHE=null;
+const cityStores=()=>{
+ const key=[S.city,homeTown(),S.home?.scope,S.home?.region,S.near,S.cityPresence];
+ if(CITY_CACHE&&key.every((v,i)=>v===CITY_CACHE.key[i]))return CITY_CACHE.value;
+ const town=homeTown(),catalog=CITY[town]||(town?CITY['Другой город']:(CITY[S.city]||CITY['Другой город']));
+ const checked=S.cityPresence&&nrm(S.cityPresence.town)===nrm(town)?S.cityPresence.stores:null;
+ const offline=nearOn()?Object.keys(S.near):(checked||catalog.s).filter(id=>ST(id)!=='dlv');
+ const value=SK.filter(id=>ST(id)==='dlv'?dlvKnown(id):offline.includes(id));CITY_CACHE={key,value};return value;
+};
+const storeRank=id=>{const order=Array.isArray(S.storeOrder)?S.storeOrder:[];const i=order.indexOf(id);return i<0?order.length+SK.indexOf(id):i};
+const orderedStores=()=>cityStores().slice().sort((a,b)=>storeRank(a)-storeRank(b));
 /* настоящие ли цены у магазина: есть свежий сбор (скрипт, расширение, файл) или пока только встроенные примерные.
    date — дата последнего обновления, how — откуда. Статус сети st (data.js): active — сборщик есть, soon — скоро */
 function priceInfo(s){
@@ -121,7 +130,7 @@ const dmy=d=>d?d.split('-').reverse().slice(0,2).join('.'):'';
 /* значок у магазина: «Цены 08.11» или «Скоро» (цены примерные) */
 const pbadge=s=>{const i=priceInfo(s);return i.live?`<span class="pst live" title="Цены обновлены ${dmy(i.date)} · ${esc(i.how)}">Цены ${dmy(i.date)}</span>`
   :`<span class="pst soon" title="Настоящих цен пока нет, считаем по примерным">${i.soon?'Скоро':'Примерные'}</span>`};
-const activeStores=()=>SK.filter(s=>S.stores[s]&&S.tiers[ST(s)]&&cityStores().includes(s)&&dlvOk(s)&&(!S.hideApprox||priceInfo(s).live));
+const activeStores=()=>(S.storeMode==='priority'?orderedStores():SK).filter(s=>S.stores[s]&&S.tiers[ST(s)]&&cityStores().includes(s)&&dlvOk(s)&&(!S.hideApprox||priceInfo(s).live));
 function validPrice(value){
   if(typeof value!=='number'&&(typeof value!=='string'||!value.trim()))return null;
   const p=Number(value);
@@ -374,11 +383,12 @@ function shopping(plan){
       total+=bo.cost;(alloc[bs]=alloc[bs]||[]).push({...i,price:bo.price,packs:bo.packs,left:bo.left,pl:bo.pl})});
     return{set,total:Math.round(total*100)/100,missing,alloc};
   };
-  const best=a=>a.slice().sort((x,y)=>x.missing.length-y.missing.length||x.total-y.total||Object.keys(x.alloc).length-Object.keys(y.alloc).length)[0];
+  const priority=x=>{const ranks=Object.keys(x.alloc).map(storeRank);return ranks.length?Math.max(...ranks)*100+ranks.reduce((a,b)=>a+b,0):0};
+  const best=a=>a.slice().sort((x,y)=>x.missing.length-y.missing.length||Number(x.total>S.budget)-Number(y.total>S.budget)||(S.storeMode==='priority'&&x.total<=S.budget&&y.total<=S.budget?priority(x)-priority(y):0)||x.total-y.total||Object.keys(x.alloc).length-Object.keys(y.alloc).length)[0];
   const singles=st.map(s=>costFor([s]));
   const pairs=[];for(let i=0;i<st.length;i++)for(let j=i+1;j<st.length;j++)pairs.push(costFor([st[i],st[j]]));
   const all=costFor(st),bestSingle=best(singles),bestPair=best(pairs);
-  const recommended=(S.maxStores==1?bestSingle:S.maxStores==2?best([...singles,...pairs]):all)||all;
+  const recommended=(S.maxStores==1?bestSingle:S.maxStores==2?best([...singles,...pairs]):S.storeMode==='priority'?best([...singles,...pairs,...st.map((_,i)=>costFor(st.slice(0,i+1))),all]):all)||all;
   return{items,toBuy,offers,singles,bestSingle,bestPair,all,recommended};
 }
 const shop=()=>SH||(SH=S.plan?shopping(S.plan):null);
@@ -912,12 +922,13 @@ function pBudget(){
   <div class="list" style="margin-top:20px"><label class="row"><span class="ri">${I.fork}</span><span class="rl">Перекус<div>Четвёртый приём пищи</div></span><input type="checkbox" class="sw" data-act="snack" ${S.snack?'checked':''}></label></div>`;
 }
 function pStores(){
-  return `${geoPanel()}
-  <span class="lbl">Класс магазинов</span>
-  <div class="tiers">${TK.map(t=>`<button class="tcard tap ${S.tiers[t]?'on':''}" data-act="tier" data-v="${t}"><img class="tico" src="img2/ui/${{eco:'coin',mid:'middle',prem:'gem',dlv:'bags'}[t]}.webp" alt=""><b>${TIERS[t].n}</b><span>${TIERS[t].d}</span><i class="chk">${I.check}</i></button>`).join('')}</div>
-  ${TK.map(t=>{const ss=STORES.filter(s=>s.tier===t);return `<div class="tgroup ${S.tiers[t]?'':'off'}"><span class="lbl">${TIERS[t].n}${S.tiers[t]?'':' · выключен'}</span><div class="list">${ss.map(s=>{const av=cityStores().includes(s.id),en=av&&S.tiers[t];return `<label class="row">${smark(s.id)}<span class="rl">${s.n}${pbadge(s.id)}${!av?`<div>${nearOn()?'Нет рядом с домом (до 3 км)':'Нет в этом городе'}</div>`:nearOn()&&S.near[s.id]?`<div>${fmtD(S.near[s.id].d)}${S.near[s.id].addr?' · '+esc(S.near[s.id].addr):''}</div>`:s.tier==='dlv'?`<div>${dlvKnown(s.id)?'Возит в '+esc(homeTown()):dlvOk(s.id)?'Включено вами':dlvStatus(s.id)==='no'?'По их списку в '+esc(homeTown())+' не возят. Если возят, включите':'Укажите адрес, и мы проверим, возит ли'}</div>`:''}</span><input type="checkbox" class="sw" data-act="store" data-v="${s.id}" ${S.stores[s.id]&&en&&dlvOk(s.id)?'checked':''} ${en?'':'disabled'}></label>`}).join('')}</div></div>`}).join('')}
-  <span class="lbl">Цены</span><div class="list"><label class="row"><span class="rl">Только магазины с настоящими ценами<div>Сейчас: ${STORES.filter(x=>priceInfo(x.id).live).map(x=>x.n).join(', ')||'пока ни одного'}. Остальные со значком «Скоро» считаются по примерным ценам</div></span><input type="checkbox" class="sw" data-act="hideApprox" ${S.hideApprox?'checked':''}></label></div>
-  <div class="foot">В экономе самые низкие цены, в премиуме шире выбор и выше качество, но дороже. «Цены 08.11» значит, когда последний раз собрали настоящие цены. «Скоро» значит, что для этой сети цены пока примерные.</div>`;
+ const available=S.home?orderedStores():[],enabled=available.filter(id=>S.stores[id]&&S.tiers[ST(id)]),priority=S.storeMode==='priority';
+ return `${geoPanel()}<div class="h2">Ваши магазины</div><p class="foot">Показываем сети для выбранного города${nearOn()?' и адреса':''}. Оставьте те, в которых покупаете.</p>
+ ${seg('storeMode',priority?'priority':'price',[['price','Сначала дешевле'],['priority','По приоритету']])}
+ <p class="foot">${priority?'Выше — предпочтительнее. Выберем их, если корзина укладывается в бюджет. Если нет — сравним остальные включённые магазины.':'Выбираем корзину по цене и полноте списка. Переключите на приоритет, если предпочитаете конкретные магазины.'}</p>
+ <div class="list store-options" data-noclamp>${available.map(id=>{const on=S.stores[id]&&S.tiers[ST(id)],rank=enabled.indexOf(id);return `<div class="row store-option"><label class="store-choice">${smark(id)}<span class="rl">${SN(id)}${pbadge(id)}<div>${nearOn()&&S.near[id]?fmtD(S.near[id].d)+(S.near[id].addr?' · '+esc(S.near[id].addr):''):ST(id)==='dlv'?'Работает в городе · адрес уточнит сервис':''}</div></span><input type="checkbox" class="sw" data-act="store" data-v="${id}" ${on?'checked':''} aria-label="Покупать в ${SN(id)}"></label>${priority&&on?`<div class="store-rank"><span aria-label="Приоритет ${rank+1}">${rank+1}</span><button class="rb" data-act="storeMove" data-v="${id}" data-dir="-1" aria-label="Повысить приоритет ${SN(id)}" ${rank===0?'disabled':''}>↑</button><button class="rb" data-act="storeMove" data-v="${id}" data-dir="1" aria-label="Понизить приоритет ${SN(id)}" ${rank===enabled.length-1?'disabled':''}>↓</button></div>`:''}</div>`}).join('')}</div>
+ ${!available.length?'<p class="note">Пока нет подтверждённых магазинов. Выберите город или адрес из подсказок. Если поиск не удался, повторите его.</p>':''}
+ <details class="store-advanced"><summary>Дополнительные настройки ${I.chev}</summary><span class="lbl">Класс магазинов</span><div class="tiers">${TK.map(t=>`<button class="tcard tap ${S.tiers[t]?'on':''}" data-act="tier" data-v="${t}"><b>${TIERS[t].n}</b><span>${available.filter(id=>ST(id)===t).map(SN).join(', ')||'Нет доступных сетей'}</span><i class="chk">${I.check}</i></button>`).join('')}</div><div class="list"><label class="row"><span class="rl">Только с обновлёнными ценами<div>Без встроенных примерных цен</div></span><input type="checkbox" class="sw" data-act="hideApprox" ${S.hideApprox?'checked':''}></label></div></details>`;
 }
 /* ---------- пожелания своими словами: «не люблю каши на воде», «морковный салат» ---------- */
 let WQ='';
@@ -1204,10 +1215,10 @@ function vOnb(){
   </div></div>`;
 }
 const WSTEPS=[
+  {t:'Где покупаете?',s:'Выберите город или адрес и удобные магазины. Улицу и дом можно добавить позже.',img:'shopping_cart',ui:'cart',b:pStores},
   {t:'Кто в семье?',s:'Посчитаем норму калорий и БЖУ для каждого.',img:'smiling_face',ui:'family',b:pFamily},
   {t:'Какой бюджет?',s:'Сумма на продукты и срок, на который покупаем.',img:'money_bag',ui:'money',b:pBudget},
   {t:'Что вы любите?',s:'Исключим лишнее и чаще будем ставить любимое.',img:'red_heart',ui:'heart',b:pPrefs},
-  {t:'Где покупаете?',s:'Сравним цены в магазинах вашего города.',img:'shopping_cart',ui:'cart',b:pStores},
   {t:'Что вы едите?',s:'Отметьте, что у вас обычно бывает на завтрак, обед и ужин. Остальное в меню ставить не будем.',img:'fork_and_knife_with_plate',ui:'plate',b:pEat},
   {t:'Что есть на кухне?',s:'Отметьте технику, и мы предложим только то, что получится приготовить. И что уже лежит дома, чтобы не покупать.',img:'house',ui:'house',b:pPantry}
 ];
@@ -1216,9 +1227,9 @@ function vPreview(){
   const rec=shop().recommended,tot=effTotal(rec),d=S.plan.days[0],nd=S.plan.days.length,left=S.budget-tot;
   const meals=d.meals.filter(x=>x.rid&&x.who==null).slice(0,4);
   return `<div class="wiz"><div class="in">
-    <div class="wbar"><button class="rb tap" data-act="wizBack" aria-label="Назад">${I.back}</button><div class="wprog">${WSTEPS.map((_,i)=>`<i class="${i<=2?'on':''}"></i>`).join('')}</div><span class="badge lime">Меню готово</span></div>
+    <div class="wbar"><button class="rb tap" data-act="wizBack" aria-label="Назад">${I.back}</button><div class="wprog">${WSTEPS.map((_,i)=>`<i class="${i<=3?'on':''}"></i>`).join('')}</div><span class="badge lime">Меню готово</span></div>
     <div class="whead"><h1 class="lt">Меню уже собрано</h1><img class="wico" src="img2/ui/plate.webp" alt=""></div>
-    <p class="sub">Под вашу семью и бюджет на ${nd} ${plural(nd,'день','дня','дней')}. Ограничения и вкусы уже учтены. Магазины и технику можно уточнить сейчас или потом в профиле.</p>
+    <p class="sub">Под вашу семью и бюджет на ${nd} ${plural(nd,'день','дня','дней')}. Ограничения и вкусы уже учтены. Город и магазины уже учтены. Остальные настройки можно уточнить в профиле.</p>
     <div class="hero dark pv"><div class="k">Корзина на ${nd} ${plural(nd,'день','дня','дней')}</div>
       <div class="big"><span class="cn" data-ck="sumW" data-n="${tot}">${rubN(tot)}</span><small>₽</small></div>
       <div class="sub" style="color:rgba(255,255,255,.7)">${left>=0?`из ${rub(S.budget)} · останется <b style="color:var(--lime)">${rub(left)}</b>`:`<b>Не хватает ${rub(-left)}</b>`}</div></div>
@@ -1226,7 +1237,7 @@ function vPreview(){
     ${meals.map(x=>{const r=plannedRecipe(S.plan,x.rid);return `<div class="meal">${dish(r.id,'dp')}<div class="mt"><span class="badge">${MEAL[x.meal]}</span><div class="mn">${esc(r.n)}</div><div class="mm"><b>${Math.round(r.kcal)}</b> ккал · ≈ ${rubR(rCost(r))}</div></div></div>`}).join('')}
     </div>
     <div class="wfoot"><button class="btn go tap" data-act="wizDone">Открыть меню<span class="arr">${I.arrows}</span></button>
-      <button class="wskip tap" data-act="wizMore">Уточнить магазины и кухню</button></div></div>`;
+      <button class="wskip tap" data-act="wizMore">Уточнить питание и кухню</button></div></div>`;
 }
 function vWiz(){
   if(WPV)return vPreview();
@@ -1235,7 +1246,7 @@ function vWiz(){
     <div class="wbar"><button class="rb tap" data-act="wizBack" aria-label="Назад">${I.back}</button><div class="wprog">${WSTEPS.map((_,i)=>`<i class="${i<=WIZ?'on':''}"></i>`).join('')}</div><span class="badge">${WIZ+1} из ${WSTEPS.length}</span></div>
     <div class="whead"><h1 class="lt">${st.t}</h1>${st.ui?`<img class="wico" src="img2/ui/${st.ui}.webp" alt="">`:''}</div><p class="sub">${st.s}</p>
     <div id="wbody">${st.b()}</div></div>
-    <div class="wfoot"><button class="btn go tap" data-act="wizNext">${last?'Собрать корзину':'Дальше'}<span class="arr">${I.arrows}</span></button>${WIZ>=3&&!last?'<button class="wskip tap" data-act="wizDone">Пропустить и настроить позже</button>':''}</div></div>`;
+    <div class="wfoot"><button class="btn go tap" data-act="wizNext">${last?'Собрать корзину':'Дальше'}<span class="arr">${I.arrows}</span></button>${WIZ>=4&&!last?'<button class="wskip tap" data-act="wizDone">Пропустить и настроить позже</button>':''}</div></div>`;
 }
 function bindSlide(){
   const sl=$('#slide'),kn=$('#knob');if(!sl)return;
@@ -1408,9 +1419,12 @@ const A={
   days:a=>{S.days=+a.dataset.v;markDirty();rerenderBody()},
   budget:a=>{S.budget=+a.dataset.v;markDirty();rerenderBody()},
   snack:a=>{S.snack=a.checked;markDirty()},
-  store:a=>{const v=a.dataset.v;S.stores[v]=a.checked;if(ST(v)==='dlv'&&!dlvKnown(v)){S.dlvOn=Object.assign({},S.dlvOn,{[v]:a.checked})}markDirty();rerenderBody()},
+  storeMode:a=>{S.storeMode=a.dataset.v;markDirty();rerenderBody()},
+  storeMove:a=>{const order=orderedStores(),enabled=order.filter(id=>S.stores[id]&&S.tiers[ST(id)]),i=enabled.indexOf(a.dataset.v),j=i+Number(a.dataset.dir);if(i<0||j<0||j>=enabled.length)return;const ai=order.indexOf(enabled[i]),bi=order.indexOf(enabled[j]);[order[ai],order[bi]]=[order[bi],order[ai]];S.storeOrder=order;markDirty();rerenderBody()},
+  store:a=>{const v=a.dataset.v;S.stores[v]=a.checked;if(a.checked)S.tiers[ST(v)]=true;if(ST(v)==='dlv'&&!dlvKnown(v)){S.dlvOn=Object.assign({},S.dlvOn,{[v]:a.checked})}markDirty();rerenderBody()},
   geoLocate:()=>geoLocate(),
   retryNear:()=>{if(!GBUSY&&S.home){findNear();rerenderBody()}},
+  retryCity:()=>findCityStores(),
   clearHome:()=>{const h=S.home;setHome(h?.lat,h?.lon,{scope:'city',city:h?.town||S.city,region:h?.region})},
   prep:a=>{S.prep=+a.dataset.v;markDirty();rerenderBody()},
   prepB:a=>{S.prepB=a.checked;markDirty();rerenderBody()},
@@ -1453,18 +1467,20 @@ const A={
   pasteOpen:async()=>{const box=$('#pasteBox');box.style.display='block';try{const t=await navigator.clipboard.readText();if(t&&t.includes('"prices"'))$('#pasteTxt').value=t}catch(e){}$('#pasteTxt').focus()},
   pasteApply:()=>{const t=$('#pasteTxt').value.trim();if(!t){toast('Вставьте текст из закладки','gear');return}try{applyPrices(JSON.parse(t))}catch(e){toast('Это не похоже на цены из закладки','gear')}},
   wizard:()=>{WIZ=0;WPV=false;closeSheet();transition(render,'fwd')},
-  start:()=>{S.onb=true;save();WIZ=0;transition(render,'fwd')},
+  start:()=>{save();WIZ=0;transition(render,'fwd')},
   wizBack:()=>transition(()=>{if(WPV){WPV=false;render();$('.wiz').scrollTop=0;return}if(WIZ>0){WIZ--;render();$('.wiz').scrollTop=0}else{WIZ=null;if(!S.plan)S.onb=false;save();render()}},'back'),
   wizNext:()=>{
-    if(WIZ===0&&!S.family.length){toast('Добавьте хотя бы одного человека','smiling_face');return}
-    if(WIZ===0)S.family.forEach((m,i)=>{if(!m.name.trim())m.name=i?'Человек '+(i+1):'Я'});
-    if(WIZ===2){if(generate(false))transition(()=>{WPV=true;render();$('.wiz').scrollTop=0},'fwd');return}
-    if(WIZ===3&&!activeStores().length){toast('Включите хотя бы один магазин','shopping_cart');return}
+    if(WIZ===1&&!S.family.length){toast('Добавьте хотя бы одного человека','smiling_face');return}
+    if(WIZ===1)S.family.forEach((m,i)=>{if(!m.name.trim())m.name=i?'Человек '+(i+1):'Я'});
+    if(WIZ===3){if(generate(false))transition(()=>{WPV=true;render();$('.wiz').scrollTop=0},'fwd');return}
+    if(WIZ===0&&(!S.home||nrm($('#addrIn')?.value)!==nrm(S.home.label))){toast('Выберите город или адрес из подсказок','shopping_cart');$('#addrIn')?.focus();return}
+    if(WIZ===0&&GBUSY){toast('Подождите, ищем магазины','shopping_cart');return}
+    if(WIZ===0&&!activeStores().length){toast('Включите хотя бы один магазин','shopping_cart');return}
     if(WIZ<WSTEPS.length-1){transition(()=>{WIZ++;render();$('.wiz').scrollTop=0},'fwd');return}
     if(generate(false)){transition(()=>{WIZ=null;S.onb=true;S.tab='home';save();render();scrollTo(0,0)},'fade');toast('Готово! Меню и корзина собраны','sparkles')}},
-  wizMore:()=>transition(()=>{WPV=false;WIZ=3;render();$('.wiz').scrollTop=0},'fwd'),
+  wizMore:()=>transition(()=>{WPV=false;WIZ=4;render();$('.wiz').scrollTop=0},'fwd'),
   /* закончить мастер сейчас: меню пересобираем, только если на шагах что-то поменяли */
-  wizDone:()=>{if(WIZ===3&&!WPV&&!activeStores().length){toast('Включите хотя бы один магазин','shopping_cart');return}
+  wizDone:()=>{if(WIZ===0&&!WPV&&(!S.home||!activeStores().length)){toast('Включите хотя бы один магазин','shopping_cart');return}
     if((!S.plan||S.dirty)&&!generate(false))return;
     transition(()=>{WIZ=null;WPV=false;S.onb=true;S.tab='home';save();render();scrollTo(0,0)},'fade');toast('Готово! Меню и корзина собраны','sparkles')},
   reset:()=>{if(confirm('Удалить все данные приложения и начать заново?')){localStorage.removeItem(KEY);localStorage.removeItem(HKEY);location.reload()}}

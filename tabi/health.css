@@ -43,3 +43,35 @@
 .health-advice>summary span.health-advice-chevron{display:grid;place-items:center;rotate:90deg;width:32px;height:32px;transition:rotate .15s cubic-bezier(.2,0,0,1)}
 .health-advice-chevron svg{width:16px;height:16px}.health-advice[open]>summary span.health-advice-chevron{rotate:-90deg}
 .health-source{font-size:12px;line-height:1.6;color:var(--ink2);border-top:1px solid var(--line);margin:0;padding:16px 0 20px}.health-source a{display:block;margin-bottom:6px}
+/* A single status keeps the scanner focused on the photo and its result. */
+#health-scanner .scan-intro{margin:6px 0 12px}
+#health-scanner .health-upload{margin:12px 0;padding:12px}
+#health-preview{min-height:110px;gap:8px}#health-preview img{max-height:140px}
+#health-scanner .health-upload-buttons{margin-top:10px}
+#health-analyze[hidden]{display:none}
+.scan-progress{padding:14px 16px;margin:12px 0;border-radius:20px;box-shadow:none}
+.scan-progress-head>div{flex:1;flex-direction:row;align-items:center;justify-content:space-between;gap:8px}
+#scan-percent{font-size:18px;letter-spacing:0}.scan-progress-head span{font-size:13px}
+.scan-progress-icon{width:26px;height:26px;border-radius:9px}.scan-progress-icon svg{width:17px;height:17px}
+.scan-track{margin:10px 0 0;height:5px}
+#health-scanner.is-processing .health-status{display:none}
+#health-scanner.has-result .health-upload,#health-scanner.has-result .scan-intro,#health-scanner.has-result #health-note,#health-scanner.has-result label[for="health-note"],#health-scanner.has-result .health-status,#health-scanner.has-result [data-health="manual"]{display:none}
+#health-scanner.has-result .health-result{margin-top:12px}
+.health-result h3{font-size:20px;margin:8px 0}.health-result>b{font-size:34px}
+.health-result .scan-nutrients{font-size:14px;margin:8px 0 18px}
+.scan-ingredients,.scan-notes{border-top:1px solid var(--line)}
+.scan-ingredients summary,.scan-notes summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;min-height:44px;font-size:13px;font-weight:600}
+.scan-ingredients summary::-webkit-details-marker,.scan-notes summary::-webkit-details-marker{display:none}
+.scan-ingredients summary>span{display:flex;align-items:center;gap:8px;color:var(--ink2);font-weight:400}
+.scan-ingredients summary svg,.scan-notes summary svg{width:14px;height:14px;transition:rotate .15s cubic-bezier(.2,0,0,1)}
+.scan-ingredients[open] summary svg,.scan-notes[open] summary svg{rotate:90deg}
+.scan-ingredient{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.scan-ingredient>span{flex:1;min-width:0;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+.scan-ingredient label{display:flex;align-items:center;gap:5px;flex:none}
+.scan-ingredient input{width:68px;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px}
+.scan-ingredient label small{font-size:12px;color:var(--ink2)}.scan-ingredient .rb{width:36px;height:44px;flex:none}
+.scan-ingredient .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.scan-ingredients>.foot,.scan-notes>p{font-size:12px;line-height:1.5;color:var(--ink2);margin:8px 0 14px}
+.scan-notes summary{font-weight:400;color:var(--ink2)}
+.scan-replace{display:block;width:100%;min-height:44px;font-size:13px;color:var(--ink2);margin-top:4px}
+.scan-replace:focus-visible,.scan-ingredients summary:focus-visible,.scan-notes summary:focus-visible{outline:2px solid var(--lime2);outline-offset:2px;border-radius:8px}

@@ -43,6 +43,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 img{display:block;user-select:none;-webkit-user-drag:none}
 .app{max-width:440px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px 120px}
 .num,.big{font-variant-numeric:tabular-nums}
+.store-choice{display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer}.store-choice .rl{min-width:0}.store-choice .sw{flex:none}.store-option{flex-wrap:wrap}.store-rank{display:flex;align-items:center;gap:5px;margin-left:auto}.store-rank>span{font-size:12px;color:var(--ink2);min-width:18px;text-align:center}.store-rank .rb{width:40px;min-height:44px;background:var(--fill);border-radius:14px}.store-rank .rb:disabled{opacity:.3;cursor:default}.store-advanced{margin-top:20px}.store-advanced>summary{display:flex;justify-content:space-between;align-items:center;list-style:none;min-height:48px;font-size:14px;color:var(--ink2);cursor:pointer}.store-advanced>summary svg{width:16px;height:16px}.store-advanced[open]>summary svg{rotate:90deg}.store-choice .pst{display:block;width:max-content;margin:4px 0 0}
 .muted{color:var(--ink2)}
 .cap{font-size:13px;color:var(--ink2)}
 .cap2{font-size:12px;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
@@ -716,7 +717,7 @@ body.sheet-on .tabbar{scale:.9;opacity:0;transition:scale .4s var(--spring),opac
   .gdish img{width:40px;height:40px}.gdish{padding:6px 10px 6px 6px}}
 </style>
 <link rel="stylesheet" href="personalization.css?v=places-1">
-<link rel="stylesheet" href="health.css?v=scanner-5">
+<link rel="stylesheet" href="health.css?v=scanner-7">
 </head>
 <body>
 <svg class="theme-icon-filters" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><defs>
@@ -735,12 +736,12 @@ body.sheet-on .tabbar{scale:.9;opacity:0;transition:scale .4s var(--spring),opac
 <div class="app" id="app"></div>
 <nav class="tabbar" id="tabbar" aria-label="Разделы"></nav>
 <div id="layer"></div>
-<script src="data.js?v=tabi-1"></script>
+<script src="data.js?v=stores-2"></script>
 <script src="config.js?v=tabi-1"></script>
-<script src="geo.js?v=places-1"></script>
+<script src="geo.js?v=stores-2"></script>
 <script src="motion.js?v=tabi-1"></script>
 <script src="personalization.js?v=places-1"></script>
-<script src="health.js?v=scanner-5"></script>
-<script src="app.js?v=scanner-5"></script>
+<script src="health.js?v=scanner-7"></script>
+<script src="app.js?v=scanner-7"></script>
 </body>
 </html>
