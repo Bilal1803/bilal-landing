@@ -3,3 +3,5 @@
 const YMAPS_KEY = '';
 const YSUGGEST_KEY = '';
 const YORG_KEY = '';
+// HTTPS-адрес отдельного сервиса цен после размещения. Пусто — только локальный сервер.
+const PRICE_API_BASE = '';

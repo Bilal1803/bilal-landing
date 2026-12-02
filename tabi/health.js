@@ -22,7 +22,7 @@ function hPlannedEntries(date){
 function vHealth(){
  const m=hPerson();if(!m)return '<div class="screen"><h1>Добавьте участника семьи в профиле</h1></div>';
  const t=target(m),v=hTotals(HDATE),planned=hPlannedEntries(HDATE),entries=HLOG.filter(e=>e.date===HDATE&&e.member===m.healthId),pct=Math.min(100,100*v.k/Math.max(t.kcal,1));
- return `<div class="screen health-screen"><div class="top"><div class="who"><span>Узнайте больше о своей еде</span><b class="lt">Сканер еды</b></div><span class="health-mark">${I.camera}</span></div>
+ return `<div class="screen health-screen"><div class="top"><div class="who"><span>Питание, дневник и сканер еды</span><b class="lt">КБЖУ</b></div><span class="health-mark">${I.camera}</span></div>
  <div class="health-workspace"><aside class="health-scan-column"><section class="scanner-hero"><div class="scanner-heading"><span class="scanner-badge">Фото → калории и БЖУ</span><span class="scanner-spark">✦</span></div><div class="scanner-visual" aria-hidden="true"><div class="scanner-plate"><span>${I.camera}</span></div><i></i><i></i><i></i><i></i></div><h1>Что на тарелке?</h1><p>Добавьте фото блюда — оценим состав, калории и размер порции.</p><button class="scanner-primary tap" data-health="photo">${I.camera}<span>Сканировать еду</span><span>↗</span></button><button class="scanner-gallery tap" data-health="photo-gallery">Выбрать из галереи</button></section><section class="health-connections" aria-label="Меню и покупки"><h2>От тарелки к покупкам</h2><p>Планируйте питание и собирайте продукты в рамках своего бюджета.</p><button data-act="tab" data-v="home"><span>${I.book}</span><span><b>Меню на сегодня</b><small>${S.plan?'Посмотреть запланированные блюда':'Подобрать блюда для семьи'}</small></span>${I.chev}</button><button data-act="tab" data-v="basket"><span>${I.cart}</span><span><b>Список покупок</b><small>${S.budget?'Бюджет на продукты · '+rub(S.budget):'Продукты по вашему меню'}</small></span>${I.chev}</button></section></aside><div class="health-journal">
  <div class="health-section-heading"><h2>Моё питание</h2><span>Дневник и ориентиры</span></div>
  <div class="health-controls"><label><span class="mini">Для кого</span><select class="field" id="health-member">${S.family.map((p,i)=>`<option value="${i}" ${p===m?'selected':''}>${esc(p.name||'Участник '+(i+1))}</option>`).join('')}</select></label><label><span class="mini">День дневника</span><input type="date" class="field" id="health-date" value="${HDATE}" max="${hToday()}"></label></div>
@@ -30,6 +30,7 @@ function vHealth(){
  <div class="health-macros">${[['Белки',v.p,t.p,'pro'],['Жиры',v.f,t.f,'fat'],['Углеводы',v.c,t.c,'carb']].map(([n,a,b,col])=>`<div><span>${n}</span><b>${Math.round(a)} <small>/ ${b} г</small></b><i><s style="width:${Math.min(100,100*a/Math.max(1,b))}%;background:var(--${col})"></s></i></div>`).join('')}</div>
  <p class="foot">Учтены отметки съеденного из текущего меню и записи дневника. Если блюдо уже отмечено в меню, повторно добавлять его не нужно. Нормы и оценки — ориентиры, а не медицинские назначения.</p>
 
+ ${vPlanNutrition(S.plan?.days?.length?clamp(S.day||0,0,S.plan.days.length-1):-1,S.family.indexOf(m))}
  <div class="h2">Дневник питания<button class="pill tap" data-health="manual">+ Добавить</button></div>
  <p class="foot">Съеденное из меню и отдельные записи. Каждая порция учитывается один раз.</p>
  <div class="list" data-noclamp>${planned.map(e=>`<div class="row health-menu-entry"><span class="ri">${I.fork}</span><span class="rl"><b>${esc(e.name)}</b><div>Из меню · ${Math.round(e.grams)} г · Б ${Math.round(e.p)} · Ж ${Math.round(e.f)} · У ${Math.round(e.c)}</div></span><span class="rv">${Math.round(e.kcal)} ккал</span><button class="rb" data-health="unmark" data-value="${e.key}" aria-label="Убрать отметку: ${esc(e.name)}" aria-pressed="true">${I.check}</button></div>`).join('')}${entries.length?entries.map(e=>`<div class="row"><span class="ri">${e.source==='photo'?I.camera:I.fork}</span><span class="rl"><b>${esc(e.name)}</b><div>${e.grams} г · Б ${e.p} · Ж ${e.f} · У ${e.c}${e.source==='photo'?' · оценка по фото':''}</div></span><span class="rv">${Math.round(e.kcal)} ккал</span><button class="rb tap" data-health="edit" data-id="${e.id}" aria-label="Изменить ${esc(e.name)}">${I.pen||I.gear}</button></div>`).join(''):planned.length?'':'<div class="row"><span class="rl">Пока нет записей за этот день<div>Добавьте блюдо вручную, из меню или по фотографии.</div></span></div>'}</div>
@@ -124,6 +125,12 @@ document.addEventListener('change',event=>{
 });
 
 document.addEventListener('change',event=>{if(event.target.id==='health-date'){if(/^\d{4}-\d{2}-\d{2}$/.test(event.target.value)&&event.target.value<=hToday()){HDATE=event.target.value;hRefresh()}}else if(event.target.id==='health-member'){S.member=+event.target.value;save();hRefresh()}else if(['health-gallery','health-camera'].includes(event.target.id))hLoadPhoto(event.target.files?.[0])});
+document.addEventListener('change',event=>{
+ if(event.target.id!=='nutrition-day')return;
+ const day=Number(event.target.value);
+ if(!Number.isInteger(day)||!S.plan?.days?.[day])return;
+ S.day=day;save();hRefresh();
+});
 document.addEventListener('click',event=>{
  const b=event.target.closest('[data-health]');if(!b)return;const act=b.dataset.health;
  if(act==='photo')hOpenPhoto();

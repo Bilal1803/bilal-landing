@@ -75,6 +75,7 @@
       const swatch=button.querySelector('.accent-swatch');if(swatch)swatch.textContent=chosen?'✓':'';
     });
     const hint=document.querySelector('[data-k="p:appearance"] summary small');if(hint)hint.textContent=appearanceHint();
+    document.querySelectorAll('[data-appearance-hint]').forEach(node=>node.textContent=appearanceHint());
   }
   document.addEventListener('click',event=>{
     if(event.target.matches('.sheet')&&document.getElementById('avatar-dialog')){event.stopImmediatePropagation();closeAvatar();return}
@@ -82,6 +83,8 @@
     const action=button.dataset.personal;
     if(action==='theme'||action==='accent'){
       if(!TabiAppearance.set(action,button.dataset.value))toast('Настройка применена, но браузер не смог её сохранить');
+    }else if(action==='appearance-open'){
+      openSheet(`<section aria-labelledby="appearance-title"><div class="shead"><h2 class="lt" id="appearance-title" style="font-size:28px">Оформление</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div>${appearancePanel()}</section>`);
     }else if(action==='avatar-open')openAvatar(+button.dataset.member,button);
     else if(action==='avatar-close')closeAvatar();
     else if(action==='avatar-preset'){if(PRESETS.some(([id])=>id===button.dataset.value))commitAvatar(button.dataset.value)}

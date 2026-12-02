@@ -8,12 +8,15 @@ const STORES=[
   {id:'svetofor',st:'est',n:'Светофор',c:'#e53935',tier:'eco'},
   {id:'perek',st:'soon',n:'Перекрёсток',c:'#0b5e3f',tier:'mid'},
   {id:'vkusvill',st:'active',n:'ВкусВилл',c:'#3fae49',tier:'mid'},
+  {id:'lenta',st:'soon',n:'Лента',c:'#003c96',tier:'mid'},
+  {id:'auchan',st:'soon',n:'Ашан',c:'#e0001a',tier:'mid'},
+  {id:'metro',st:'soon',n:'METRO',c:'#003b7e',tier:'mid'},
   {id:'azbuka',st:'soon',n:'Азбука вкуса',c:'#3a2a1e',tier:'prem'},
   {id:'samokat',st:'soon',n:'Самокат',c:'#ff335f',tier:'dlv'},
   {id:'lavka',st:'soon',n:'Яндекс Лавка',c:'#2b2b2b',tier:'dlv'},
   {id:'ozon',st:'soon',n:'Ozon fresh',c:'#005bff',tier:'dlv'}
 ];
-const TIERS={eco:{n:'Эконом',d:'Магнит, Пятёрочка, Дикси, Чижик, Светофор',img:'coin'},mid:{n:'Средний',d:'Перекрёсток, ВкусВилл',img:'shopping_bags'},prem:{n:'Премиум',d:'Азбука вкуса',img:'gem_stone'},dlv:{n:'Доставка',d:'Самокат, Яндекс Лавка, Ozon fresh',img:'delivery_truck'}};
+const TIERS={eco:{n:'Эконом',d:'Магнит, Пятёрочка, Дикси, Чижик, Светофор',img:'coin'},mid:{n:'Средний',d:'Перекрёсток, ВкусВилл, Лента, Ашан, METRO',img:'shopping_bags'},prem:{n:'Премиум',d:'Азбука вкуса',img:'gem_stone'},dlv:{n:'Доставка',d:'Самокат, Яндекс Лавка, Ozon fresh',img:'delivery_truck'}};
 const TK=Object.keys(TIERS);
 const ST=id=>STORES.find(s=>s.id===id).tier;
 const SK=STORES.map(s=>s.id);
@@ -34,11 +37,11 @@ const CITY={
   'Москва':{k:1,s:SK},
   'Санкт-Петербург':{k:.98,s:SK},
   /* доставка в регионах: Самокат и Лавка есть не везде — список примерный, магазин можно выключить в профиле */
-  'Казань':{k:.9,s:['magnit','pyat','chizhik','svetofor','perek','vkusvill','samokat','lavka']},
-  'Екатеринбург':{k:.93,s:['magnit','pyat','svetofor','perek','samokat','lavka']},
-  'Новосибирск':{k:.92,s:['magnit','pyat','svetofor','perek','samokat']},
-  'Нижний Новгород':{k:.9,s:['magnit','pyat','chizhik','svetofor','perek','vkusvill','samokat','lavka']},
-  'Краснодар':{k:.9,s:['magnit','pyat','svetofor','perek','samokat']},
+  'Казань':{k:.9,s:['magnit','pyat','chizhik','svetofor','perek','vkusvill','samokat','lavka','lenta']},
+  'Екатеринбург':{k:.93,s:['magnit','pyat','svetofor','perek','samokat','lavka','lenta']},
+  'Новосибирск':{k:.92,s:['magnit','pyat','svetofor','perek','samokat','lenta']},
+  'Нижний Новгород':{k:.9,s:['magnit','pyat','chizhik','svetofor','perek','vkusvill','samokat','lavka','lenta']},
+  'Краснодар':{k:.9,s:['magnit','pyat','svetofor','perek','samokat','lenta']},
   /* Подтверждённые сети Сочи: локальная база OSM и городские списки доставки. */
   'Сочи':{k:.92,s:['magnit','pyat','perek','vkusvill','samokat','lavka','ozon']},
   'Другой город':{k:.92,s:[]}
@@ -125,7 +128,7 @@ for(const[id,e] of Object.entries(EDIBLE)){const x=PROD[id];x.edible=e;for(const
    мясо и заморозка −25…−35 % (крупная фасовка), молочное, яйца, овощи и фрукты −10…−15 %. Берём середину диапазона.
    st:'est' — значок всегда «Примерные». */
 const SVET_K={'Крупы':.75,'Бакалея':.75,'Хлеб':.8,'Мясо':.7,'Рыба':.7,'Молочное':.88,'Яйца':.88,'Овощи':.88,'Фрукты':.88};
-for(const x of Object.values(PROD)){const b=x.base;b.chizhik=b.pyat;{const m=[b.magnit,b.pyat].filter(Boolean);b.svetofor=m.length?Math.round(m.reduce((a,v)=>a+v,0)/m.length*(SVET_K[x.cat]??.8)):null}b.samokat=b.pyat&&Math.round(b.pyat*1.07);b.lavka=b.perek&&Math.round(b.perek*1.08);b.ozon=b.perek&&Math.round(b.perek*.97)}
+for(const x of Object.values(PROD)){const b=x.base;b.lenta=null;b.auchan=null;b.metro=null;b.chizhik=b.pyat;{const m=[b.magnit,b.pyat].filter(Boolean);b.svetofor=m.length?Math.round(m.reduce((a,v)=>a+v,0)/m.length*(SVET_K[x.cat]??.8)):null}b.samokat=b.pyat&&Math.round(b.pyat*1.07);b.lavka=b.perek&&Math.round(b.perek*1.08);b.ozon=b.perek&&Math.round(b.perek*.97)}
 const LIQ=new Set(['moloko','kefir','maslo_podsoln']);
 const EGG=55; // грамм в одном яйце
 
@@ -320,7 +323,7 @@ m11:'cooked_rice',m12:'cut_of_meat',m13:'cooking',m14:'bell_pepper',m15:'spaghet
 m21:'shallow_pan_of_food',m22:'potato',m23:'steaming_bowl',m24:'poultry_leg',m25:'spaghetti',m26:'potato',
 s1:'glass_of_milk',s2:'cheese_wedge',s3:'red_apple',s4:'banana',s5:'glass_of_milk',s6:'carrot',s7:'egg'};
 const TINT={b:'#FFF0C7',l:'#FFE1D3',d:'#DDF2C8',s:'#DEE6FF'};
-const STORE_MARK={chizhik:'Ч',svetofor:'С',magnit:'М',dixy:'Д',pyat:'5',perek:'П',vkusvill:'В',azbuka:'А',samokat:'С',lavka:'Л',ozon:'O'};
+const STORE_MARK={chizhik:'Ч',svetofor:'С',magnit:'М',dixy:'Д',pyat:'5',perek:'П',vkusvill:'В',azbuka:'А',samokat:'С',lavka:'Л',ozon:'O',lenta:'Л',auchan:'А',metro:'M'};
 
 /* иллюстрации продуктов (img2/prod/<id>.webp); фарш говяжий рисуем как обычный фарш */
 const PPIC=new Set('chechevitsa farsh govyadina grechka hleb hleb_r kefir kurica_bedro kurica_file makarony maslo_sliv moloko muka ovsyanka psheno ris smetana syr tvorog yaytsa svinina pechen sosiski mintay tunets kartofel morkov luk kapusta svekla pomidory ogurcy perec kabachok chesnok ovoshi_smes tomatnaya_pasta fasol goroshek yabloki banany maslo_podsoln sahar sol manka perlovka goroh pelmeni hek farsh_kur ogurcy_sol'.split(' '));

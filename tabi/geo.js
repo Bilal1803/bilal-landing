@@ -5,7 +5,7 @@
    Если в config.js есть ключ Яндекса — карта, подсказки адреса и поиск магазинов идут через Яндекс Карты (API 2.1),
    при любой ошибке Яндекса — тихо возвращаемся к OpenStreetMap. */
 const YA=()=>typeof YMAPS_KEY==='string'&&YMAPS_KEY.trim().length>10;
-const CHAIN_Q={chizhik:'Чижик',svetofor:'Светофор',pyat:'Пятёрочка',magnit:'Магнит',perek:'Перекрёсток',dixy:'Дикси',vkusvill:'ВкусВилл',azbuka:'Азбука вкуса'};
+const CHAIN_Q={chizhik:'Чижик',svetofor:'Светофор',pyat:'Пятёрочка',magnit:'Магнит',perek:'Перекрёсток',dixy:'Дикси',vkusvill:'ВкусВилл',azbuka:'Азбука вкуса',lenta:'Лента',auchan:'Ашан',metro:'METRO'};
 function loadYmaps(){
   if(window.ymaps&&ymaps.ready)return new Promise(r=>ymaps.ready(r));
   if(loadYmaps.p)return loadYmaps.p;
@@ -55,7 +55,7 @@ async function yaStoresAround(h){
   return res.flat();
 }
 const NEAR_R=3000;                       // радиус поиска, м
-const CHAINS={chizhik:/чижик/,svetofor:/светофор/,pyat:/пят[её]рочка/,magnit:/магнит/,perek:/перекр[её]сток/,dixy:/дикси/,vkusvill:/вкусвилл/,azbuka:/азбука вкуса/};
+const CHAINS={chizhik:/чижик/,svetofor:/светофор/,pyat:/пят[её]рочка/,magnit:/магнит/,perek:/перекр[её]сток/,dixy:/дикси/,vkusvill:/вкусвилл/,azbuka:/азбука вкуса/,lenta:/лента|lenta/,auchan:/ашан|auchan/,metro:/\bmetro\b|(?:^|\s)метро(?:\s|$)/};
 const OFFLINE=Object.keys(CHAINS);
 const LEAF='https://unpkg.com/leaflet@1.9.4/dist/';
 const UA_NOTE='tabi/1.0 (family grocery budget app)';
@@ -137,26 +137,30 @@ async function setHome(lat,lon,props){
     if(!town)return;
     ++GNEAR;GBUSY=false;
     S.home={scope:'city',lat:Number.isFinite(lat)?lat:null,lon:Number.isFinite(lon)?lon:null,label:town,town,city:cityOf({...props,city:town}),region:props.region||props.state||''};
-    S.city=S.home.city;S.near=null;S.cityPresence=null;S.dlvOn={};markDirty();rerenderBody();if(!CITY[town]||town==='Другой город')await findCityStores();return;
+    S.city=S.home.city;S.near=null;S.cityPresence=null;S.dlvOn={};markDirty();rerenderBody();refreshPrices();await findCityStores();return;
   }
   if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
   S.home={lat:+lat.toFixed(5),lon:+lon.toFixed(5),label:addrLabel(props),city:cityOf(props),
     town:props.city||props.town||props.village||'',region:props.region||props.state||''};
-  S.city=S.home.city;S.near=null;S.cityPresence=null;S.dlvOn={};GBUSY=true;markDirty();rerenderBody();
+  S.city=S.home.city;S.near=null;S.cityPresence=null;S.dlvOn={};GBUSY=true;markDirty();rerenderBody();refreshPrices();
   await findNear();
 }
 /* Unknown towns need positive map evidence; never substitute the nationwide list. */
 async function findCityStores(){
  const home=S.home;if(!home||home.scope!=='city')return;
  const town=home.town,request=++GNEAR;GBUSY=true;rerenderBody();
- const re='Пят[её]рочка|Магнит|Перекр[её]сток|Дикси|ВкусВилл|Азбука вкуса|Чижик|Светофор';
- const q=`[out:json][timeout:15];area["boundary"="administrative"]["name"=${JSON.stringify(town)}]["admin_level"~"^(6|8)$"]->.city;(.city;nwr(area.city)["shop"~"^(supermarket|convenience|grocery|food|general)$"]["brand"~"${re}",i];nwr(area.city)["shop"~"^(supermarket|convenience|grocery|food|general)$"]["name"~"${re}",i];);out tags;`;
+ const re='Пят[её]рочка|Магнит|Перекр[её]сток|Дикси|ВкусВилл|Азбука вкуса|Чижик|Светофор|Лента|Lenta|Ашан|Auchan|METRO|Метро';
+ const q=`[out:json][timeout:15];area["boundary"="administrative"]["name"=${JSON.stringify(town)}]["admin_level"~"^(4|6|8)$"]->.city;(.city;nwr(area.city)["shop"~"^(supermarket|convenience|grocery|food|general|wholesale)$"]["brand"~"${re}",i];nwr(area.city)["shop"~"^(supermarket|convenience|grocery|food|general|wholesale)$"]["name"~"${re}",i];);out tags;`;
  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),20000);
  try{
   const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',signal:ac.signal,body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
   if(!r.ok)throw Error();const data=await r.json();if(data.remark||!data.elements?.some(e=>e.type==='area'))throw Error();
   const found=new Set(data.elements.filter(e=>e.tags?.shop).map(e=>{const name=(e.tags.brand||'')+' '+(e.tags.name||'');return OFFLINE.find(id=>CHAINS[id].test(name.toLowerCase()))}).filter(Boolean));
-  if(request!==GNEAR||S.home!==home)return;S.cityPresence={town,stores:[...found],date:new Date().toISOString().slice(0,10)};
+  if(request!==GNEAR||S.home!==home)return;
+  // Map evidence can supplement a known city's directory. Missing OSM tags
+  // must not erase already verified networks from that directory.
+  for(const id of CITY[town]?.s||[])if(ST(id)!=='dlv')found.add(id);
+  S.cityPresence={town,stores:[...found],date:new Date().toISOString().slice(0,10)};
  }catch(e){if(request!==GNEAR||S.home!==home)return;S.cityPresence={town,stores:[],error:true}}
  finally{clearTimeout(timer);if(request===GNEAR&&S.home===home){GBUSY=false;markDirty();rerenderBody()}}
 }
@@ -167,19 +171,23 @@ async function storesAround(h){
   const dLa=NEAR_R/111000,dLo=NEAR_R/(111000*Math.cos(h.lat*Math.PI/180)),cells=new Set();
   for(const la of [h.lat-dLa,h.lat+dLa])for(const lo of [h.lon-dLo,h.lon+dLo])cells.add(Math.floor(la*2)+'_'+Math.floor(lo*2));
   const idx=await fetch('stores/index.json').then(r=>r.ok?r.json():null).catch(()=>null);
+  let cached=[];
   if(idx){
     const parts=await Promise.all([...cells].map(c=>fetch(`stores/${c}.json`).then(r=>r.ok?r.json():[]).catch(()=>[])));
-    return parts.flat().map(([lat,lon,id,addr])=>({lat,lon,id,addr}));
+    cached=parts.flat().map(([lat,lon,id,addr])=>({lat,lon,id,addr}));
+    if(OFFLINE.every(id=>(idx.chains||Object.keys(idx.count||{})).includes(id)))return cached;
   }
-  const re='Пят[её]рочка|Магнит|Перекр[её]сток|Дикси|ВкусВилл|Азбука вкуса|Чижик|Светофор';
+  const re='Пят[её]рочка|Магнит|Перекр[её]сток|Дикси|ВкусВилл|Азбука вкуса|Чижик|Светофор|Лента|Lenta|Ашан|Auchan|METRO|Метро';
   const q=`[out:json][timeout:20];(nwr["shop"]["brand"~"${re}",i](around:${NEAR_R},${h.lat},${h.lon});nwr["shop"]["name"~"${re}",i](around:${NEAR_R},${h.lat},${h.lon}););out center tags;`;
   const ac=new AbortController(),t=setTimeout(()=>ac.abort(),25000);
   try{
     const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',signal:ac.signal,body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
     const j=await r.json();
-    return (j.elements||[]).map(e=>{const t=e.tags||{},nm=((t.brand||'')+' '+(t.name||'')).toLowerCase();
-      return{lat:e.lat??e.center?.lat,lon:e.lon??e.center?.lon,id:OFFLINE.find(k=>CHAINS[k].test(nm)),addr:[t['addr:street'],t['addr:housenumber']].filter(Boolean).join(', ')}}).filter(x=>x.id&&x.lat!=null);
-  }finally{clearTimeout(t)}
+    if(!r.ok||j.remark||!Array.isArray(j.elements))throw Error('stores');
+    return cached.concat((j.elements||[]).map(e=>{const t=e.tags||{},nm=((t.brand||'')+' '+(t.name||'')).toLowerCase();
+      return{lat:e.lat??e.center?.lat,lon:e.lon??e.center?.lon,id:OFFLINE.find(k=>CHAINS[k].test(nm)),addr:[t['addr:street'],t['addr:housenumber']].filter(Boolean).join(', ')}}).filter(x=>x.id&&x.lat!=null));
+  }catch(e){if(cached.length)return cached;throw e}
+  finally{clearTimeout(t)}
 }
 async function findNear(){
   const home=S.home;if(!home||home.scope==='city')return;

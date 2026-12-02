@@ -37,7 +37,7 @@ const I={
 };
 
 /* ------------------------------ состояние ------------------------------ */
-const DEF={budget:5000,days:7,city:'Москва',maxStores:2,snack:true,cook:'shared',prep:1,prepB:false,home:null,near:null,cityPresence:null,storeMode:'price',storeOrder:[],stores:{magnit:true,dixy:true,pyat:true,chizhik:true,svetofor:true,perek:true,vkusvill:true,azbuka:true,samokat:true,lavka:true,ozon:true},tiers:{eco:true,mid:true,dlv:true,prem:false},
+const DEF={budget:5000,days:7,city:'Москва',maxStores:2,snack:true,cook:'shared',prep:1,prepB:false,home:null,near:null,cityPresence:null,storeMode:'price',storeOrder:[],stores:{magnit:true,dixy:true,pyat:true,chizhik:true,svetofor:true,perek:true,vkusvill:true,azbuka:true,samokat:true,lavka:true,ozon:true,lenta:true,auchan:true,metro:true},tiers:{eco:true,mid:true,dlv:true,prem:false},
   family:[{name:'Я',sex:'m',age:30,weight:75,height:178,act:1.375,goal:'keep'}],
   ate:{},prefs:{},dislikes:[],likes:[],nodish:[],eatOff:[],baseOut:[],hideApprox:false,halalMode:'mark',kit:{stove:true,oven:true,mc:false,air:false,blender:false,micro:false},pantry:{sol:1000,sahar:500},prices:{},seed:1,
   onb:false,plan:null,bought:{},paid:{},shopMode:false,day:0,member:0,tab:'home',rf:'all',rs:'def',dirty:false};
@@ -106,30 +106,37 @@ const dlvKnown=s=>dlvStatus(s)==='yes';
 const dlvOk=s=>ST(s)!=='dlv'||dlvKnown(s)||!!(S.dlvOn&&S.dlvOn[s]);
 let CITY_CACHE=null;
 const cityStores=()=>{
- const key=[S.city,homeTown(),S.home?.scope,S.home?.region,S.near,S.cityPresence];
+ const key=[S.city,homeTown(),S.home?.scope,S.home?.region,S.near,S.cityPresence,FEED];
  if(CITY_CACHE&&key.every((v,i)=>v===CITY_CACHE.key[i]))return CITY_CACHE.value;
  const town=homeTown(),catalog=CITY[town]||(town?CITY['Другой город']:(CITY[S.city]||CITY['Другой город']));
- const checked=S.cityPresence&&nrm(S.cityPresence.town)===nrm(town)?S.cityPresence.stores:null;
+ const checked=S.cityPresence&&!S.cityPresence.error&&nrm(S.cityPresence.town)===nrm(town)?S.cityPresence.stores:null;
  const offline=nearOn()?Object.keys(S.near):(checked||catalog.s).filter(id=>ST(id)!=='dlv');
+ for(const id of ['lenta','auchan','perek','svetofor','lavka']){const regional=FEED?.sources?.[id];
+ if(regional?.scope==='regional'&&regional.items>0&&TabiPriceFeed.sameContext(FEED.regionalContext,priceContext())&&(!nearOn()||Number.isFinite(regional.distance)&&regional.distance<=3000)&&!offline.includes(id))offline.push(id)}
  const value=SK.filter(id=>ST(id)==='dlv'?dlvKnown(id):offline.includes(id));CITY_CACHE={key,value};return value;
 };
 const storeRank=id=>{const order=Array.isArray(S.storeOrder)?S.storeOrder:[];const i=order.indexOf(id);return i<0?order.length+SK.indexOf(id):i};
 const orderedStores=()=>cityStores().slice().sort((a,b)=>storeRank(a)-storeRank(b));
 /* настоящие ли цены у магазина: есть свежий сбор (скрипт, расширение, файл) или пока только встроенные примерные.
    date — дата последнего обновления, how — откуда. Статус сети st (data.js): active — сборщик есть, soon — скоро */
+const priceContext=()=>({city:homeTown()||S.city,lat:Number.isFinite(S.home?.lat)?S.home.lat:null,lon:Number.isFinite(S.home?.lon)?S.home.lon:null});
+const feedCurrent=s=>FEED?.sources?.[s]?.scope!=='regional'||TabiPriceFeed.sameContext(FEED.regionalContext,priceContext());
+const feedPrice=(pid,s)=>feedCurrent(s)?validPrice(FEED?.prices?.[pid]?.[s]):null;
 function priceInfo(s){
-  const u=S.priceSrc?.[s],f=FEED?.sources?.[s],fd=f&&f.items!==0&&priceDate(f.date)?f:null;
+  const u=S.priceSrc?.[s],f=feedCurrent(s)?FEED?.sources?.[s]:null,fd=f&&f.items!==0&&priceDate(f.date)?f:null;
+  if(fd?.scope==='regional'&&(!u||u.date<fd.date))return{live:true,date:fd.date,how:`${fd.how} · ${fd.city} · ${fd.address} · обычная цена`,label:fd.channel==='locc'?'Самовывоз':fd.channel==='delivery'?'Доставка':'Онлайн',regional:true,soon:false};
+  if(fd?.scope==='catalog'&&(!u||u.date<fd.date))return{live:false,date:fd.date,how:'Автосбор открытой витрины; город не подтверждён',reference:true,soon:false};
   let date=null,how='';
   if(u&&(!fd||u.date>=fd.date)){date=u.date;how=u.how}else if(fd){date=fd.date;how='сборщик цен'}
   if(!date&&S.ext&&Object.values(S.ext).some(r=>r&&r[s]!=null)){date=new Date().toISOString().slice(0,10);how='расширение'}
   return{live:!!date,date,how,soon:STORES.find(x=>x.id===s)?.st==='soon'};
 }
 /* дата самых свежих НАСТОЯЩИХ цен: только источники, где что-то собралось (пустой запуск сборщика не считается) */
-const feedDate=()=>Object.values(FEED?.sources||{}).filter(f=>f&&f.items!==0&&f.date).map(f=>f.date).sort().pop()||'';
+const feedDate=()=>Object.values(FEED?.sources||{}).filter(f=>f&&f.scope!=='catalog'&&f.items!==0&&f.date).map(f=>f.date).sort().pop()||'';
 const dmy=d=>d?d.split('-').reverse().slice(0,2).join('.'):'';
 /* значок у магазина: «Цены 08.11» или «Скоро» (цены примерные) */
-const pbadge=s=>{const i=priceInfo(s);return i.live?`<span class="pst live" title="Цены обновлены ${dmy(i.date)} · ${esc(i.how)}">Цены ${dmy(i.date)}</span>`
-  :`<span class="pst soon" title="Настоящих цен пока нет, считаем по примерным">${i.soon?'Скоро':'Примерные'}</span>`};
+const pbadge=s=>{const i=priceInfo(s);return i.regional?`<span class="pst live" title="${esc(i.how)}">${i.label} ${dmy(i.date)}</span>`:i.reference?`<span class="pst soon" title="${esc(i.how)}">Витрина ${dmy(i.date)}</span>`:i.live?`<span class="pst live" title="Цены обновлены ${dmy(i.date)} · ${esc(i.how)}">Цены ${dmy(i.date)}</span>`
+  :Object.values(PROD).some(p=>validPrice(p.base[s])!=null)?`<span class="pst soon" title="Настоящих цен пока нет, считаем по примерным">${i.soon?'Скоро':'Примерные'}</span>`:'<span class="pst soon" title="Ожидаем получение цен магазина">Нет цен</span>'};
 const activeStores=()=>(S.storeMode==='priority'?orderedStores():SK).filter(s=>S.stores[s]&&S.tiers[ST(s)]&&cityStores().includes(s)&&dlvOk(s)&&(!S.hideApprox||priceInfo(s).live));
 function validPrice(value){
   if(typeof value!=='number'&&(typeof value!=='string'||!value.trim()))return null;
@@ -140,7 +147,7 @@ function price(pid,s){
   if(!cityStores().includes(s))return null;
   const o=S.prices[pid]?.[s];
   if(o==='-')return null;
-  const override=validPrice(o)??validPrice(S.ext?.[pid]?.[s])??validPrice(FEED?.prices?.[pid]?.[s]);
+  const override=validPrice(o)??validPrice(S.ext?.[pid]?.[s])??feedPrice(pid,s);
   if(override!=null)return override;
   const b=PROD[pid].base[s];
   return b==null?null:Math.round(b*CITY[S.city].k);
@@ -728,19 +735,27 @@ function vHome(){
   const ex=(d.extra||[]).filter(e=>S.family[e.j]&&(!sepMode()||e.j===mi));
   if(ex.length)h+=`<div class="h2">${sepMode()?'Добавка к меню':'Лично для каждого'}<small>для белка</small></div><div class="list dayx">${ex.map(e=>{const mm=S.family[e.j],P=PROD[e.pid];
     return `<div class="row">${pthumb(e.pid)}<span class="rl">${esc(mm.name||'Без имени')}: ${P.n.toLowerCase()}, ${fmtQty(e.pid,e.g)}<div>${ADDWHEN[e.pid]} · ${mm.goal==='lose'?'худеет':mm.goal==='gain'?'набирает':'держит вес'}</div></span><span class="badge">+${Math.round(P.p*e.g/100)} г</span>${ateBtn('e'+d.extra.indexOf(e),e.j)}</div>`}).join('')}</div>`;
+  return h+'</div>';
+}
+
+function vPlanNutrition(di,mi){
+  if(!S.plan?.days?.[di]||!S.family[mi])return '';
+  const d=S.plan.days[di],m=S.family[mi],t=S.plan.targets[mi]||target(m),v=dayTotals(d)[mi]||{k:0,p:0,f:0,c:0};
+  const goal=m.goal==='lose'?'худеет':m.goal==='gain'?'набирает':'держит вес';
   /* «План на день»: сколько даст меню, если съесть всё, — рядом с нормой человека. Статус словами, а не «100 %» */
   const st=(a,b,tol)=>{const d=(a-b)/Math.max(b,1);return Math.abs(d)<=tol?['ok','в норме']:d>0?['hi',`на ${Math.round(d*100)} % больше нормы`]:['lo',`на ${Math.round(-d*100)} % меньше нормы`]};
-  const ks=st(v.k,t.kcal,.05),dl=dayDate(clamp(S.day,0,S.plan.days.length-1)).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+  const ks=st(v.k,t.kcal,.05),dl=dayDate(di).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
   const sp=(lab,val,tg,col)=>{const[c]=st(val,tg,.1);return `<div><span><i style="background:${col}"></i>${lab}</span><b>${Math.round(val)}<small> г</small></b><div class="nrm ${c}">норма ${tg} г</div><div class="mb"><i style="width:${Math.min(val/tg,1)*100}%;background:${col}"></i></div></div>`};
-  h+=`<div class="h2" id="nut">План на день<small>${esc(m.name)} · ${goal}</small></div>
+  return `<div class="h2" id="nut">План на день<small>${esc(m.name)} · ${goal}</small></div>
+  <div class="nut-date"><label for="nutrition-day">День меню</label><select id="nutrition-day" aria-label="День запланированного меню">${S.plan.days.map((_,i)=>`<option value="${i}" ${i===di?'selected':''}>${dayDate(i).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}</option>`).join('')}</select></div>
   <div class="card nut"><div class="bigk"><div><div class="cap" style="margin-bottom:6px">Меню на ${dl} даст</div><div class="v"><span class="cn" data-ck="plan" data-n="${Math.round(v.k)}">${Math.round(v.k).toLocaleString('ru-RU')}</span><small> ккал</small></div><div class="cap" style="margin-top:4px">норма ${t.kcal.toLocaleString('ru-RU')} ккал${t.custom?' · своя':''}</div></div>
     <span class="badge st-${ks[0]}">${ks[1]}</span></div>
     <div class="kbar"><i style="width:${Math.min(v.k/t.kcal,1)*100}%"></i></div>
     <div class="split">${sp('Белки',v.p,t.p,'var(--pro)')}${sp('Жиры',v.f,t.f,'var(--fat)')}${sp('Углеводы',v.c,t.c,'var(--carb)')}</div>
-    <p class="foot" style="margin:12px 2px 0">Столько получится, если съесть всё меню дня. Что уже съели, видно в карточке «Съедено» вверху.</p></div>
-  </div>`;
-  return h;
+    <p class="foot" style="margin:12px 2px 0">Расчёт для всего меню дня. Съеденное учитывается отдельно в дневнике.</p></div>
+  `;
 }
+
 /* фото товара из магазина (расширение, закладка, скрипт), иначе — иллюстрация */
 function photoOf(pid,s){
   const ok=u=>typeof u==='string'&&/^https:\/\//.test(u);
@@ -754,7 +769,7 @@ const pthumb=(pid,s)=>{const p=photoOf(pid,s),m=pimg(pid),fb=`this.onerror=null;
 const pnote=(pid,s)=>{const p=photoOf(pid,s);if(!p)return '';
   return p.own?(p.name?`<div class="pn">${esc(p.name)}</div>`:''):`<div class="pn ex">фото из ${SNgen(p.st)}</div>`};
 const pic=id=>{const m=pimg(id);return `<img class="pic ${m.k}" src="${m.src}" alt="" loading="lazy">`};
-const SNgen=s=>({chizhik:'Чижика',svetofor:'Светофора',magnit:'Магнита',dixy:'Дикси',pyat:'Пятёрочки',perek:'Перекрёстка',vkusvill:'ВкусВилла',azbuka:'Азбуки вкуса',samokat:'Самоката',lavka:'Яндекс Лавки',ozon:'Ozon fresh'}[s]||SN(s));
+const SNgen=s=>({chizhik:'Чижика',svetofor:'Светофора',magnit:'Магнита',dixy:'Дикси',pyat:'Пятёрочки',perek:'Перекрёстка',vkusvill:'ВкусВилла',azbuka:'Азбуки вкуса',samokat:'Самоката',lavka:'Яндекс Лавки',ozon:'Ozon fresh',lenta:'Ленты',auchan:'Ашана',metro:'METRO'}[s]||SN(s));
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 
 function vBasket(){
@@ -1037,7 +1052,6 @@ function vProfile(){
   const ri=(cls,ic)=>`<span class="ri ${cls}">${ic}</span>`;
   return `<div class="screen profile-screen"><div class="top"><div class="who"><span>Семья, бюджет, магазины</span><b class="lt">Профиль</b></div><img class="brand-signature" src="brand/tabi-wordmark.svg" alt="tabi"></div>
   ${TabiPersonal.profileCard(S.family[0])}
-  ${sec('Оформление',TabiPersonal.appearancePanel(),'appearance',false,TabiPersonal.appearanceHint())}
   ${sec('Семья',pFamily(),'fam',false,S.family.length+' '+plural(S.family.length,'человек','человека','человек'),'family')}
   ${sec('Бюджет',pBudget(),'bud',false,rub(S.budget),'money')}
   ${sec('Магазины',pStores(),'st',false,S.home?esc(S.home.label.split(' · ')[0]):activeStores().length+' вкл.','cart')}
@@ -1045,6 +1059,7 @@ function vProfile(){
   ${sec('Вкусы',pPrefs(),'taste',false,[PREFS.filter(p=>S.prefs[p.id]).length&&PREFS.filter(p=>S.prefs[p.id]).map(p=>p.n).join(', '),S.likes.length&&S.likes.length+' любимых',(S.nodish||[]).length&&'не предлагаем '+S.nodish.length].filter(Boolean).join(' · ')||'','heart')}
   ${sec('Кухня и запасы',pPantry(),'pan',false,[PREP()>1&&'готовка раз в '+PREP()+' дня',!kit().oven&&'без духовки',!kit().stove&&'без плиты',kit().mc&&'мультиварка',Object.keys(S.pantry).length&&Object.keys(S.pantry).length+' дома'].filter(Boolean).join(' · '),'house')}
   ${sec('Ещё',`<div class="list">
+    <button class="row tap" data-personal="appearance-open">${ri('lime',I.spark)}<span class="rl">Оформление<div data-appearance-hint>${esc(TabiPersonal.appearanceHint())}</div></span><span class="chev">${I.chev}</span></button>
     <button class="row tap" data-quick="widgets">${ri('lime',I.plus)}<span class="rl">Виджеты и команды для iPhone<div>Обед, дневник и бюджет — одним нажатием</div></span><span class="chev">${I.chev}</span></button>
     <button class="row tap" data-act="prices">${ri('',I.tag)}<span class="rl">Цены в магазинах<div>${FEED||S.priceSrc&&Object.keys(S.priceSrc).length?'Есть настоящие цены'+(feedDate()?' от '+dmy(feedDate()):''):'Встроенные, примерные'}</div></span><span class="chev">${I.chev}</span></button>
     ${standalone()?'':`<button class="row tap" data-act="install">${ri('lime',I.plus)}<span class="rl">Поставить на экран телефона<div>Со значком, работает без интернета</div></span><span class="chev">${I.chev}</span></button>`}
@@ -1165,22 +1180,33 @@ window.addEventListener('message',e=>{if(e.source===window&&e.origin===location.
 if(location.protocol!=='file:')window.postMessage({source:'korzinka-app',ask:'prices'},location.origin);
 function srcLine(){
   const fd=d=>priceDate(d).split('-').reverse().slice(0,2).join('.');
-  return STORES.map(s=>{const u=S.priceSrc?.[s.id],f=FEED?.sources?.[s.id];
-    const t=u&&(!f||u.date>=f.date)?`${fd(u.date)} · ${u.how}`:f?`${fd(f.date)} · скрипт`:'примерные';
-    return `<span class="pill" style="padding:6px 11px">${smark(s.id)}${esc(t)}</span>`}).join('');
+  return STORES.map(s=>{const u=S.priceSrc?.[s.id],f=feedCurrent(s.id)?FEED?.sources?.[s.id]:null;
+    const t=u&&(!f||u.date>=f.date)?`${fd(u.date)} · ${u.how}`:f?`${fd(f.date)} · ${f.scope==='regional'?(f.channel==='locc'?'самовывоз':f.channel==='delivery'?'доставка':'онлайн')+' · '+f.city:f.scope==='catalog'?'автосбор витрины':'скрипт'}`:Object.values(PROD).some(p=>validPrice(p.base[s.id])!=null)?'примерные':'нет цен';
+    return `<span class="pill" style="padding:6px 11px" title="${esc(s.n)}" aria-label="${esc(s.n+' · '+t)}">${smark(s.id)}${esc(t)}</span>`}).join('');
+}
+let PRICE_STATUS=null,REGIONAL_STATUS={};
+function collectionStatus(){
+  if(!PRICE_STATUS?.stores&&!Object.values(REGIONAL_STATUS).some(r=>r?.store))return '';
+  const statuses={...PRICE_STATUS?.stores};
+  for(const [key,r] of Object.entries(REGIONAL_STATUS))if(r?.store&&TabiPriceFeed.sameContext(r.context,priceContext()))statuses[key]={status:r.status,available:Object.keys(r.observations||{}).length,total:r.total||54};
+  const labels={pending:'В очереди',running:'Собираем',regional:'По городу и адресу',ready:'Обновлено',done:'Обновлено',partial:'Частично',blocked:'Сайт ограничил доступ',error:'Ошибка связи',unavailable:'Нет открытого каталога цен'};
+  return `<details style="margin-bottom:16px"><summary>Автосбор · ${Object.keys(statuses).length} сетей</summary><div class="list">${STORES.map(s=>{const r=statuses[s.id];return r?`<div class="row"><span>${smark(s.id)} ${esc(s.n)}</span><span class="cap">${esc(labels[r.status]||'Ожидаем')} · ${Number(r.available)||0}/${Number(r.total)||54}</span></div>`:''}).join('')}</div></details>`;
 }
 function sheetPrices(){
   const k=CITY[S.city].k;let cat='';
   let rows=`<tr><th>Товар</th>${STORES.map(s=>`<th>${smark(s.id)}</th>`).join('')}</tr>`;
   Object.values(PROD).forEach(p=>{
     if(p.cat!==cat){cat=p.cat;rows+=`<tr><td colspan="${1+STORES.length}" class="cap2" style="padding-top:16px">${cat}</td></tr>`}
-    rows+=`<tr><td>${p.n}<div class="cap">${p.pl}</div></td>${STORES.map(s=>{const o=S.prices[p.id]?.[s.id],e=validPrice(S.ext?.[p.id]?.[s.id]),f=validPrice(FEED?.prices?.[p.id]?.[s.id]),b=p.base[s.id];
+    rows+=`<tr><td>${p.n}<div class="cap">${p.pl}</div></td>${STORES.map(s=>{const o=S.prices[p.id]?.[s.id],e=validPrice(S.ext?.[p.id]?.[s.id]),f=feedPrice(p.id,s.id),b=p.base[s.id];
       const ph=e!=null?e:f!=null?f:(b==null?'':Math.round(b*k));
       return `<td><input data-pp="${p.id}" data-ps="${s.id}" value="${esc(o??'')}" placeholder="${ph}" inputmode="decimal"></td>`}).join('')}</tr>`;
   });
   openSheet(`<div class="shead"><h2 class="lt" style="font-size:28px">Цены</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div>
    <div class="note" style="margin-bottom:12px">Серые числа это встроенные примерные цены или цены из обновления${S.city!=='Москва'?` с поправкой на город (×${k})`:''}${FEED?' или цены из prices.json'+(FEED.updated?` от ${esc(FEED.updated)}`:''):''}. Впишите цену с ценника или из приложения магазина, расчёт сразу обновится. «-» значит, что товара нет в магазине. Пустое поле вернёт встроенную цену.</div>
+   ${Object.values(FEED?.sources||{}).some(s=>s.scope==='catalog')?'<div class="note" style="margin-bottom:12px">Цены витрин собираются автоматически. Город и магазин пока не подтверждены — используйте их как ориентир.</div>':''}
+   ${['lenta','auchan','perek','svetofor','lavka'].filter(id=>feedCurrent(id)&&FEED?.sources?.[id]?.scope==='regional').map(id=>{const f=FEED.sources[id];return `<div class="note" style="margin-bottom:12px">${esc(f.how)}<br>${esc(f.city)}, ${esc(f.address)}. Обычные цены.</div>`}).join('')}
    <span class="lbl">Откуда цены</span><div class="pills wrapc" style="margin-bottom:16px">${srcLine()}</div>
+   ${collectionStatus()}
    <button class="btn lime tap" style="margin-bottom:10px" data-act="pasteOpen">Вставить цены из закладки</button>
    <div id="pasteBox" style="display:none;margin-bottom:12px"><textarea id="pasteTxt" class="field" rows="4" placeholder="Вставьте сюда текст, скопированный закладкой «tabi: собрать цены»" style="resize:vertical;font-size:13px"></textarea>
      <button class="btn tap" style="margin-top:8px;height:48px" data-act="pasteApply">Применить</button></div>
@@ -1195,7 +1221,7 @@ function sheetPrices(){
 /* ------------------------------ онбординг и мастер ------------------------------ */
 function vOnb(){
   /* Лента сетей листается вручную, без постоянного движения. */
-  const ids=['magnit','pyat','chizhik','svetofor','perek','dixy','vkusvill','azbuka','samokat','lavka','ozon'];
+  const ids=['magnit','pyat','chizhik','svetofor','perek','dixy','vkusvill','azbuka','samokat','lavka','ozon','lenta','auchan','metro'];
   const row=ids.map(s=>`<span class="ml"><img src="img2/store/${s}.webp" alt="${esc(SN(s))}" loading="eager"></span>`).join('');
   const r=RID.b1,kc=Math.round(r.kcal),pr=Math.round(r.p);
   return `<div class="onb onb2"><div class="in">
@@ -1262,7 +1288,7 @@ function bindSlide(){
 /* ------------------------------ отрисовка ------------------------------ */
 I.health='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/><path d="M3 12h4l2-4 3 8 2-4h7"/></svg>';
 I.camera='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h4l2-3h4l2 3h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>';
-const TABS=[['home','Сегодня',I.home],['basket','Корзина',I.cart],['recipes','Рецепты',I.book],['health','Сканер',I.camera],['profile','Профиль',I.user]];
+const TABS=[['home','Сегодня',I.home],['basket','Корзина',I.cart],['recipes','Рецепты',I.book],['health','КБЖУ',I.camera],['profile','Профиль',I.user]];
 function render(keepScroll){ resub();
   const y=scrollY,innerY=$('#app').scrollTop;
   const app=$('#app'),tb=$('#tabbar');
@@ -1411,7 +1437,7 @@ const A={
     if(c.kcal<800||c.kcal>6000){toast('Калории можно от 800 до 6 000','gear');return}
     m.custom=c;markDirty();closeSheet();rerenderBody();toast('Своя норма сохранена','sparkles')},
   kbjuReset:a=>{const m=S.family[+a.dataset.v];if(!m)return;delete m.custom;markDirty();closeSheet();rerenderBody();toast('Норма снова по авторасчёту','sparkles')},
-  toNut:()=>{const n=$('#nut');if(n)scrollTo({top:n.getBoundingClientRect().top+scrollY-12,behavior:'smooth'})},
+  toNut:()=>{S.tab='health';save();render(true);requestAnimationFrame(()=>{const n=$('#nut');if(n)scrollTo({top:n.getBoundingClientRect().top+scrollY-12,behavior:'smooth'})})},
   tier:a=>{const t=a.dataset.v;S.tiers[t]=!S.tiers[t];if(!TK.some(k=>S.tiers[k])){S.tiers[t]=true;toast('Нужен хотя бы один класс магазинов','shopping_cart');return}markDirty();rerenderBody()},
   rmem:a=>{RMEM=a.dataset.v==='all'?null:+a.dataset.v;sheetRecipe(...RARGS)},
   maxStores:a=>{S.maxStores=+a.dataset.v;markDirty();rerenderBody()},
@@ -1502,14 +1528,24 @@ syncToday();
 if(S.plan&&!S.dirty){const sig=a=>JSON.stringify((a||[]).map(t=>t&&[t.kcal,t.p,t.f,t.c]));
   if(sig(S.plan.targets)!==sig(S.family.map(target))){S.dirty=true;save()}}
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.plan&&S.dayAt!==new Date().toDateString()){syncToday();if(WIZ==null&&S.onb)render(true)}});
-let feedLoading=false;
+let feedLoading=false,regionalTimer=null;
 async function refreshPrices(){
   if(feedLoading)return;
   feedLoading=true;
   try{
-    const response=await fetch('prices.json',{cache:'no-store'});
-    if(!response.ok)return;
-    const j=await response.json();
+    const local=['localhost','127.0.0.1'].includes(location.hostname);
+    const api=typeof PRICE_API_BASE==='string'&&/^https:\/\//.test(PRICE_API_BASE)?PRICE_API_BASE.replace(/\/$/,''):local?'':null;
+    const get=async url=>{try{const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10000)});return r.ok?await r.json():null}catch(e){return null}};
+    const context=priceContext(),query=new URLSearchParams({city:context.city});
+    if(context.lat!=null&&context.lon!=null){query.set('lat',context.lat);query.set('lon',context.lon)}
+    const [base,reference,status,lenta,auchan,perek,svetofor,lavka]=await Promise.all([get('prices.json'),api!==null?get(api+'/api/price-reference'):Promise.resolve(null),api!==null?get(api+'/api/price-status'):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=lenta&'+query):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=auchan&'+query):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=perek&'+query):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=svetofor&'+query):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=lavka&'+query):Promise.resolve(null)]);
+    if(!TabiPriceFeed.sameContext(context,priceContext())){clearTimeout(regionalTimer);regionalTimer=setTimeout(refreshPrices,0);return}
+    if(status?.stores)PRICE_STATUS=status;
+    REGIONAL_STATUS={lenta,auchan,perek,svetofor,lavka};
+    clearTimeout(regionalTimer);
+    if([lenta,auchan,perek,svetofor,lavka].some(r=>r&&['pending','running'].includes(r.status)))regionalTimer=setTimeout(refreshPrices,3000);
+    if(!base?.prices&&!reference?.prices)return;
+    const j=[lenta,auchan,perek,svetofor,lavka].reduce((feed,r)=>TabiPriceFeed.mergeRegional(feed,r,Object.keys(PROD),context),TabiPriceFeed.merge(base,reference,Object.keys(PROD),SK));
     if(!j?.prices||JSON.stringify(j)===JSON.stringify(FEED))return;
     FEED=j;SH=null;
     if(WIZ==null&&S.onb)render(true);
