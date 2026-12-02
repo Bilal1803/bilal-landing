@@ -1,6 +1,12 @@
 /* Food journal is local. Photos leave the device only after explicit analysis. */
 let HDATE=new Date().toLocaleDateString('en-CA'),HREADY=null,HSCAN=null,HIMAGE=null,HBUSY=false,HREQUEST=0,HXHR=null;
 const HKEY='tabi_health_v1';
+function hApi(path){
+ const configured=typeof HEALTH_API_BASE==='string'&&HEALTH_API_BASE?HEALTH_API_BASE:typeof PRICE_API_BASE==='string'?PRICE_API_BASE:'';
+ const base=/^https:\/\//.test(configured)?configured.replace(/\/$/,''):'';
+ return base?base+'/'+path.replace(/^\//,''):path;
+}
+const hSessionPath=()=>hApi('api/health/session')==='api/health/session'?'api/collector':hApi('api/health/session');
 let HLOG=[];
 try{const v=JSON.parse(localStorage.getItem(HKEY)||'[]');if(Array.isArray(v))HLOG=v.filter(x=>x&&typeof x.id==='string'&&typeof x.member==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&['kcal','p','f','c','grams'].every(k=>Number.isFinite(x[k])&&x[k]>=0)&&typeof x.name==='string')}catch(e){}
 const hToday=()=>new Date().toLocaleDateString('en-CA');
@@ -59,7 +65,7 @@ async function hOpenPhoto(){
  <section id="scan-progress" class="scan-progress" hidden aria-label="Этапы обработки фото"><div class="scan-progress-head"><div><span id="scan-progress-label">Готовим фото</span><b id="scan-percent">0%</b></div><span id="scan-progress-icon" class="scan-progress-icon">${I.camera}</span></div><div class="scan-track" id="scan-track" role="progressbar" aria-label="Подготовка фото" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="scan-progress-fill"></i></div></section><p id="health-scan-status" class="health-status" role="status" aria-live="polite">Проверяем подключение…</p><button class="btn go" id="health-analyze" data-health="analyze" disabled>Оценить калории и БЖУ</button><div id="health-scan-result" aria-live="polite"></div><button class="btn soft" data-health="manual">Внести вручную</button></div>`);
  const scanner=document.getElementById('health-scanner');
  if(location.protocol==='file:'){hScanStatus('Для ИИ откройте приложение через локальный сервер. Ручной дневник работает и здесь.');return}
- try{const res=await fetch('api/health',{cache:'no-store'});if(!res.ok)throw Error();const data=await res.json();if(document.getElementById('health-scanner')!==scanner)return;HREADY=data.enabled===true;hScanStatus(HREADY?'Выберите фото и нажмите «Оценить калории и БЖУ».':'Распознавание ещё не подключено. Можно внести блюдо вручную.');hUpdateAnalyze()}catch(e){if(document.getElementById('health-scanner')!==scanner)return;HREADY=false;hScanStatus('На этой версии сайта ИИ пока недоступен. Можно внести блюдо вручную.')}
+ try{const res=await fetch(hApi('api/health'),{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!res.ok)throw Error();const data=await res.json();if(document.getElementById('health-scanner')!==scanner)return;HREADY=data.enabled===true;hScanStatus(HREADY?'Выберите фото и нажмите «Оценить калории и БЖУ».':'Распознавание ещё не подключено. Можно внести блюдо вручную.');hUpdateAnalyze()}catch(e){if(document.getElementById('health-scanner')!==scanner)return;HREADY=false;hScanStatus('Не удалось подключиться к распознаванию. Попробуйте открыть сканер ещё раз.')}
 }
 function hScanStatus(text){const el=document.getElementById('health-scan-status');if(el)el.textContent=text}
 function hUpdateAnalyze(){const b=document.getElementById('health-analyze');if(b)b.disabled=HBUSY||!HREADY||!HIMAGE;const scanner=document.getElementById('health-scanner');scanner?.classList.toggle('is-processing',HBUSY);scanner?.classList.toggle('has-result',!!HSCAN);if(b)b.hidden=HBUSY||!!HSCAN}
@@ -84,7 +90,7 @@ async function hLoadPhoto(file){
  }catch(e){if(request===HREQUEST){hProgress('error',0);hScanStatus('Не удалось прочитать изображение. Попробуйте другую фотографию.')}}
 }
 function hUpload(payload,token,request){return new Promise((resolve,reject)=>{
- const xhr=new XMLHttpRequest();HXHR=xhr;xhr.open('POST','api/health/analyze');xhr.setRequestHeader('Content-Type','application/json');xhr.setRequestHeader('X-Korzinka-Token',token);xhr.timeout=60000;
+ const xhr=new XMLHttpRequest();HXHR=xhr;xhr.open('POST',hApi('api/health/analyze'));xhr.setRequestHeader('Content-Type','application/json');xhr.setRequestHeader('X-Korzinka-Token',token);xhr.timeout=60000;
  xhr.upload.onprogress=e=>{if(request===HREQUEST&&e.lengthComputable)hProgress('upload',e.loaded/e.total*100)};
  xhr.upload.onload=()=>{if(request===HREQUEST)hProgress('analyze',100)};
  xhr.onload=()=>{try{const data=JSON.parse(xhr.responseText);if(xhr.status<200||xhr.status>=300)throw Error(data.error||'Не удалось обработать фото.');resolve(data)}catch(e){reject(e)}};
@@ -94,7 +100,7 @@ function hUpload(payload,token,request){return new Promise((resolve,reject)=>{
 async function hAnalyze(){
  if(HBUSY||!HIMAGE||!HREADY)return;
  HBUSY=true;hUpdateAnalyze();hProgress('upload',0);hScanStatus('Оцениваем состав и порцию…');const request=HREQUEST,photo=HIMAGE,note=document.getElementById('health-note').value;
- try{const tokenRes=await fetch('api/collector',{cache:'no-store'});if(!tokenRes.ok)throw Error('Не удалось подтвердить подключение. Обновите страницу.');const {token}=await tokenRes.json();if(request!==HREQUEST||!document.getElementById('health-scanner'))return;const data=await hUpload({image:photo,note,consent:true},token,request);if(request!==HREQUEST||!document.getElementById('health-scanner'))return;if(!data.is_food){hProgress('error',0);hScanStatus(data.message);return}
+ try{const tokenRes=await fetch(hSessionPath(),{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!tokenRes.ok)throw Error('Не удалось подтвердить подключение. Обновите страницу.');const {token}=await tokenRes.json();if(request!==HREQUEST||!document.getElementById('health-scanner'))return;const data=await hUpload({image:photo,note,consent:true},token,request);if(request!==HREQUEST||!document.getElementById('health-scanner'))return;if(!data.is_food){hProgress('error',0);hScanStatus(data.message);return}
  if(!Array.isArray(data.items)||!data.items.length||data.items.some(x=>typeof x.name!=='string'||['grams','kcal','p','f','c'].some(k=>!Number.isFinite(x[k])||x[k]<0)))throw Error('Сервис вернул непонятную оценку.');
  HSCAN={source:'photo',items:data.items.map(x=>({...x})),notes:data.notes||''};hScanTotals();hRenderResult();hProgress('done',100);hScanStatus('');
 

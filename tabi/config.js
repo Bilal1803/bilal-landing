@@ -1,7 +1,5 @@
-/* Скопируйте в config.js. Ключи необязательны: без них используются OpenStreetMap и резервный поиск.
-   Если подключаете API Яндекса, ограничьте ключи адресами своего приложения в кабинете разработчика. */
 const YMAPS_KEY = '';
 const YSUGGEST_KEY = '';
 const YORG_KEY = '';
-// HTTPS-адрес отдельного сервиса цен после размещения. Пусто — только локальный сервер.
-const PRICE_API_BASE = '';
+const PRICE_API_BASE = 'https://tabi-bilal443.msk1.amvera.tech';
+const HEALTH_API_BASE = 'https://tabi-bilal443.msk1.amvera.tech';
