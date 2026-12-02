@@ -889,7 +889,7 @@ function vRecipes(){
   return `<div class="screen recipes-screen"><div class="top"><div class="who"><span id="rcount">${rHead()}</span><b class="lt">Рецепты</b></div>
     <button class="rb tap sortb ${S.rs!=='def'?'on':''}" data-act="rsort" aria-label="Сортировка: ${so[1]}">${I.sort}</button></div>
   <label class="rsearch">${I.search}<input id="rq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Блюдо или продукт" value="${esc(RQ)}" aria-label="Поиск рецептов"><button type="button" class="rqx tap" data-act="rqClear" aria-label="Очистить поиск" ${RQ?'':'hidden'}>${I.x}</button></label>
-  <div class="pills ctl">${F.map(([v,n])=>`<button class="pill tap ${S.rf===v?'on':''}" data-act="rf" data-v="${v}">${v==='fav'?I.star:''}${n}</button>`).join('')}</div>
+  <div class="pills ctl recipe-filters" role="group" aria-label="Категории рецептов">${F.map(([v,n])=>`<button class="pill tap ${S.rf===v?'on':''}" data-act="rf" data-v="${v}" aria-pressed="${S.rf===v}">${v==='fav'?I.star:''}${n}</button>`).join('')}</div>
   <div id="rbox">${rGrid()}</div>
   <p class="foot" style="text-align:center;margin-top:16px">Калории и цена указаны на одну стандартную порцию, время примерное, по шагам рецепта. Бледные блюда исключены вашими предпочтениями.</p></div>`;
 }
@@ -1048,16 +1048,21 @@ function pPantry(){
 
 function vProfile(){
   /* разделы сворачиваются; при входе в профиль все свёрнуты — сводка видна в шапке раздела */
-  const sec=(title,body,k,def,hint,ic)=>k?`<details class="sec" data-k="p:${k}" ${dOpen('p:'+k,def)?'open':''}><summary class="h2">${ic?`<img class="sico" src="img2/ui/${ic}.webp" alt="">`:''}${title}<small>${hint||''}</small><span class="chev">${I.chev}</span></summary><div class="secb">${body}</div></details>`:`<div class="h2">${title}</div>${body}`;
+  const settingsIcon={family:I.people,money:'<span class="settings-ruble">₽</span>',cart:I.cart,plate:I.fork,heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 5.5c-2-2-5.3-1.6-8.5 1.8C8.8 3.9 5.5 3.5 3.5 5.5c-3 3 .3 7.6 8.5 14 8.2-6.4 11.5-11 8.5-14z"/></svg>',house:I.home};
+  const sec=(title,body,k,def,hint,ic)=>k?`<details class="sec settings-section" data-k="p:${k}" ${dOpen('p:'+k,def)?'open':''}><summary class="h2 settings-row"><span class="settings-icon" aria-hidden="true">${settingsIcon[ic]||I.user}</span><span class="settings-title">${title}</span><small>${hint||''}</small><span class="chev" aria-hidden="true">${I.chev}</span></summary><div class="secb settings-body">${body}</div></details>`:`<div class="h2 settings-group-title">${title}</div>${body}`;
   const ri=(cls,ic)=>`<span class="ri ${cls}">${ic}</span>`;
   return `<div class="screen profile-screen"><div class="top"><div class="who"><span>Семья, бюджет, магазины</span><b class="lt">Профиль</b></div><img class="brand-signature" src="brand/tabi-wordmark.svg" alt="tabi"></div>
   ${TabiPersonal.profileCard(S.family[0])}
+  <section class="settings-group" aria-labelledby="settings-main-title"><h2 class="settings-group-title" id="settings-main-title">Основное</h2><div class="settings-list">
   ${sec('Семья',pFamily(),'fam',false,S.family.length+' '+plural(S.family.length,'человек','человека','человек'),'family')}
   ${sec('Бюджет',pBudget(),'bud',false,rub(S.budget),'money')}
   ${sec('Магазины',pStores(),'st',false,S.home?esc(S.home.label.split(' · ')[0]):activeStores().length+' вкл.','cart')}
+  </div></section>
+  <section class="settings-group" aria-labelledby="settings-food-title"><h2 class="settings-group-title" id="settings-food-title">Питание и быт</h2><div class="settings-list">
   ${sec('Что едите',pEat(),'eat',false,(S.eatOff||[]).length?'выключено '+(S.eatOff||[]).length:'всё подходит','plate')}
   ${sec('Вкусы',pPrefs(),'taste',false,[PREFS.filter(p=>S.prefs[p.id]).length&&PREFS.filter(p=>S.prefs[p.id]).map(p=>p.n).join(', '),S.likes.length&&S.likes.length+' любимых',(S.nodish||[]).length&&'не предлагаем '+S.nodish.length].filter(Boolean).join(' · ')||'','heart')}
   ${sec('Кухня и запасы',pPantry(),'pan',false,[PREP()>1&&'готовка раз в '+PREP()+' дня',!kit().oven&&'без духовки',!kit().stove&&'без плиты',kit().mc&&'мультиварка',Object.keys(S.pantry).length&&Object.keys(S.pantry).length+' дома'].filter(Boolean).join(' · '),'house')}
+  </div></section>
   ${sec('Ещё',`<div class="list">
     <button class="row tap" data-personal="appearance-open">${ri('lime',I.spark)}<span class="rl">Оформление<div data-appearance-hint>${esc(TabiPersonal.appearanceHint())}</div></span><span class="chev">${I.chev}</span></button>
     <button class="row tap" data-quick="widgets">${ri('lime',I.plus)}<span class="rl">Виджеты и команды для iPhone<div>Обед, дневник и бюджет — одним нажатием</div></span><span class="chev">${I.chev}</span></button>
