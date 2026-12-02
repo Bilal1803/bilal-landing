@@ -94,3 +94,23 @@ html{scroll-padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .profile-screen .settings-body .tiers{grid-template-columns:repeat(2,minmax(0,1fr))}
 .profile-screen .settings-body .tcard{min-width:0;max-width:100%;overflow-wrap:anywhere}
 .profile-screen .settings-body .tcard b{font-size:14px}
+
+/* Photo and caption geometry stays aligned across each recipe row. */
+.recipes-screen .rgrid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.recipes-screen .rc{min-width:0;display:flex;flex-direction:column}
+.recipes-screen .rc-open{display:flex;flex-direction:column;align-items:stretch;min-width:0;flex:1;height:auto}
+.recipes-screen .rc .rt{display:block;flex:none;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover}
+.recipes-screen .rc .rn{flex:1;min-height:3.9em;margin-bottom:4px;overflow-wrap:anywhere}
+.recipes-screen .rc .rm{flex-wrap:wrap;gap:6px;min-height:30px}
+.profile-screen .settings-body .addr{min-width:0;max-width:100%}
+.profile-screen .settings-body .addr .field{width:0;flex:1 1 0;min-width:0}
+.profile-screen .settings-body .addr .rb{flex:0 0 44px;width:44px;height:46px}
+.profile-screen .settings-body .map-shell,.profile-screen .settings-body .nearl{min-width:0;max-width:100%}
+.profile-screen .settings-body .nearl .list{padding-inline:6px}
+.profile-screen .settings-body .nearl .row{padding-inline:6px;gap:9px}
+.profile-screen .settings-body .nearl .rv{font-size:13px;flex:none}
+.map-shell{position:relative;width:100%;margin-bottom:10px;border-radius:var(--r);overflow:hidden}
+.map-shell .map{margin-bottom:0;width:100%;max-width:100%}
+.map-state{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;padding:20px;background:var(--fill);color:var(--ink2);font-size:13px;z-index:5}
+.map-state svg{width:26px;height:26px;color:var(--accentText)}.map-state[hidden]{display:none}
+.map-state button{min-height:44px;padding:8px 18px;border-radius:22px;background:var(--card);color:var(--accentText)}

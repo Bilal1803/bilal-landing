@@ -157,6 +157,8 @@ function unitMin(pid){
   activeStores().forEach(s=>{const p=price(pid,s);if(p!=null)best=Math.min(best,p/PROD[pid].pack)});
   return best===Infinity?null:best;
 }
+const recipePriceKnown=r=>Object.keys(r.ing).every(id=>unitMin(id)!=null||id==='voda');
+const recipePriceLabel=(r,amount)=>recipePriceKnown(r)?'≈ '+rubR(amount):'Цена уточняется';
 const rCost=r=>Object.entries(r.ing).reduce((a,[id,g])=>a+(unitMin(id)??0)*g,0);
 /* продукты, которые нельзя: по предпочтениям («Без свинины»…) и «не люблю» */
 // Generic exclusions cover every variant; old specific exclusions stay specific.
@@ -201,17 +203,17 @@ function excluded(r){
 /* «Что вы едите»: блюда каждого приёма пищи разбиты на привычные виды. Выключенный вид не попадает
    в этот приём (например, гречка с яйцом на завтрак). Вид определяем по названию блюда. */
 const EAT={
-  b:[['pan','Блины и оладьи','Сладкие и с сыром','x3',/блин|оладь|овсяноблин|манник/i],
+  b:[['pan','Блины и оладьи','Сладкие и с сыром','x3',/блин|оладь|овсяноблин|манник|панкейк|вафл/i],
      ['curd','Творог и сырники','Запеканка, вареники','b4',/твор|сырник|вареник/i],
-     ['egg','Омлет и яичница','','x5',/омлет|яичниц/i],
-     ['bread','Бутерброды и тосты','Гренки, горячие бутерброды','x7',/бутерброд|тост|гренк/i],
-     ['drink','Кефир с фруктами','','x10',/кефир/i],
+     ['egg','Омлет и яичница','','x5',/омлет|яичниц|шакшук|скрэмбл|фриттат/i],
+     ['bread','Бутерброды и тосты','Гренки, горячие бутерброды','x7',/бутерброд|тост|гренк|брускет|крок|пита|лаваш/i],
+     ['drink','Кефир с фруктами','','x10',/кефир|смузи|коктейл/i],
      ['porr','Каши','Овсянка, манка, рисовая','b1',/каш|овсянк|манн/i],
      ['grain','Крупа с яйцом','Гречка с яйцом и овощами','b14',/гречка с яйцом/i]],
-  l:[['soup','Супы','Борщ, щи, куриный, уха','l1',/суп|борщ|щи |^щи|рассольник|уха|харчо|солянка|свекольник/i],
+  l:[['soup','Супы','Борщ, щи, куриный, уха','l1',/суп|борщ|щи |^щи|рассольник|уха|харчо|солянка|свекольник|рамен|минестроне|фаджоли/i],
      ['hot','Второе на обед','Мясо или рыба с гарниром','m4',/./]],
   d:[['light','Лёгкий ужин','Омлет, творог, оладьи','m13',/омлет|творож|вареник|кабачков|драник/i],
-     ['salad','Сытные салаты','Винегрет, оливье','x44',/винегрет|оливье/i],
+     ['salad','Сытные салаты','Винегрет, оливье','x44',/винегрет|оливье|салат/i],
      ['hot','Горячее с гарниром','Мясо, рыба, макароны','x42',/./]]
 };
 function eatCat(r,m){const L=EAT[m];if(!L)return null;const c=L.find(c=>c[4].test(r.n0||r.n));return c?c[0]:null}
@@ -358,14 +360,14 @@ function buildPlan(costW,seed){
 /* готовый вес одной стандартной порции, г. Не готовится (салат, бутерброд) — вес как есть.
    Каша на молоке: крупа набухает в молоке, которое уже посчитано, — крупе коэффициент 1.
    Суп: крупа набухает в бульоне (коэффициент 1), а воды добавляем ~200 мл на порцию (в списке продуктов её нет). Это оценка — так и подписываем. */
-const SOUP=/суп|борщ|щи|уха|рассольн|харчо|свекольник|солянк/i;
+const SOUP=/суп|борщ|щи|уха|рассольн|харчо|свекольник|солянк|рамен|минестроне|фаджоли/i;
 function cookedG(r){
   const st=(r.st||'').toLowerCase(),cooked=!/готовить не нужно/.test(st)&&/вар|жар|туш|запе[кч]|печ|духовк|подсуш/.test(st);
   const ing=r.ing||{},sum=f=>Object.keys(ing).filter(f).reduce((a,id)=>a+ing[id],0);
   const cer=sum(id=>PROD[id]?.cat==='Крупы'),liq=sum(id=>id==='moloko'||id==='kefir');
   const soup=cooked&&SOUP.test(r.n0||r.n);
   let w=0;for(const[id,g] of Object.entries(ing)){let y=cooked?yieldOf(id):1;if(y>2&&(soup||liq>=cer*2))y=1;w+=g*y}
-  if(soup)w+=200;
+  if(soup&&!ing.bulon&&!ing.voda)w+=200;
   return Math.max(1,Math.round(w));
 }
 const plannedRecipe=(plan,id)=>plan?.recipes?.[id]||RID[id];
@@ -795,7 +797,6 @@ function vBasket(){
   ${S.shopMode?`<p class="foot">Положили в корзину, нажмите на товар. Если на ценнике другая цена, нажмите на цену и впишите свою. Остаток бюджета пересчитается.</p>`:''}`:''}
   ${S.shopMode?'':`<div class="ctl">${seg('maxStores',S.maxStores>2?9:S.maxStores,[[1,'1 магазин'],[2,'2 магазина'],[9,'Где дешевле']])}</div>
   <div class="ctl"><div class="pills fill">${TK.map(t=>`<button class="pill tap ${S.tiers[t]?'on':''}" data-act="tier" data-v="${t}">${TIERS[t].n}</button>`).join('')}</div></div>`}`;
-  if(all&&!S.shopMode)h+=`<details class="basket-price-help"><summary>Как считаем стоимость<span aria-hidden="true">${I.chev}</span></summary><p>Считаем целыми упаковками. «Примерные» — ориентировочные цены, «Скоро» — сбор ещё не подключён. Цена в магазине может отличаться.</p></details>`;
   if(S.shopMode&&all)h+=`<div class="shopbar" role="status"><div class="sbt"><span><b>${done}</b> из ${all} в корзине</span><span>осталось ≈ <b>${rub(Math.max(0,tot-spentNow(rec)))}</b></span></div><div class="sbb"><i style="width:${done/all*100}%"></i></div></div>`;
   rec.set.filter(s=>rec.alloc[s]).forEach(s=>{
     const list=S.shopMode?rec.alloc[s].slice().sort((a,b)=>!!S.bought[a.pid]-!!S.bought[b.pid]):rec.alloc[s],t=list.reduce((a,i)=>a+icost(i),0);
@@ -827,6 +828,7 @@ function vBasket(){
 const BOIL=[[/свекл|свёкл/,50],[/говяд/,90],[/горох/,60],[/перлов/,50],[/кур/,30],[/картоф/,25],[/гречк|рис|пшен|чечевиц/,20],[/макарон/,12],[/яйц|яйко/,10],[/лапш/,7]];
 const RTIME={};
 function rTime(r){
+  if(Number.isFinite(r.minutes)&&r.minutes>0)return r.minutes;
   if(RTIME[r.id]!=null)return RTIME[r.id];
   const st=(r.st||'').toLowerCase();let t=0;
   if(/готовить не нужно/.test(st))return RTIME[r.id]=2;
@@ -865,7 +867,7 @@ function rList(){
   const st=activeStores(),um={},ex={},co={};
   const umin=pid=>pid in um?um[pid]:(um[pid]=(()=>{let b=Infinity;st.forEach(s=>{const p=price(pid,s);if(p!=null)b=Math.min(b,p/PROD[pid].pack)});return b===Infinity?null:b})());
   L.forEach(r=>{ex[r.id]=excluded(r);co[r.id]=Object.entries(r.ing).reduce((a,[id,g])=>a+(umin(id)??0)*g,0)});
-  const key={cheap:r=>co[r.id],kcal:r=>r.kcal,fast:r=>rTime(r)}[S.rs];
+  const key={cheap:r=>recipePriceKnown(r)?co[r.id]:Infinity,kcal:r=>r.kcal,fast:r=>rTime(r)}[S.rs];
   L.sort((a,b)=>ex[a.id]-ex[b.id]||(key?key(a)-key(b):S.likes.includes(b.id)-S.likes.includes(a.id)));
   RLC={list:L,ex,co};queueMicrotask(()=>{RLC=null});
   return L;
@@ -879,7 +881,7 @@ function rGrid(){
   const C=RLC||{ex:{},co:{}};
   return `<div class="rgrid" data-clamp="12" data-ck="rg:${S.rf}:${S.rs}:${esc(RQ)}">${list.map(r=>{const off=C.ex[r.id]??excluded(r),on=S.likes.includes(r.id);return `<article class="rc ${off?'off':''}"><button class="rc-open tap" data-act="recipe" data-v="${r.id}">
     ${dish(r.id,'rt')}<span class="badge white kb">${Math.round(r.kcal)} ккал</span>
-    <div class="rn">${esc(r.n)}</div><div class="rm"><span class="rtm">${I.clock}${fmtTime(rTime(r))}</span><b>≈ ${rubR(C.co[r.id]??rCost(r))}</b></div><div class="rk">${MEAL[r.m[0]]}</div></button><button class="star ${on?'on':''}" data-act="like" data-v="${r.id}" aria-label="${on?'Убрать из избранного':'В избранное'}">${I.star}</button></article>`}).join('')}</div>`;
+    <div class="rn">${esc(r.n)}</div><div class="rm"><span class="rtm">${I.clock}${fmtTime(rTime(r))}</span><b>${recipePriceLabel(r,C.co[r.id]??rCost(r))}</b></div><div class="rk">${MEAL[r.m[0]]}</div></button><button class="star ${on?'on':''}" data-act="like" data-v="${r.id}" aria-label="${on?'Убрать из избранного':'В избранное'}">${I.star}</button></article>`}).join('')}</div>`;
 }
 const rHead=()=>{const n=rList().length,so=RSORT.find(x=>x[0]===S.rs)||RSORT[0];
   return `${n} ${plural(n,'блюдо','блюда','блюд')}${n===RECIPES.length?'':' из '+RECIPES.length}${S.rs!=='def'?' · '+so[1].toLowerCase():''}`};
@@ -891,7 +893,7 @@ function vRecipes(){
   <label class="rsearch">${I.search}<input id="rq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Блюдо или продукт" value="${esc(RQ)}" aria-label="Поиск рецептов"><button type="button" class="rqx tap" data-act="rqClear" aria-label="Очистить поиск" ${RQ?'':'hidden'}>${I.x}</button></label>
   <div class="pills ctl recipe-filters" role="group" aria-label="Категории рецептов">${F.map(([v,n])=>`<button class="pill tap ${S.rf===v?'on':''}" data-act="rf" data-v="${v}" aria-pressed="${S.rf===v}">${v==='fav'?I.star:''}${n}</button>`).join('')}</div>
   <div id="rbox">${rGrid()}</div>
-  <p class="foot" style="text-align:center;margin-top:16px">Калории и цена указаны на одну стандартную порцию, время примерное, по шагам рецепта. Бледные блюда исключены вашими предпочтениями.</p></div>`;
+  <p class="foot" style="text-align:center;margin-top:16px">Калории и цена указаны на одну стандартную порцию, время примерное, по шагам рецепта. Приглушены блюда, которые не подходят настройкам или пока не имеют цен на все продукты.</p></div>`;
 }
 /* поиск перерисовывает только сетку — поле не теряет фокус и клавиатура не прячется */
 function rRefresh(){const b=$('#rbox');if(!b)return;b.innerHTML=rGrid();if(typeof clampAll==='function')clampAll(b);
@@ -1103,11 +1105,12 @@ function sheetRecipe(rid,di,mi){
   const fam=S.family.length;
   const prepNote=bt&&bn>1?`<div class="subs">${I.fork}<span><b>Готовим сразу на ${bn} ${plural(bn,'день','дня','дней')}</b>. Продукты и цена ниже на все дни. Остудите, разложите по контейнерам и уберите в холодильник в течение 2 часов. Съешьте за 3 дня, разогревайте до горячего.</span></div>`
     :x&&x.from!=null?`<div class="subs">${I.fork}<span>Приготовлено ${dayDate(x.from).getDay()===2?'во':'в'} ${WDF[dayDate(x.from).getDay()]}. Достаньте порцию из холодильника и разогрейте до горячего.</span></div>`:'';
-  openSheet(`<div class="rhero"><img src="img2/dish/${r.id}.jpg" alt=""><button class="x" data-act="closeSheet" aria-label="Закрыть">${I.x}</button><button class="lk ${S.likes.includes(r.id)?'on':''}" data-act="like" data-v="${r.id}" data-keep="1" aria-label="В любимые">${I.star}</button></div>
-   <div class="rbody"><span class="badge">${r.m.map(m=>MEAL[m]).join(' · ')}</span><span class="cap2" hidden>${r.m.map(m=>MEAL[m]).join(' · ')}</span>
+  openSheet(`<div class="rhero"><img src="img2/dish/${r.id}.jpg" alt="${esc(r.n)}"><button class="x" data-act="closeSheet" aria-label="Закрыть">${I.x}</button><button class="lk ${S.likes.includes(r.id)?'on':''}" data-act="like" data-v="${r.id}" data-keep="1" aria-label="В любимые">${I.star}</button></div>
+   <div class="rbody">${r.approxNutrition?'<p class="foot recipe-estimate">КБЖУ примерные, по составу и весу продуктов.</p>':''}<span class="badge">${r.m.map(m=>MEAL[m]).join(' · ')}</span><span class="cap2" hidden>${r.m.map(m=>MEAL[m]).join(' · ')}</span>
    <h2 class="lt" style="font-size:28px;margin:10px 0 6px">${esc(r.n)}</h2>
-   <div class="cap">${I.clock.replace('<svg','<svg class="ic"')} ${fmtTime(rTime(r))} · ≈ ${rubR(rCost(r)*fs)} ${x?((fam>1&&RMEM==null?'на всех':'за порцию')+(bt&&bn>1?' на '+bn+' '+plural(bn,'день','дня','дней'):'')):'за порцию'}${excluded(r)?' · <b style="color:#C2271B">исключено предпочтениями</b>':''}</div>
+   <div class="cap">${I.clock.replace('<svg','<svg class="ic"')} ${fmtTime(rTime(r))} · ${recipePriceLabel(r,rCost(r)*fs)} ${x?((fam>1&&RMEM==null?'на всех':'за порцию')+(bt&&bn>1?' на '+bn+' '+plural(bn,'день','дня','дней'):'')):'за порцию'}${excluded(r)?` · <b style="color:var(--ink2)">${recipePriceKnown(r)?'не подходит настройкам':'нет цен на весь состав'}</b>`:''}</div>
    ${prepNote}
+   ${r.preparationNote?`<p class="foot">${esc(r.preparationNote)}</p>`:''}
    ${kitNote(r)?`<div class="subs">${I.fork}<span>${kitNote(r)}</span></div>`:''}
    ${r.subs&&r.subs.length?`<div class="subs">${I.swap}<span>Заменили под ваши предпочтения: ${r.subs.map(([a,b])=>`${PROD[a].n.toLowerCase()} → <b>${PROD[b].n.toLowerCase()}</b>`).join(', ')}</span></div>`:''}
    ${(()=>{/* КБЖУ: из меню — на порцию конкретного человека, иначе — на 1 стандартную порцию */
