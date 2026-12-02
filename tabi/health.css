@@ -75,3 +75,14 @@
 .scan-notes summary{font-weight:400;color:var(--ink2)}
 .scan-replace{display:block;width:100%;min-height:44px;font-size:13px;color:var(--ink2);margin-top:4px}
 .scan-replace:focus-visible,.scan-ingredients summary:focus-visible,.scan-notes summary:focus-visible{outline:2px solid var(--lime2);outline-offset:2px;border-radius:8px}
+
+/* iOS date controls have an intrinsic width; keep it inside a stable touch target. */
+.health-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+.health-controls>label{display:block;min-width:0}
+.health-controls .field{max-width:100%;min-height:50px}
+.health-date-field{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;overflow:hidden}
+.health-date-field>span:first-child{min-width:0;white-space:nowrap;font-size:15px;line-height:24px}
+.health-date-chevron{display:flex;flex:none;color:var(--ink2)}.health-date-chevron svg{width:14px;height:14px;rotate:90deg}
+.health-date-field input[type="date"]{position:absolute;inset:0;opacity:0;width:100%;max-width:100%;min-width:0;height:100%;margin:0;padding:0;border:0;font:16px var(--font);cursor:pointer;box-sizing:border-box}
+.health-date-field:focus-within{box-shadow:0 0 0 2px var(--lime2)}
+@media(max-width:350px){.health-controls{gap:8px}.health-controls .field{padding-inline:10px}.health-date-field>span:first-child{font-size:13px}}

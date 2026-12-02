@@ -793,9 +793,9 @@ function vBasket(){
   ${missingNote(rec)}
   ${all?`<div class="bact"><button class="btn ${S.shopMode?'lime':'soft'} tap" data-act="shopMode" aria-pressed="${!!S.shopMode}">${I.bag}${S.shopMode?'Закончить покупки':'Я в магазине'}</button><button class="btn soft tap" data-act="share">${I.copy}Поделиться</button></div>
   ${S.shopMode?`<p class="foot">Положили в корзину, нажмите на товар. Если на ценнике другая цена, нажмите на цену и впишите свою. Остаток бюджета пересчитается.</p>`:''}`:''}
-  ${all&&!S.shopMode?`<p class="foot">Считаем целыми упаковками, как продают в магазине. Значки «Скоро» и «Примерные» значат, что цены у сети пока примерные.</p>`:''}
   ${S.shopMode?'':`<div class="ctl">${seg('maxStores',S.maxStores>2?9:S.maxStores,[[1,'1 магазин'],[2,'2 магазина'],[9,'Где дешевле']])}</div>
   <div class="ctl"><div class="pills fill">${TK.map(t=>`<button class="pill tap ${S.tiers[t]?'on':''}" data-act="tier" data-v="${t}">${TIERS[t].n}</button>`).join('')}</div></div>`}`;
+  if(all&&!S.shopMode)h+=`<details class="basket-price-help"><summary>Как считаем стоимость<span aria-hidden="true">${I.chev}</span></summary><p>Считаем целыми упаковками. «Примерные» — ориентировочные цены, «Скоро» — сбор ещё не подключён. Цена в магазине может отличаться.</p></details>`;
   if(S.shopMode&&all)h+=`<div class="shopbar" role="status"><div class="sbt"><span><b>${done}</b> из ${all} в корзине</span><span>осталось ≈ <b>${rub(Math.max(0,tot-spentNow(rec)))}</b></span></div><div class="sbb"><i style="width:${done/all*100}%"></i></div></div>`;
   rec.set.filter(s=>rec.alloc[s]).forEach(s=>{
     const list=S.shopMode?rec.alloc[s].slice().sort((a,b)=>!!S.bought[a.pid]-!!S.bought[b.pid]):rec.alloc[s],t=list.reduce((a,i)=>a+icost(i),0);
