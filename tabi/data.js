@@ -337,7 +337,7 @@ const TINT={b:'#FFF0C7',l:'#FFE1D3',d:'#DDF2C8',s:'#DEE6FF'};
 const STORE_MARK={chizhik:'Ч',svetofor:'С',magnit:'М',dixy:'Д',pyat:'5',perek:'П',vkusvill:'В',azbuka:'А',samokat:'С',lavka:'Л',ozon:'O',lenta:'Л',auchan:'А',metro:'M'};
 
 /* иллюстрации продуктов (img2/prod/<id>.webp); фарш говяжий рисуем как обычный фарш */
-const PPIC=new Set('chechevitsa farsh govyadina grechka hleb hleb_r kefir kurica_bedro kurica_file makarony maslo_sliv moloko muka ovsyanka psheno ris smetana syr tvorog yaytsa svinina pechen sosiski mintay tunets kartofel morkov luk kapusta svekla pomidory ogurcy perec kabachok chesnok ovoshi_smes tomatnaya_pasta fasol goroshek yabloki banany maslo_podsoln sahar sol manka perlovka goroh pelmeni hek farsh_kur ogurcy_sol'.split(' '));
+const PPIC=new Set('avokado banany bazilik chechevitsa chesnok chia farsh farsh_kur fasol gorchitsa goroh goroshek govyadina grechka hek hleb hleb_r izyum kabachok kapusta kartofel kefir kokos_moloko koritsa kurica_bedro kurica_file lavash luk makarony mango manka maslo_oliva maslo_podsoln maslo_sliv med mintay moloko morkov muka muka_ovsyan muka_ris myata ogurcy ogurcy_sol orehi ovoshi_smes ovsyanka pechen pelmeni perec perlovka pomidory psheno razryhlitel ris sahar semechki shpinat smetana sol sosiski svekla svinina syr tomatnaya_pasta tunets tvorog ukrop vanil vetchina yabloki yaytsa yogurt yogurt_greek zelen zelen_luk'.split(' '));
 const PPIC_ALIAS={farsh_gov:'farsh',sosiski_kur:'sosiski',pelmeni_kur:'pelmeni'};
 /* «База на кухне»: есть дома по умолчанию и не тратит бюджет, пока человек не отметит «закончилось» */
 const BASE=['sol','maslo_podsoln','sahar','voda'];

@@ -769,7 +769,7 @@ function photoOf(pid,s){
 }
 const pthumb=(pid,s)=>{const p=photoOf(pid,s),m=pimg(pid),fb=`this.onerror=null;this.removeAttribute('referrerpolicy');this.parentNode.className='pi ${m.k}';this.parentNode.removeAttribute('style');this.src='${m.src}'`;
   if(!p)return `<div class="pi ${m.k}"><img src="${m.src}" alt="" loading="lazy"></div>`;
-  return `<div class="pi photo${p.own?'':' ex'}" style="--ph:url('${m.src}')" title="${p.own?'Фото товара из магазина':'Фото для примера из другого магазина'}"><img src="${esc(p.u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="${fb}"></div>`};
+  return `<div class="pi photo${p.own?'':' ex'}" title="${p.own?'Фото товара из магазина':'Фото для примера из другого магазина'}"><img src="${esc(p.u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="${fb}"></div>`};
 const pnote=(pid,s)=>{const p=photoOf(pid,s);if(!p)return '';
   return p.own?(p.name?`<div class="pn">${esc(p.name)}</div>`:''):`<div class="pn ex">фото из ${SNgen(p.st)}</div>`};
 const pic=id=>{const m=pimg(id);return `<img class="pic ${m.k}" src="${m.src}" alt="" loading="lazy">`};
