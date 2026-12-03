@@ -782,9 +782,11 @@ function vBasket(){
   const worst=complete[complete.length-1];
   const save_=worst&&!rec.missing.length?worst.total-rec.total:0;
   const all=sh.toBuy.length,done=sh.toBuy.filter(i=>S.bought[i.pid]).length;
+  const basketStores=rec.set.filter(id=>rec.alloc[id]?.length),deliveryBasket=basketStores.length>0&&basketStores.every(id=>ST(id)==='dlv');
+  const finishShopping=deliveryBasket?'Закончить сборку':'Закончить покупки';
   let h=`<div class="screen basket-screen"><div class="top"><div class="who"><span>${all} ${plural(all,'товар','товара','товаров')}</span><b class="lt">Корзина</b></div></div>
   ${S.dirty?`<div class="banner"><div class="t">Настройки изменились. Пересобрать меню?</div><button data-act="regen">Обновить</button></div>`:''}
-  ${S.shopMode&&all?`<div class="smode">${I.bag}<span>Режим магазина: купленное уходит вниз</span></div>`:''}
+  ${S.shopMode&&all?`<div class="smode">${I.bag}<span>${deliveryBasket?'Сборка корзины: отмеченное уходит вниз':'Режим магазина: купленное уходит вниз'}</span></div>`:''}
   <div class="hero dark"><div class="k">${!all?'Покупки не нужны':rec.missing.length?'Доступные покупки':'Выгоднее всего'}</div>
     ${save_>0?`<span class="badge corner">−${rub(save_)}</span>`:''}
     <div class="big"><span class="cn" data-ck="sumB" data-n="${tot}">${rubN(tot)}</span><small>₽</small></div>
@@ -793,8 +795,8 @@ function vBasket(){
     <div class="chips">${rec.set.filter(s=>rec.alloc[s]).map(s=>`<span>${smark(s)}${SN(s)}</span>`).join('')}<span style="padding-left:10px">Куплено ${done} из ${all}</span></div></div>
   ${shortNote(rec.total)}
   ${missingNote(rec)}
-  ${all?`<div class="bact"><button class="btn ${S.shopMode?'lime':'soft'} tap" data-act="shopMode" aria-pressed="${!!S.shopMode}">${I.bag}${S.shopMode?'Закончить покупки':'Я в магазине'}</button><button class="btn soft tap" data-act="share">${I.copy}Поделиться</button></div>
-  ${S.shopMode?`<p class="foot">Положили в корзину, нажмите на товар. Если на ценнике другая цена, нажмите на цену и впишите свою. Остаток бюджета пересчитается.</p>`:''}`:''}
+  ${all?`<div class="bact"><button class="btn ${S.shopMode?'lime':'soft'} tap" data-act="shopMode" aria-pressed="${!!S.shopMode}">${I.bag}${S.shopMode?finishShopping:deliveryBasket?'Собрать':'Я в магазине'}</button><button class="btn soft tap" data-act="share">${I.copy}Поделиться</button></div>
+  ${S.shopMode?`<p class="foot">${deliveryBasket?'Добавляйте продукты в приложении сервиса доставки. Здесь отмечайте купленные товары; цену можно уточнить нажатием на неё.':'Положили в корзину, нажмите на товар. Если на ценнике другая цена, нажмите на цену и впишите свою. Остаток бюджета пересчитается.'}</p>`:''}`:''}
   ${S.shopMode?'':`<div class="ctl">${seg('maxStores',S.maxStores>2?9:S.maxStores,[[1,'1 магазин'],[2,'2 магазина'],[9,'Где дешевле']])}</div>
   <div class="ctl"><div class="pills fill">${TK.map(t=>`<button class="pill tap ${S.tiers[t]?'on':''}" data-act="tier" data-v="${t}">${TIERS[t].n}</button>`).join('')}</div></div>`}`;
   if(S.shopMode&&all)h+=`<div class="shopbar" role="status"><div class="sbt"><span><b>${done}</b> из ${all} в корзине</span><span>осталось ≈ <b>${rub(Math.max(0,tot-spentNow(rec)))}</b></span></div><div class="sbb"><i style="width:${done/all*100}%"></i></div></div>`;
@@ -804,7 +806,7 @@ function vBasket(){
       ${S.shopMode?shopList(list,s):list.map(i=>itemRow(i,s)).join('')}
       ${DLV_URL[s]?`<button class="dlvgo tap" data-act="dlvList" data-v="${s}">${I.cart}Заказать ${DLV_IN[s]}<span class="chev">${I.chev}</span></button>`:''}</div></details>`;
   });
-  if(S.shopMode)return h+`<button class="btn soft tap" style="margin-top:18px" data-act="shopMode">Закончить покупки</button></div>`;
+  if(S.shopMode)return h+`<button class="btn soft tap" style="margin-top:18px" data-act="shopMode">${finishShopping}</button></div>`;
   /* «если всё в одном»: сначала обычные магазины, ниже — доставка */
   const srow=o=>`<div class="row">${smark(o.set[0])}<span class="rl">${SN(o.set[0])}<div class="pstl">${pbadge(o.set[0])}${o.missing.length?`нет ${o.missing.length} ${plural(o.missing.length,'товара','товаров','товаров')}`:''}</div></span><span class="rp">${rub(o.total)}</span></div>`;
   const off=singles.filter(o=>ST(o.set[0])!=='dlv'),dlv=singles.filter(o=>ST(o.set[0])==='dlv');
