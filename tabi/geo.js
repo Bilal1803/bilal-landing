@@ -87,7 +87,7 @@ function geoPanel(){
     <button class="rb tap" data-act="geoLocate" aria-label="Определить по геопозиции" title="Определить по геопозиции">${I.pin}</button>
     <div class="sug" id="addrSug" role="listbox"></div></div>
   ${h?.scope==='city'?`<p class="foot" style="margin:6px 0 14px">Выбрано: ${esc(h.town)}. ${GBUSY?'Проверяем магазины…':S.cityPresence?.error?'Не удалось проверить магазины. Повторите поиск.':'Показываем сети из справочника города.'} Добавьте улицу или дом в это же поле, чтобы найти магазины рядом.</p>${S.cityPresence?.error?'<button class="pill tap" data-act="retryCity">Повторить поиск магазинов</button>':''}`:h?`<button class="pill tap" data-act="clearHome" style="margin-bottom:10px">Искать по всему городу</button>
-  <div class="map-shell"><div class="map" id="map" aria-label="Карта: дом и магазины рядом"></div><div class="map-state" role="status">${I.pin}<span>Загружаем карту…</span></div></div>
+  <div class="map-shell"><div class="map" id="map" aria-label="Карта: дом и магазины рядом"></div><div class="map-pan" role="group" aria-label="Перемещение карты"><button type="button" data-map-pan="-1" aria-label="Сдвинуть карту вверх">↑</button><button type="button" data-map-pan="1" aria-label="Сдвинуть карту вниз">↓</button></div><div class="map-state" role="status">${I.pin}<span>Загружаем карту…</span></div></div>
   <div class="nearl">${GBUSY?'<div class="cap">Ищем магазины рядом…</div>':list.length?`<div class="list">${list.map(id=>`<div class="row">${smark(id)}<span class="rl">${SN(id)}<div>${esc(near[id].addr||'адрес не указан на карте')}</div></span><span class="rv">${fmtD(near[id].d)}</span></div>`).join('')}</div>`
     :S.near==null?'<div class="cap">Поиск магазинов не завершён. Пока показываем подтверждённые сети города.</div><button class="pill tap" data-act="retryNear">Повторить поиск</button>'
     :`<div class="cap">В радиусе ${fmtD(NEAR_R)} магазинов этих сетей не нашли. Добавьте другой адрес или выберите город целиком.</div>`}</div>`
@@ -109,6 +109,12 @@ function geoBind(){
     if(m.offsetParent&&m._mk!==k){m._mk=k;mountMap()}else if(m.offsetParent){mapResize()}
     const d=m.closest('details');if(d&&!d._mapHook){d._mapHook=1;d.addEventListener('opened',()=>geoBind())}}
 }
+document.addEventListener('click',e=>{
+  const control=e.target.closest('[data-map-pan]');if(!control||!GMAP)return;
+  const dy=Number(control.dataset.mapPan)*Math.min(120,($('#map')?.clientHeight||220)*.45);
+  if(GMAP.panBy)GMAP.panBy([0,dy],{animate:true,duration:.25});
+  else if(GMAP.getGlobalPixelCenter&&GMAP.setGlobalPixelCenter){const p=GMAP.getGlobalPixelCenter();GMAP.setGlobalPixelCenter([p[0],p[1]+dy],{duration:250});}
+});
 async function suggest(q){
   if(q.length<2)return;
   const local=localCities(q),sug=$('#addrSug');if(!sug)return;

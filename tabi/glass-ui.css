@@ -171,3 +171,11 @@ html{scroll-padding-bottom:calc(110px + env(safe-area-inset-bottom))}
     -webkit-backdrop-filter:none;backdrop-filter:none;
   }
 }
+.addr{z-index:40;isolation:isolate}
+.addr .sug{z-index:50;max-height:min(300px,45dvh);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--ink2) transparent;scrollbar-gutter:stable;box-shadow:0 12px 32px rgba(0,0,0,.3)}
+.addr .sug::-webkit-scrollbar{width:5px}.addr .sug::-webkit-scrollbar-thumb{background:var(--ink2);border-radius:8px}.addr .sug::-webkit-scrollbar-track{background:transparent}
+.map-shell{z-index:0;isolation:isolate}
+.map-shell .map{position:relative;z-index:0}
+.map-pan{position:absolute;right:10px;top:10px;z-index:2;display:grid;overflow:hidden;border:1px solid rgba(255,255,255,.55);border-radius:16px;background:rgba(255,255,255,.94);box-shadow:0 3px 14px rgba(0,0,0,.15);color:#202630}
+.map-pan button{display:grid;place-items:center;width:44px;height:44px;background:transparent;color:inherit;font-size:23px;touch-action:manipulation}.map-pan button+button{border-top:1px solid rgba(20,30,40,.12)}
+.map-pan button:active{background:rgba(20,30,40,.1)}.map-pan button:focus-visible{outline:2px solid var(--lime);outline-offset:-3px}
