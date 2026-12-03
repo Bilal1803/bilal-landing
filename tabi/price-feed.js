@@ -28,7 +28,7 @@
   function sameContext(a,b){return !!a&&!!b&&normalCity(a.city)===normalCity(b.city)&&(a.lat??null)===(b.lat??null)&&(a.lon??null)===(b.lon??null)}
   function mergeRegional(base,regional,products,context,now){
     const out=JSON.parse(JSON.stringify(base));now=now??Date.now();
-    const key=regional?.storeKey||'lenta',channels={lenta:'locc',auchan:'online',perek:'online',svetofor:'online',lavka:'delivery'};
+    const key=regional?.storeKey||'lenta',channels={pyat:'online',lenta:'locc',auchan:'online',perek:'online',svetofor:'online',lavka:'delivery'};
     if(!channels[key]||!sameContext(regional?.context,context)||regional.scope!=='regional'||regional.regionalVerified!==true||regional.channel!==channels[key]||normalCity(regional.store?.cityName)!==normalCity(context.city))return out;
     let count=0,latest='';
     for(const pid of products){
@@ -40,7 +40,7 @@
       if(typeof item.img==='string'&&item.img.startsWith('https://'))((out.images||={})[pid]||={})[key]=item.img;
       latest=latest>item.observedAt?latest:item.observedAt;count++;
     }
-    if(count){out.regionalContext=context;out.sources[key]={scope:'regional',regionalVerified:true,city:context.city,storeId:regional.store.id,address:regional.store.address,distance:regional.store.distance,channel:channels[key],priceType:'regular',date:latest.slice(0,10),items:count,how:({lenta:'Самовывоз Лента Онлайн',auchan:'Онлайн-каталог Ашана',perek:'Онлайн-каталог Перекрёстка',svetofor:'Каталог Светофор Онлайн',lavka:'Доставка Яндекс Лавки'})[key]};}
+    if(count){out.regionalContext=context;out.sources[key]={scope:'regional',regionalVerified:true,city:context.city,storeId:regional.store.id,address:regional.store.address,distance:regional.store.distance,channel:channels[key],priceType:'regular',date:latest.slice(0,10),items:count,how:({pyat:'Онлайн-каталог Пятёрочки',lenta:'Самовывоз Лента Онлайн',auchan:'Онлайн-каталог Ашана',perek:'Онлайн-каталог Перекрёстка',svetofor:'Каталог Светофор Онлайн',lavka:'Доставка Яндекс Лавки'})[key]};}
     return out;
   }
   function mergeFallback(base,data,products,context,now){

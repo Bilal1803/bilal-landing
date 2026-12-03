@@ -111,7 +111,7 @@ const cityStores=()=>{
  const town=homeTown(),catalog=CITY[town]||(town?CITY['Другой город']:(CITY[S.city]||CITY['Другой город']));
  const checked=S.cityPresence&&!S.cityPresence.error&&nrm(S.cityPresence.town)===nrm(town)?S.cityPresence.stores:null;
  const offline=nearOn()?Object.keys(S.near):(checked||catalog.s).filter(id=>ST(id)!=='dlv');
- for(const id of ['lenta','auchan','perek','svetofor','lavka']){const regional=FEED?.sources?.[id];
+ for(const id of ['lenta','auchan','perek','svetofor','lavka','pyat']){const regional=FEED?.sources?.[id];
  if(regional?.scope==='regional'&&regional.items>0&&TabiPriceFeed.sameContext(FEED.regionalContext,priceContext())&&(!nearOn()||Number.isFinite(regional.distance)&&regional.distance<=3000)&&!offline.includes(id))offline.push(id)}
  for(const id of ['pyat','azbuka','perek','magnit']){const source=FEED?.sources?.[id];if(source?.scope==='delivery_catalog'&&source.items>0&&TabiPriceFeed.sameContext(FEED.regionalContext,priceContext())&&!offline.includes(id))offline.push(id)}
  const value=SK.filter(id=>ST(id)==='dlv'?dlvKnown(id):offline.includes(id));CITY_CACHE={key,value};return value;
@@ -408,7 +408,7 @@ const SPK={};
 function storeName(pid,s){for(const nm of [S.extName,S.pasteName,feedCurrent(s)?FEED?.names:null]){const n=nm?.[pid]?.[s];if(typeof n==='string'&&n)return n}return ''}
 function storePack(pid,s){
   const row=feedCurrent(s)&&validPrice(S.prices[pid]?.[s])==null&&validPrice(S.ext?.[pid]?.[s])==null?FEED?.observations?.[pid]?.[s]:null;
-  if(row?.scope==='delivery_catalog'&&Number.isFinite(row.g)&&row.g>0)return row.g;
+  if(['delivery_catalog','regional'].includes(row?.scope)&&Number.isFinite(row.g)&&row.g>0)return row.g;
   const n=storeName(pid,s),k=pid+'|'+s+'|'+n;if(k in SPK)return SPK[k];
   const P=PROD[pid],t=n.toLowerCase().replace(/(\d),(\d)/g,'$1.$2');let g=null,m;
   if(/шт/.test(P.pl)){if((m=t.match(/(\d+)\s*шт/)))g=+m[1]*P.pack/parseFloat(P.pl)}
@@ -1223,7 +1223,7 @@ function sheetPrices(){
   openSheet(`<div class="shead"><h2 class="lt" style="font-size:28px">Цены</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div>
    <div class="note" style="margin-bottom:12px">Серые числа это встроенные примерные цены или цены из обновления${S.city!=='Москва'?` с поправкой на город (×${k})`:''}${FEED?' или цены из prices.json'+(FEED.updated?` от ${esc(FEED.updated)}`:''):''}. Впишите цену с ценника или из приложения магазина, расчёт сразу обновится. «-» значит, что товара нет в магазине. Пустое поле вернёт встроенную цену.</div>
    ${Object.values(FEED?.sources||{}).some(s=>s.scope==='catalog')?'<div class="note" style="margin-bottom:12px">Цены витрин собираются автоматически. Город и магазин пока не подтверждены — используйте их как ориентир.</div>':''}
-   ${['lenta','auchan','perek','svetofor','lavka'].filter(id=>feedCurrent(id)&&FEED?.sources?.[id]?.scope==='regional').map(id=>{const f=FEED.sources[id];return `<div class="note" style="margin-bottom:12px">${esc(f.how)}<br>${esc(f.city)}, ${esc(f.address)}. Обычные цены.</div>`}).join('')}
+   ${['lenta','auchan','perek','svetofor','lavka','pyat'].filter(id=>feedCurrent(id)&&FEED?.sources?.[id]?.scope==='regional').map(id=>{const f=FEED.sources[id];return `<div class="note" style="margin-bottom:12px">${esc(f.how)}<br>${esc(f.city)}, ${esc(f.address)}. Обычные цены.</div>`}).join('')}
    <span class="lbl">Откуда цены</span><div class="pills wrapc" style="margin-bottom:16px">${srcLine()}</div>
    ${collectionStatus()}
    <button class="btn lime tap" style="margin-bottom:10px" data-act="pasteOpen">Вставить цены из закладки</button>
@@ -1557,17 +1557,17 @@ async function refreshPrices(){
     const get=async url=>{try{const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10000)});return r.ok?await r.json():null}catch(e){return null}};
     const context=priceContext(),query=new URLSearchParams({city:context.city});
     if(context.lat!=null&&context.lon!=null){query.set('lat',context.lat);query.set('lon',context.lon)}
-    const [base,reference,status,lenta,auchan,perek,svetofor,lavka]=await Promise.all([get('prices.json'),api!==null?get(api+'/api/price-reference'):Promise.resolve(null),api!==null?get(api+'/api/price-status'):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=lenta&'+query):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=auchan&'+query):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=perek&'+query):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=svetofor&'+query):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=lavka&'+query):Promise.resolve(null)]);
+    const [base,reference,status,lenta,auchan,perek,svetofor,lavka,pyat]=await Promise.all([get('prices.json'),api!==null?get(api+'/api/price-reference'):Promise.resolve(null),api!==null?get(api+'/api/price-status'):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=lenta&'+query):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=auchan&'+query):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=perek&'+query):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=svetofor&'+query):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=lavka&'+query):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=pyat&'+query):Promise.resolve(null)]);
     if(!TabiPriceFeed.sameContext(context,priceContext())){clearTimeout(regionalTimer);regionalTimer=setTimeout(refreshPrices,0);return}
     const fallbacks=api!==null?await Promise.all(['pyat','azbuka','perek','magnit'].map(key=>get(api+'/api/fallback-prices?store='+key+'&'+query))):[];
     if(!TabiPriceFeed.sameContext(context,priceContext())){clearTimeout(regionalTimer);regionalTimer=setTimeout(refreshPrices,0);return}
     if(status?.stores)PRICE_STATUS=status;
-    REGIONAL_STATUS={lenta,auchan,perek,svetofor,lavka};
+    REGIONAL_STATUS={lenta,auchan,perek,svetofor,lavka,pyat};
     for(const result of fallbacks)if(result?.fallback&&result.storeKey)REGIONAL_STATUS[result.storeKey]=result;
     clearTimeout(regionalTimer);
-    if([lenta,auchan,perek,svetofor,lavka,...fallbacks].some(r=>r&&['pending','running'].includes(r.status)))regionalTimer=setTimeout(refreshPrices,3000);
+    if([lenta,auchan,perek,svetofor,lavka,pyat,...fallbacks].some(r=>r&&['pending','running'].includes(r.status)))regionalTimer=setTimeout(refreshPrices,3000);
     if(!base?.prices&&!reference?.prices)return;
-    const direct=[lenta,auchan,perek,svetofor,lavka].reduce((feed,r)=>TabiPriceFeed.mergeRegional(feed,r,Object.keys(PROD),context),TabiPriceFeed.merge(base,reference,Object.keys(PROD),SK));
+    const direct=[lenta,auchan,perek,svetofor,lavka,pyat].reduce((feed,r)=>TabiPriceFeed.mergeRegional(feed,r,Object.keys(PROD),context),TabiPriceFeed.merge(base,reference,Object.keys(PROD),SK));
     const j=fallbacks.reduce((feed,r)=>TabiPriceFeed.mergeFallback(feed,r,Object.keys(PROD),context),direct);
     if(!j?.prices||JSON.stringify(j)===JSON.stringify(FEED))return;
     FEED=j;SH=null;
