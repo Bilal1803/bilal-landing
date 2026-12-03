@@ -114,3 +114,5 @@ html{scroll-padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .map-state{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;padding:20px;background:var(--fill);color:var(--ink2);font-size:13px;z-index:5}
 .map-state svg{width:26px;height:26px;color:var(--accentText)}.map-state[hidden]{display:none}
 .map-state button{min-height:44px;padding:8px 18px;border-radius:22px;background:var(--card);color:var(--accentText)}
+
+.recipe-photo-placeholder{display:grid!important;place-items:center;background:linear-gradient(145deg,var(--fill),var(--card));color:var(--ink3)}.recipe-photo-placeholder svg{width:36px;height:36px;opacity:.5}.rhero>.recipe-photo-placeholder{width:100%;height:100%}

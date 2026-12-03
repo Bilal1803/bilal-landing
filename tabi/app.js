@@ -600,7 +600,7 @@ const tierPills=()=>`<div class="pills wrapc">${TK.map(t=>`<button class="pill t
 /* 3D-логотип сети (img2/store/<id>.webp); нет картинки — кружок с буквой */
 const smark=s=>`<img class="smark" src="img2/store/${s}.webp" alt="" loading="lazy" onerror="this.outerHTML='<i class=&quot;smark l&quot; style=&quot;background:${SC(s)}&quot;>${STORE_MARK[s]}</i>'">`;
 const seg=(act,cur,opts)=>`<div class="seg">${opts.map(([v,n])=>`<button data-act="${act}" data-v="${v}" class="${String(cur)===String(v)?'on':''}">${n}</button>`).join('')}</div>`;
-const dish=(rid,cls)=>`<img class="ph ${cls}" src="img2/dish/${rid}.jpg" alt="" loading="lazy" onerror="this.onerror=null;this.src='${IMG(RIMG[rid]||'pot_of_food')}';this.classList.add('emo')">`;
+const dish=(rid,cls)=>RID[rid]?.photoGenerated===false?`<div class="ph ${cls} recipe-photo-placeholder" aria-hidden="true">${I.fork}</div>`:`<img class="ph ${cls}" src="img2/dish/${rid}.jpg" alt="" loading="lazy" onerror="this.onerror=null;this.src='${IMG(RIMG[rid]||'pot_of_food')}';this.classList.add('emo')">`;
 const rubN=v=>v.toLocaleString('ru-RU',{maximumFractionDigits:2});
 const ini=s=>esc((s||'?').trim().charAt(0).toUpperCase()||'?');
 const thumb=(rid,size)=>`<div class="thumb" style="background:${TINT[RID[rid].m[0]]};${size?`width:${size}px;height:${size}px`:''}"><img src="${IMG(RIMG[rid])}" alt=""></div>`;
@@ -1105,7 +1105,7 @@ function sheetRecipe(rid,di,mi){
   const fam=S.family.length;
   const prepNote=bt&&bn>1?`<div class="subs">${I.fork}<span><b>Готовим сразу на ${bn} ${plural(bn,'день','дня','дней')}</b>. Продукты и цена ниже на все дни. Остудите, разложите по контейнерам и уберите в холодильник в течение 2 часов. Съешьте за 3 дня, разогревайте до горячего.</span></div>`
     :x&&x.from!=null?`<div class="subs">${I.fork}<span>Приготовлено ${dayDate(x.from).getDay()===2?'во':'в'} ${WDF[dayDate(x.from).getDay()]}. Достаньте порцию из холодильника и разогрейте до горячего.</span></div>`:'';
-  openSheet(`<div class="rhero"><img src="img2/dish/${r.id}.jpg" alt="${esc(r.n)}"><button class="x" data-act="closeSheet" aria-label="Закрыть">${I.x}</button><button class="lk ${S.likes.includes(r.id)?'on':''}" data-act="like" data-v="${r.id}" data-keep="1" aria-label="В любимые">${I.star}</button></div>
+  openSheet(`<div class="rhero">${r.photoGenerated===false?`<div class="recipe-photo-placeholder" aria-hidden="true">${I.fork}</div>`:`<img src="img2/dish/${r.id}.jpg" alt="${esc(r.n)}">`}<button class="x" data-act="closeSheet" aria-label="Закрыть">${I.x}</button><button class="lk ${S.likes.includes(r.id)?'on':''}" data-act="like" data-v="${r.id}" data-keep="1" aria-label="В любимые">${I.star}</button></div>
    <div class="rbody">${r.approxNutrition?'<p class="foot recipe-estimate">КБЖУ примерные, по составу и весу продуктов.</p>':''}<span class="badge">${r.m.map(m=>MEAL[m]).join(' · ')}</span><span class="cap2" hidden>${r.m.map(m=>MEAL[m]).join(' · ')}</span>
    <h2 class="lt" style="font-size:28px;margin:10px 0 6px">${esc(r.n)}</h2>
    <div class="cap">${I.clock.replace('<svg','<svg class="ic"')} ${fmtTime(rTime(r))} · ${recipePriceLabel(r,rCost(r)*fs)} ${x?((fam>1&&RMEM==null?'на всех':'за порцию')+(bt&&bn>1?' на '+bn+' '+plural(bn,'день','дня','дней'):'')):'за порцию'}${excluded(r)?` · <b style="color:var(--ink2)">${recipePriceKnown(r)?'не подходит настройкам':'нет цен на весь состав'}</b>`:''}</div>
