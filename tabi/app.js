@@ -873,6 +873,12 @@ function rList(){
   return L;
 }
 let RLC=null; // кэш списка рецептов на одну отрисовку
+function recipeSettingNote(r){
+  if(r.blocked||Object.keys(r.ing).some(badProd))return 'Не подходит ограничениям';
+  if((S.nodish||[]).includes(r.id))return 'Вы исключили это блюдо';
+  if(!kitOk(r))return 'Нужна другая техника';
+  return '';
+}
 function rGrid(){
   const list=rList();
   if(!list.length)return `<div class="rempty">${S.rf==='fav'&&!RQ.trim()
@@ -881,7 +887,7 @@ function rGrid(){
   const C=RLC||{ex:{},co:{}};
   return `<div class="rgrid" data-clamp="12" data-ck="rg:${S.rf}:${S.rs}:${esc(RQ)}">${list.map(r=>{const off=C.ex[r.id]??excluded(r),on=S.likes.includes(r.id);return `<article class="rc ${off?'off':''}"><button class="rc-open tap" data-act="recipe" data-v="${r.id}">
     ${dish(r.id,'rt')}<span class="badge white kb">${Math.round(r.kcal)} ккал</span>
-    <div class="rn">${esc(r.n)}</div><div class="rm"><span class="rtm">${I.clock}${fmtTime(rTime(r))}</span><b>${recipePriceLabel(r,C.co[r.id]??rCost(r))}</b></div><div class="rk">${MEAL[r.m[0]]}</div></button><button class="star ${on?'on':''}" data-act="like" data-v="${r.id}" aria-label="${on?'Убрать из избранного':'В избранное'}">${I.star}</button></article>`}).join('')}</div>`;
+    <div class="rn">${esc(r.n)}</div><div class="rm"><span class="rtm">${I.clock}${fmtTime(rTime(r))}</span><b>${recipePriceLabel(r,C.co[r.id]??rCost(r))}</b></div><div class="rk">${MEAL[r.m[0]]}${recipeSettingNote(r)?`<span class="recipe-setting-note">${recipeSettingNote(r)}</span>`:''}</div></button><button class="star ${on?'on':''}" data-act="like" data-v="${r.id}" aria-label="${on?'Убрать из избранного':'В избранное'}">${I.star}</button></article>`}).join('')}</div>`;
 }
 const rHead=()=>{const n=rList().length,so=RSORT.find(x=>x[0]===S.rs)||RSORT[0];
   return `${n} ${plural(n,'блюдо','блюда','блюд')}${n===RECIPES.length?'':' из '+RECIPES.length}${S.rs!=='def'?' · '+so[1].toLowerCase():''}`};
@@ -893,7 +899,7 @@ function vRecipes(){
   <label class="rsearch">${I.search}<input id="rq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Блюдо или продукт" value="${esc(RQ)}" aria-label="Поиск рецептов"><button type="button" class="rqx tap" data-act="rqClear" aria-label="Очистить поиск" ${RQ?'':'hidden'}>${I.x}</button></label>
   <div class="pills ctl recipe-filters" role="group" aria-label="Категории рецептов">${F.map(([v,n])=>`<button class="pill tap ${S.rf===v?'on':''}" data-act="rf" data-v="${v}" aria-pressed="${S.rf===v}">${v==='fav'?I.star:''}${n}</button>`).join('')}</div>
   <div id="rbox">${rGrid()}</div>
-  <p class="foot" style="text-align:center;margin-top:16px">Калории и цена указаны на одну стандартную порцию, время примерное, по шагам рецепта. Приглушены блюда, которые не подходят настройкам или пока не имеют цен на все продукты.</p></div>`;
+  <p class="foot" style="text-align:center;margin-top:16px">Калории и цена указаны на одну стандартную порцию, время примерное, по шагам рецепта. «Цена уточняется» — пока нет цен на весь состав. Пищевые ограничения учитываем при составлении меню.</p></div>`;
 }
 /* поиск перерисовывает только сетку — поле не теряет фокус и клавиатура не прячется */
 function rRefresh(){const b=$('#rbox');if(!b)return;b.innerHTML=rGrid();if(typeof clampAll==='function')clampAll(b);
@@ -1108,7 +1114,7 @@ function sheetRecipe(rid,di,mi){
   openSheet(`<div class="rhero">${r.photoGenerated===false?`<div class="recipe-photo-placeholder" aria-hidden="true">${I.fork}</div>`:`<img src="img2/dish/${r.id}.jpg" alt="${esc(r.n)}">`}<button class="x" data-act="closeSheet" aria-label="Закрыть">${I.x}</button><button class="lk ${S.likes.includes(r.id)?'on':''}" data-act="like" data-v="${r.id}" data-keep="1" aria-label="В любимые">${I.star}</button></div>
    <div class="rbody">${r.approxNutrition?'<p class="foot recipe-estimate">КБЖУ примерные, по составу и весу продуктов.</p>':''}<span class="badge">${r.m.map(m=>MEAL[m]).join(' · ')}</span><span class="cap2" hidden>${r.m.map(m=>MEAL[m]).join(' · ')}</span>
    <h2 class="lt" style="font-size:28px;margin:10px 0 6px">${esc(r.n)}</h2>
-   <div class="cap">${I.clock.replace('<svg','<svg class="ic"')} ${fmtTime(rTime(r))} · ${recipePriceLabel(r,rCost(r)*fs)} ${x?((fam>1&&RMEM==null?'на всех':'за порцию')+(bt&&bn>1?' на '+bn+' '+plural(bn,'день','дня','дней'):'')):'за порцию'}${excluded(r)?` · <b style="color:var(--ink2)">${recipePriceKnown(r)?'не подходит настройкам':'нет цен на весь состав'}</b>`:''}</div>
+   <div class="cap">${I.clock.replace('<svg','<svg class="ic"')} ${fmtTime(rTime(r))} · ${recipePriceLabel(r,rCost(r)*fs)} ${x?((fam>1&&RMEM==null?'на всех':'за порцию')+(bt&&bn>1?' на '+bn+' '+plural(bn,'день','дня','дней'):'')):'за порцию'}${recipeSettingNote(r)?` · <b style="color:var(--ink2)">${recipeSettingNote(r)}</b>`:''}</div>
    ${prepNote}
    ${r.preparationNote?`<p class="foot">${esc(r.preparationNote)}</p>`:''}
    ${kitNote(r)?`<div class="subs">${I.fork}<span>${kitNote(r)}</span></div>`:''}
