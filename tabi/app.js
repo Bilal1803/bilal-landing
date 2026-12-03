@@ -462,7 +462,7 @@ let INSTALL=null; // событие установки (Android, Chrome) — п�
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL=e});
 addEventListener('appinstalled',()=>{INSTALL=null;toast('tabi на экране телефона','sparkles')});
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>{
-  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});
   /* картинки блюд текущего меню заранее сохраняем — без интернета меню будет с фото */
   setTimeout(()=>{if(!S.plan)return;[...new Set(S.plan.days.flatMap(d=>d.meals.map(x=>x.rid).filter(Boolean)))].forEach(id=>fetch(`img2/dish/${id}.jpg`).catch(()=>{}))},4000);
 });
