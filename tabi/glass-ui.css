@@ -171,3 +171,7 @@ html{scroll-padding-bottom:calc(110px + env(safe-area-inset-bottom))}
     -webkit-backdrop-filter:none;backdrop-filter:none;
   }
 }
+/* Delivery catalogue preview */
+.eda-entry{margin:16px 0;gap:10px;justify-content:flex-start}.eda-entry svg:last-child{margin-left:auto;width:18px}
+.eda-product{display:flex;align-items:flex-start;gap:14px;padding:14px 0;border-top:1px solid rgba(140,150,170,.2)}
+.eda-product>div{flex:1;min-width:0}.eda-product b{display:block;font-size:15px;line-height:1.35;overflow-wrap:anywhere}.eda-product .cap{display:block;margin-top:5px}.eda-product strong{white-space:nowrap;font-size:18px;font-variant-numeric:tabular-nums}

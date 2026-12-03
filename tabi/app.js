@@ -795,6 +795,7 @@ function vBasket(){
     <div class="chips">${rec.set.filter(s=>rec.alloc[s]).map(s=>`<span>${smark(s)}${SN(s)}</span>`).join('')}<span style="padding-left:10px">Куплено ${done} из ${all}</span></div></div>
   ${shortNote(rec.total)}
   ${missingNote(rec)}
+  <button class="btn soft tap eda-entry" data-act="edaOpen">${I.cart}Цены доставки · Яндекс Еда${I.chev}</button>
   ${all?`<div class="bact"><button class="btn ${S.shopMode?'lime':'soft'} tap" data-act="shopMode" aria-pressed="${!!S.shopMode}">${I.bag}${S.shopMode?finishShopping:deliveryBasket?'Собрать':'Я в магазине'}</button><button class="btn soft tap" data-act="share">${I.copy}Поделиться</button></div>
   ${S.shopMode?`<p class="foot">${deliveryBasket?'Добавляйте продукты в приложении сервиса доставки. Здесь отмечайте купленные товары; цену можно уточнить нажатием на неё.':'Положили в корзину, нажмите на товар. Если на ценнике другая цена, нажмите на цену и впишите свою. Остаток бюджета пересчитается.'}</p>`:''}`:''}
   ${S.shopMode?'':`<div class="ctl">${seg('maxStores',S.maxStores>2?9:S.maxStores,[[1,'1 магазин'],[2,'2 магазина'],[9,'Где дешевле']])}</div>
@@ -1093,6 +1094,7 @@ function openSheet(html){
   document.body.style.overflow='hidden';
 }
 function closeSheet(){
+  globalThis.TabiEda?.stop();
   const sh=$('#layer .sheet');
   if(sh){sh.classList.add('out');sheetOut(()=>{if(sh.isConnected)sh.remove()})}
   document.body.classList.remove('sheet-on');
@@ -1224,6 +1226,7 @@ function sheetPrices(){
    ${['lenta','auchan','perek','svetofor','lavka'].filter(id=>feedCurrent(id)&&FEED?.sources?.[id]?.scope==='regional').map(id=>{const f=FEED.sources[id];return `<div class="note" style="margin-bottom:12px">${esc(f.how)}<br>${esc(f.city)}, ${esc(f.address)}. Обычные цены.</div>`}).join('')}
    <span class="lbl">Откуда цены</span><div class="pills wrapc" style="margin-bottom:16px">${srcLine()}</div>
    ${collectionStatus()}
+   <button class="btn soft tap eda-entry" data-act="edaOpen">${I.cart}Посмотреть цены Яндекс Еды${I.chev}</button>
    <button class="btn lime tap" style="margin-bottom:10px" data-act="pasteOpen">Вставить цены из закладки</button>
    <div id="pasteBox" style="display:none;margin-bottom:12px"><textarea id="pasteTxt" class="field" rows="4" placeholder="Вставьте сюда текст, скопированный закладкой «tabi: собрать цены»" style="resize:vertical;font-size:13px"></textarea>
      <button class="btn tap" style="margin-top:8px;height:48px" data-act="pasteApply">Применить</button></div>
@@ -1502,6 +1505,7 @@ const A={
   panAdd:()=>{const id=$('#panP').value;let v=+$('#panA').value;if(!Number.isFinite(v)||v<=0){$('#panA').focus();return}if(id==='yaytsa')v*=EGG;S.pantry[id]=(S.pantry[id]||0)+v;(S.pantryAt||={})[id]=new Date().setHours(0,0,0,0);markDirty();rerenderBody()},
   panDel:a=>{delete S.pantry[a.dataset.v];delete S.pantryAt?.[a.dataset.v];markDirty();rerenderBody()},
   prices:()=>sheetPrices(),
+  edaOpen:()=>TabiEda.open(),
   resetPrices:()=>{if(confirm('Удалить все цены, которые вы вписали вручную?')){S.prices={};markDirty();sheetPrices();render(true)}},
   exportPrices:()=>{const out={};Object.keys(PROD).forEach(pid=>{out[pid]={};SK.forEach(s=>{const p=price(pid,s);if(p!=null)out[pid][s]=p})});
     const blob=new Blob([JSON.stringify({city:S.city,updated:new Date().toISOString().slice(0,10),prices:out},null,1)],{type:'application/json'});
