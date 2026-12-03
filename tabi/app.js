@@ -1203,10 +1203,11 @@ function srcLine(){
 let PRICE_STATUS=null,REGIONAL_STATUS={};
 function collectionStatus(){
   if(!PRICE_STATUS?.stores&&!Object.values(REGIONAL_STATUS).some(r=>r?.store))return '';
+  const productCount=Object.values(PROD).filter(p=>p.collectable!==false).length;
   const statuses={...PRICE_STATUS?.stores};
-  for(const [key,r] of Object.entries(REGIONAL_STATUS))if(r?.store&&TabiPriceFeed.sameContext(r.context,priceContext()))statuses[key]={status:r.status,available:Object.keys(r.observations||{}).length,total:r.total||54};
+  for(const [key,r] of Object.entries(REGIONAL_STATUS))if(r?.store&&TabiPriceFeed.sameContext(r.context,priceContext()))statuses[key]={status:r.status,available:Object.keys(r.observations||{}).length,total:r.total||productCount};
   const labels={pending:'В очереди',running:'Собираем',regional:'По городу и адресу',ready:'Обновлено',done:'Обновлено',partial:'Частично',blocked:'Сайт ограничил доступ',error:'Ошибка связи',unavailable:'Нет открытого каталога цен'};
-  return `<details style="margin-bottom:16px"><summary>Автосбор · ${Object.keys(statuses).length} сетей</summary><div class="list">${STORES.map(s=>{const r=statuses[s.id];return r?`<div class="row"><span>${smark(s.id)} ${esc(s.n)}</span><span class="cap">${esc(labels[r.status]||'Ожидаем')} · ${Number(r.available)||0}/${Number(r.total)||54}</span></div>`:''}).join('')}</div></details>`;
+  return `<details style="margin-bottom:16px"><summary>Автосбор · ${Object.keys(statuses).length} сетей</summary><div class="list">${STORES.map(s=>{const r=statuses[s.id];return r?`<div class="row"><span>${smark(s.id)} ${esc(s.n)}</span><span class="cap">${esc(labels[r.status]||'Ожидаем')} · ${Number(r.available)||0}/${Number(r.total)||productCount}</span></div>`:''}).join('')}</div></details>`;
 }
 function sheetPrices(){
   const k=CITY[S.city].k;let cat='';
