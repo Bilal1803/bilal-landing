@@ -113,6 +113,7 @@ const cityStores=()=>{
  const offline=nearOn()?Object.keys(S.near):(checked||catalog.s).filter(id=>ST(id)!=='dlv');
  for(const id of ['lenta','auchan','perek','svetofor','lavka']){const regional=FEED?.sources?.[id];
  if(regional?.scope==='regional'&&regional.items>0&&TabiPriceFeed.sameContext(FEED.regionalContext,priceContext())&&(!nearOn()||Number.isFinite(regional.distance)&&regional.distance<=3000)&&!offline.includes(id))offline.push(id)}
+ for(const id of ['pyat','azbuka','perek','magnit']){const source=FEED?.sources?.[id];if(source?.scope==='delivery_catalog'&&source.items>0&&TabiPriceFeed.sameContext(FEED.regionalContext,priceContext())&&!offline.includes(id))offline.push(id)}
  const value=SK.filter(id=>ST(id)==='dlv'?dlvKnown(id):offline.includes(id));CITY_CACHE={key,value};return value;
 };
 const storeRank=id=>{const order=Array.isArray(S.storeOrder)?S.storeOrder:[];const i=order.indexOf(id);return i<0?order.length+SK.indexOf(id):i};
@@ -120,10 +121,11 @@ const orderedStores=()=>cityStores().slice().sort((a,b)=>storeRank(a)-storeRank(
 /* настоящие ли цены у магазина: есть свежий сбор (скрипт, расширение, файл) или пока только встроенные примерные.
    date — дата последнего обновления, how — откуда. Статус сети st (data.js): active — сборщик есть, soon — скоро */
 const priceContext=()=>({city:homeTown()||S.city,lat:Number.isFinite(S.home?.lat)?S.home.lat:null,lon:Number.isFinite(S.home?.lon)?S.home.lon:null});
-const feedCurrent=s=>FEED?.sources?.[s]?.scope!=='regional'||TabiPriceFeed.sameContext(FEED.regionalContext,priceContext());
+const feedCurrent=s=>!['regional','delivery_catalog'].includes(FEED?.sources?.[s]?.scope)||TabiPriceFeed.sameContext(FEED.regionalContext,priceContext());
 const feedPrice=(pid,s)=>feedCurrent(s)?validPrice(FEED?.prices?.[pid]?.[s]):null;
 function priceInfo(s){
   const u=S.priceSrc?.[s],f=feedCurrent(s)?FEED?.sources?.[s]:null,fd=f&&f.items!==0&&priceDate(f.date)?f:null;
+  if(fd?.scope==='delivery_catalog'&&(!u||u.date<fd.date))return{live:true,date:fd.date,how:`Онлайн-цены · ${fd.city}${fd.locationMode==='city_sample'?' · пример точки в городе':''}. Доставка и сборы отдельно`,label:'Онлайн',regional:true,soon:false};
   if(fd?.scope==='regional'&&(!u||u.date<fd.date))return{live:true,date:fd.date,how:`${fd.how} · ${fd.city} · ${fd.address} · обычная цена`,label:fd.channel==='locc'?'Самовывоз':fd.channel==='delivery'?'Доставка':'Онлайн',regional:true,soon:false};
   if(fd?.scope==='catalog'&&(!u||u.date<fd.date))return{live:false,date:fd.date,how:'Автосбор открытой витрины; город не подтверждён',reference:true,soon:false};
   let date=null,how='';
@@ -405,8 +407,10 @@ const shop=()=>SH||(SH=S.plan?shopping(S.plan):null);
    Цены у нас хранятся за НАШУ упаковку (сборщики пересчитывают), поэтому цена пачки магазина = цена × вес / наша упаковка.
    Нет веса в названии (картофель на развес) или вес странный — считаем нашей упаковкой. */
 const SPK={};
-function storeName(pid,s){for(const nm of [S.extName,S.pasteName,FEED?.names]){const n=nm?.[pid]?.[s];if(typeof n==='string'&&n)return n}return ''}
+function storeName(pid,s){for(const nm of [S.extName,S.pasteName,feedCurrent(s)?FEED?.names:null]){const n=nm?.[pid]?.[s];if(typeof n==='string'&&n)return n}return ''}
 function storePack(pid,s){
+  const row=feedCurrent(s)&&validPrice(S.prices[pid]?.[s])==null&&validPrice(S.ext?.[pid]?.[s])==null?FEED?.observations?.[pid]?.[s]:null;
+  if(row?.scope==='delivery_catalog'&&Number.isFinite(row.g)&&row.g>0)return row.g;
   const n=storeName(pid,s),k=pid+'|'+s+'|'+n;if(k in SPK)return SPK[k];
   const P=PROD[pid],t=n.toLowerCase().replace(/(\d),(\d)/g,'$1.$2');let g=null,m;
   if(/шт/.test(P.pl)){if((m=t.match(/(\d+)\s*шт/)))g=+m[1]*P.pack/parseFloat(P.pl)}
@@ -421,7 +425,7 @@ const fmtPack=(pid,g)=>{const P=PROD[pid];if(/шт/.test(P.pl))return Math.round
 /* предложение магазина на нужное количество: цена пачки, сколько пачек, остаток */
 function offer(pid,s,buy){
   const p=price(pid,s);if(p==null)return null;
-  const P=PROD[pid],g=storePack(pid,s)||P.pack,pp=g===P.pack?p:Math.round(p*g/P.pack);
+  const P=PROD[pid],g=storePack(pid,s)||P.pack,pp=g===P.pack?p:Math.round(p*g/P.pack*100)/100;
   const packs=Math.max(0,Math.ceil(buy/g-1e-10));
   return{price:pp,packs,pk:g,pl:g===P.pack?P.pl:fmtPack(pid,g),cost:pp*packs,left:Math.max(0,packs*g-buy)};
 }
@@ -761,7 +765,7 @@ function vPlanNutrition(di,mi){
 /* фото товара из магазина (расширение, закладка, скрипт), иначе — иллюстрация */
 function photoOf(pid,s){
   const ok=u=>typeof u==='string'&&/^https:\/\//.test(u);
-  const pick=st=>{for(const[img,nm] of [[S.extImg,S.extName],[S.pasteImg,S.pasteName],[FEED?.images,FEED?.names]]){const u=img?.[pid]?.[st];if(ok(u))return{u,st,name:nm?.[pid]?.[st]||''}}return null};
+  const pick=st=>{for(const[img,nm] of [[S.extImg,S.extName],[S.pasteImg,S.pasteName],[feedCurrent(st)?FEED?.images:null,feedCurrent(st)?FEED?.names:null]]){const u=img?.[pid]?.[st];if(ok(u))return{u,st,name:nm?.[pid]?.[st]||''}}return null};
   /* только фото этого же магазина; своего нет — наша нарисованная картинка товара (img2/prod), чужие фото не берём */
   const own=pick(s);return own?{...own,own:true}:null;
 }
@@ -795,7 +799,6 @@ function vBasket(){
     <div class="chips">${rec.set.filter(s=>rec.alloc[s]).map(s=>`<span>${smark(s)}${SN(s)}</span>`).join('')}<span style="padding-left:10px">Куплено ${done} из ${all}</span></div></div>
   ${shortNote(rec.total)}
   ${missingNote(rec)}
-  <button class="btn soft tap eda-entry" data-act="edaOpen">${I.cart}Цены доставки · Яндекс Еда${I.chev}</button>
   ${all?`<div class="bact"><button class="btn ${S.shopMode?'lime':'soft'} tap" data-act="shopMode" aria-pressed="${!!S.shopMode}">${I.bag}${S.shopMode?finishShopping:deliveryBasket?'Собрать':'Я в магазине'}</button><button class="btn soft tap" data-act="share">${I.copy}Поделиться</button></div>
   ${S.shopMode?`<p class="foot">${deliveryBasket?'Добавляйте продукты в приложении сервиса доставки. Здесь отмечайте купленные товары; цену можно уточнить нажатием на неё.':'Положили в корзину, нажмите на товар. Если на ценнике другая цена, нажмите на цену и впишите свою. Остаток бюджета пересчитается.'}</p>`:''}`:''}
   ${S.shopMode?'':`<div class="ctl">${seg('maxStores',S.maxStores>2?9:S.maxStores,[[1,'1 магазин'],[2,'2 магазина'],[9,'Где дешевле']])}</div>
@@ -1094,7 +1097,6 @@ function openSheet(html){
   document.body.style.overflow='hidden';
 }
 function closeSheet(){
-  globalThis.TabiEda?.stop();
   const sh=$('#layer .sheet');
   if(sh){sh.classList.add('out');sheetOut(()=>{if(sh.isConnected)sh.remove()})}
   document.body.classList.remove('sheet-on');
@@ -1226,7 +1228,6 @@ function sheetPrices(){
    ${['lenta','auchan','perek','svetofor','lavka'].filter(id=>feedCurrent(id)&&FEED?.sources?.[id]?.scope==='regional').map(id=>{const f=FEED.sources[id];return `<div class="note" style="margin-bottom:12px">${esc(f.how)}<br>${esc(f.city)}, ${esc(f.address)}. Обычные цены.</div>`}).join('')}
    <span class="lbl">Откуда цены</span><div class="pills wrapc" style="margin-bottom:16px">${srcLine()}</div>
    ${collectionStatus()}
-   <button class="btn soft tap eda-entry" data-act="edaOpen">${I.cart}Посмотреть цены Яндекс Еды${I.chev}</button>
    <button class="btn lime tap" style="margin-bottom:10px" data-act="pasteOpen">Вставить цены из закладки</button>
    <div id="pasteBox" style="display:none;margin-bottom:12px"><textarea id="pasteTxt" class="field" rows="4" placeholder="Вставьте сюда текст, скопированный закладкой «tabi: собрать цены»" style="resize:vertical;font-size:13px"></textarea>
      <button class="btn tap" style="margin-top:8px;height:48px" data-act="pasteApply">Применить</button></div>
@@ -1505,7 +1506,6 @@ const A={
   panAdd:()=>{const id=$('#panP').value;let v=+$('#panA').value;if(!Number.isFinite(v)||v<=0){$('#panA').focus();return}if(id==='yaytsa')v*=EGG;S.pantry[id]=(S.pantry[id]||0)+v;(S.pantryAt||={})[id]=new Date().setHours(0,0,0,0);markDirty();rerenderBody()},
   panDel:a=>{delete S.pantry[a.dataset.v];delete S.pantryAt?.[a.dataset.v];markDirty();rerenderBody()},
   prices:()=>sheetPrices(),
-  edaOpen:()=>TabiEda.open(),
   resetPrices:()=>{if(confirm('Удалить все цены, которые вы вписали вручную?')){S.prices={};markDirty();sheetPrices();render(true)}},
   exportPrices:()=>{const out={};Object.keys(PROD).forEach(pid=>{out[pid]={};SK.forEach(s=>{const p=price(pid,s);if(p!=null)out[pid][s]=p})});
     const blob=new Blob([JSON.stringify({city:S.city,updated:new Date().toISOString().slice(0,10),prices:out},null,1)],{type:'application/json'});
@@ -1561,12 +1561,16 @@ async function refreshPrices(){
     if(context.lat!=null&&context.lon!=null){query.set('lat',context.lat);query.set('lon',context.lon)}
     const [base,reference,status,lenta,auchan,perek,svetofor,lavka]=await Promise.all([get('prices.json'),api!==null?get(api+'/api/price-reference'):Promise.resolve(null),api!==null?get(api+'/api/price-status'):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=lenta&'+query):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=auchan&'+query):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=perek&'+query):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=svetofor&'+query):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=lavka&'+query):Promise.resolve(null)]);
     if(!TabiPriceFeed.sameContext(context,priceContext())){clearTimeout(regionalTimer);regionalTimer=setTimeout(refreshPrices,0);return}
+    const fallbacks=api!==null?await Promise.all(['pyat','azbuka','perek','magnit'].map(key=>get(api+'/api/fallback-prices?store='+key+'&'+query))):[];
+    if(!TabiPriceFeed.sameContext(context,priceContext())){clearTimeout(regionalTimer);regionalTimer=setTimeout(refreshPrices,0);return}
     if(status?.stores)PRICE_STATUS=status;
     REGIONAL_STATUS={lenta,auchan,perek,svetofor,lavka};
+    for(const result of fallbacks)if(result?.fallback&&result.storeKey)REGIONAL_STATUS[result.storeKey]=result;
     clearTimeout(regionalTimer);
-    if([lenta,auchan,perek,svetofor,lavka].some(r=>r&&['pending','running'].includes(r.status)))regionalTimer=setTimeout(refreshPrices,3000);
+    if([lenta,auchan,perek,svetofor,lavka,...fallbacks].some(r=>r&&['pending','running'].includes(r.status)))regionalTimer=setTimeout(refreshPrices,3000);
     if(!base?.prices&&!reference?.prices)return;
-    const j=[lenta,auchan,perek,svetofor,lavka].reduce((feed,r)=>TabiPriceFeed.mergeRegional(feed,r,Object.keys(PROD),context),TabiPriceFeed.merge(base,reference,Object.keys(PROD),SK));
+    const direct=[lenta,auchan,perek,svetofor,lavka].reduce((feed,r)=>TabiPriceFeed.mergeRegional(feed,r,Object.keys(PROD),context),TabiPriceFeed.merge(base,reference,Object.keys(PROD),SK));
+    const j=fallbacks.reduce((feed,r)=>TabiPriceFeed.mergeFallback(feed,r,Object.keys(PROD),context),direct);
     if(!j?.prices||JSON.stringify(j)===JSON.stringify(FEED))return;
     FEED=j;SH=null;
     if(WIZ==null&&S.onb)render(true);
