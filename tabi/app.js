@@ -371,6 +371,8 @@ function cookedG(r){
   return Math.max(1,Math.round(w));
 }
 const plannedRecipe=(plan,id)=>plan?.recipes?.[id]||RID[id];
+// #BASKET_EGG_PACKS — яйца: ближайшая целая упаковка; прочие продукты: с запасом.
+const basketPacks=(pid,buy,pack)=>buy<=0?0:pid==='yaytsa'?Math.max(1,Math.round(buy/pack)):Math.ceil(buy/pack-1e-10);
 function shopping(plan){
   const need={};
   plan.days.forEach(d=>{d.meals.forEach(x=>{if(!x.rid)return;const r=plannedRecipe(plan,x.rid),f=x.fac.reduce((a,b)=>a+b,0);for(const[id,g] of Object.entries(r.ing))need[id]=(need[id]||0)+g*f});
@@ -378,7 +380,7 @@ function shopping(plan){
   const items=Object.keys(need).map(pid=>{
     if(isBase(pid))return{pid,need:need[pid],have:need[pid],buy:0,packs:0,left:0,base:true};
     const have=S.pantry[pid]||0,buy=Math.max(0,need[pid]-have),pk=PROD[pid].pack;
-    const packs=Math.max(0,Math.ceil(buy/pk-1e-10));
+    const packs=basketPacks(pid,buy,pk);
     return{pid,need:need[pid],have,buy,packs,left:Math.max(0,packs*pk-buy)};
   }).sort((a,b)=>PROD[a.pid].cat.localeCompare(PROD[b.pid].cat)||PROD[a.pid].n.localeCompare(PROD[b.pid].n));
   const toBuy=items.filter(i=>i.packs>0);
@@ -424,7 +426,7 @@ const fmtPack=(pid,g)=>{const P=PROD[pid];if(/шт/.test(P.pl))return Math.round
 function offer(pid,s,buy){
   const p=price(pid,s);if(p==null)return null;
   const P=PROD[pid],g=storePack(pid,s)||P.pack,pp=g===P.pack?p:Math.round(p*g/P.pack*100)/100;
-  const packs=Math.max(0,Math.ceil(buy/g-1e-10));
+  const packs=basketPacks(pid,buy,g);
   return{price:pp,packs,pk:g,pl:g===P.pack?P.pl:fmtPack(pid,g),cost:pp*packs,left:Math.max(0,packs*g-buy)};
 }
 /* сколько стоит позиция: цена с чека, если вписали, иначе по плану */
@@ -437,7 +439,7 @@ function itemRow(i,s){
   const prc=pd!=null?`${rub(pd)}${Math.round(pd)!==Math.round(plan)?`<s>${rub(plan)}</s>`:''}`:rub(plan);
   if(!S.shopMode)return `<button class="it ${b?'done':''}" data-act="bought" data-v="${i.pid}" aria-pressed="${b}">
         ${pthumb(i.pid,s)}
-        <div class="nm">${pname(i.pid)}<div>${i.packs} × ${i.pl||P.pl} · нужно ${fmtQty(i.pid,i.buy)}</div>${pnote(i.pid,s)}</div>
+        <div class="nm">${pname(i.pid)}<div>${i.packs} × ${i.pl||P.pl} · ${i.pid==='yaytsa'?'по меню':'нужно'} ${fmtQty(i.pid,i.buy)}</div>${pnote(i.pid,s)}</div>
         <span class="pr">${prc}</span><span class="chk">${I.check}</span></button>`;
   return `<div class="it shopm ${b?'done':''}"><button class="itb" data-act="bought" data-v="${i.pid}" aria-pressed="${b}">${pthumb(i.pid,s)}<div class="nm">${pname(i.pid)}<div>${i.packs} × ${i.pl||P.pl}</div></div></button>
     <button class="pr ed ${pd!=null?'set':''}" data-act="paid" data-v="${i.pid}" aria-label="Цена с чека: ${P.n}">${prc}</button>
@@ -777,6 +779,7 @@ const SNgen=s=>({chizhik:'Чижика',svetofor:'Светофора',magnit:'М
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 
 function vBasket(){
+  // #BASKET_SAVINGS — экономия относительно самой дорогой полной корзины.
   if(!S.plan)return vHome();
   const sh=shop(),rec=sh.recommended,st=activeStores(),tot=effTotal(rec);
   const singles=sh.singles.slice().sort((a,b)=>a.missing.length-b.missing.length||a.total-b.total);
@@ -789,8 +792,8 @@ function vBasket(){
   let h=`<div class="screen basket-screen"><div class="top"><div class="who"><span>${all} ${plural(all,'товар','товара','товаров')}</span><b class="lt">Корзина</b></div></div>
   ${S.dirty?`<div class="banner"><div class="t">Настройки изменились. Пересобрать меню?</div><button data-act="regen">Обновить</button></div>`:''}
   ${S.shopMode&&all?`<div class="smode">${I.bag}<span>${deliveryBasket?'Сборка корзины: отмеченное уходит вниз':'Режим магазина: купленное уходит вниз'}</span></div>`:''}
-  <div class="hero dark"><div class="k">${!all?'Покупки не нужны':rec.missing.length?'Доступные покупки':'Выгоднее всего'}</div>
-    ${save_>0?`<span class="badge corner">−${rub(save_)}</span>`:''}
+  <div class="hero dark"><div class="basket-hero-head"><div class="k">${!all?'Покупки не нужны':rec.missing.length?'Доступные покупки':'Выгоднее всего'}</div>
+    ${save_>0?`<span class="badge basket-saving" title="По сравнению с самым дорогим магазином">Экономия ${rub(save_)}</span>`:''}</div>
     <div class="big"><span class="cn" data-ck="sumB" data-n="${tot}">${rubN(tot)}</span><small>₽</small></div>
     <div class="sub" style="color:rgba(255,255,255,.7)">${rec.missing.length?'Сумма за доступные товары':tot<=S.budget?`в бюджете ${rub(S.budget)} · останется ${rub(S.budget-tot)}`:`выше бюджета на ${rub(tot-S.budget)}`}${save_>0?' · экономия против самого дорогого':''}</div>
     <div class="bar"><i style="width:${all?done/all*100:0}%"></i></div>

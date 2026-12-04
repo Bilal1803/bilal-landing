@@ -179,3 +179,9 @@ html{scroll-padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .map-pan{position:absolute;right:10px;top:10px;z-index:2;display:grid;overflow:hidden;border:1px solid rgba(255,255,255,.55);border-radius:16px;background:rgba(255,255,255,.94);box-shadow:0 3px 14px rgba(0,0,0,.15);color:#202630}
 .map-pan button{display:grid;place-items:center;width:44px;height:44px;background:transparent;color:inherit;font-size:23px;touch-action:manipulation}.map-pan button+button{border-top:1px solid rgba(20,30,40,.12)}
 .map-pan button:active{background:rgba(20,30,40,.1)}.map-pan button:focus-visible{outline:2px solid var(--lime);outline-offset:-3px}
+/* #BASKET_PRODUCT_IMAGES — единый белый фон магазинных и собственных изображений. */
+.it .pi.art,.dayx .row .pi.art{background:#fff;outline:1px solid rgba(0,0,0,.06);outline-offset:-1px}
+/* #BASKET_SAVINGS — подпись суммы вместо непонятного минуса, без наложения на заголовок. */
+.basket-hero-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.basket-hero-head .k{margin:0}
+.basket-hero-head .basket-saving{position:static;font-size:11px;line-height:1.35;max-width:100%;white-space:normal}
