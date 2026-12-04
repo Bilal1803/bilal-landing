@@ -601,8 +601,9 @@ function ring(pct,size,sw,color,track,inner=''){
 }
 const tbadge=s=>`<span class="tier t-${ST(s)}">${TIERS[ST(s)].n}</span>`;
 const tierPills=()=>`<div class="pills wrapc">${TK.map(t=>`<button class="pill tap ${S.tiers[t]?'on':''}" data-act="tier" data-v="${t}">${TIERS[t].n}</button>`).join('')}</div>`;
-/* 3D-логотип сети (img2/store/<id>.webp); нет картинки — кружок с буквой */
-const smark=s=>`<img class="smark" src="img2/store/${s}.webp" alt="" loading="lazy" onerror="this.outerHTML='<i class=&quot;smark l&quot; style=&quot;background:${SC(s)}&quot;>${STORE_MARK[s]}</i>'">`;
+// #STORE_MARKS — плоские знаки сетей без объёмной подложки.
+const STORE_GLYPH={...STORE_MARK,vkusvill:'ВВ',metro:'M',lavka:'Я',ozon:'O'};
+const smark=s=>`<span class="smark flat" role="img" aria-label="${esc(SN(s))}" style="--store-color:${SC(s)};--store-ink:${['chizhik','dixy','vkusvill'].includes(s)?'#182024':'#fff'}"><svg viewBox="0 0 32 32" aria-hidden="true">${s==='perek'?'<g fill="currentColor"><circle cx="11" cy="11" r="4.7"/><circle cx="21" cy="11" r="4.7"/><circle cx="11" cy="21" r="4.7"/><circle cx="21" cy="21" r="4.7"/></g>':`<text x="16" y="21.8" text-anchor="middle" fill="currentColor" font-family="Arial,sans-serif" font-size="${s==='vkusvill'?14:20}" font-weight="700">${STORE_GLYPH[s]}</text>`}</svg></span>`;
 const seg=(act,cur,opts)=>`<div class="seg">${opts.map(([v,n])=>`<button data-act="${act}" data-v="${v}" class="${String(cur)===String(v)?'on':''}">${n}</button>`).join('')}</div>`;
 const dish=(rid,cls)=>RID[rid]?.photoGenerated===false?`<div class="ph ${cls} recipe-photo-placeholder" aria-hidden="true">${I.fork}</div>`:`<img class="ph ${cls}" src="img2/dish/${rid}.jpg" alt="" loading="lazy" onerror="this.onerror=null;this.src='${IMG(RIMG[rid]||'pot_of_food')}';this.classList.add('emo')">`;
 const rubN=v=>v.toLocaleString('ru-RU',{maximumFractionDigits:2});
@@ -980,10 +981,10 @@ function pBudget(){
 }
 function pStores(){
  const available=S.home?orderedStores():[],enabled=available.filter(id=>S.stores[id]&&S.tiers[ST(id)]),priority=S.storeMode==='priority';
- return `${geoPanel()}<div class="h2">Ваши магазины</div><p class="foot">Показываем сети для выбранного города${nearOn()?' и адреса':''}. Оставьте те, в которых покупаете.</p>
- ${seg('storeMode',priority?'priority':'price',[['price','Сначала дешевле'],['priority','По приоритету']])}
- <p class="foot">${priority?'Выше — предпочтительнее. Выберем их, если корзина укладывается в бюджет. Если нет — сравним остальные включённые магазины.':'Выбираем корзину по цене и полноте списка. Переключите на приоритет, если предпочитаете конкретные магазины.'}</p>
- <div class="list store-options" data-noclamp>${available.map(id=>{const on=S.stores[id]&&S.tiers[ST(id)],rank=enabled.indexOf(id);return `<div class="row store-option"><label class="store-choice">${smark(id)}<span class="rl">${SN(id)}<div>${nearOn()&&S.near[id]?fmtD(S.near[id].d)+(S.near[id].addr?' · '+esc(S.near[id].addr):''):ST(id)==='dlv'?'Работает в городе · адрес уточнит сервис':''}</div></span><input type="checkbox" class="sw" data-act="store" data-v="${id}" ${on?'checked':''} aria-label="Покупать в ${SN(id)}"></label>${priority&&on?`<div class="store-rank"><span aria-label="Приоритет ${rank+1}">${rank+1}</span><button class="rb" data-act="storeMove" data-v="${id}" data-dir="-1" aria-label="Повысить приоритет ${SN(id)}" ${rank===0?'disabled':''}>↑</button><button class="rb" data-act="storeMove" data-v="${id}" data-dir="1" aria-label="Понизить приоритет ${SN(id)}" ${rank===enabled.length-1?'disabled':''}>↓</button></div>`:''}</div>`}).join('')}</div>
+ return `${geoPanel()}<div class="h2">Ваши магазины</div><p class="foot">Включите магазины, в которых готовы покупать.</p>
+ ${seg('storeMode',priority?'priority':'price',[['price','Дешевле'],['priority','Любимые магазины']])}
+ <p class="foot">${priority?'Поднимите любимые магазины выше. Выберем их, если хватает бюджета.':'Сравним включённые магазины и выберем более выгодную корзину.'}</p>
+ <div class="list store-options" data-noclamp>${available.map(id=>{const on=S.stores[id]&&S.tiers[ST(id)],rank=enabled.indexOf(id);return `<div class="row store-option"><label class="store-choice">${smark(id)}<span class="rl">${SN(id)}<div>${nearOn()&&S.near[id]?fmtD(S.near[id].d)+(S.near[id].addr?' · '+esc(S.near[id].addr):''):ST(id)==='dlv'?'Работает в городе · адрес уточнит сервис':''}</div></span><input type="checkbox" class="sw" data-act="store" data-v="${id}" ${on?'checked':''} aria-label="Покупать в ${SN(id)}"></label>${priority&&on?`<div class="store-rank"><span aria-label="Приоритет ${rank+1}">${rank+1}</span><button class="rb" data-act="storeMove" data-v="${id}" data-dir="-1" aria-label="Покупать в ${SN(id)} в первую очередь" ${rank===0?'disabled':''}>↑</button><button class="rb" data-act="storeMove" data-v="${id}" data-dir="1" aria-label="Понизить приоритет ${SN(id)}" ${rank===enabled.length-1?'disabled':''}>↓</button></div>`:''}</div>`}).join('')}</div>
  ${!available.length?'<p class="note">Пока нет подтверждённых магазинов. Выберите город или адрес из подсказок. Если поиск не удался, повторите его.</p>':''}
  <details class="store-advanced"><summary>Дополнительные настройки ${I.chev}</summary><span class="lbl">Класс магазинов</span><div class="tiers">${TK.map(t=>`<button class="tcard tap ${S.tiers[t]?'on':''}" data-act="tier" data-v="${t}"><b>${TIERS[t].n}</b><span>${available.filter(id=>ST(id)===t).map(SN).join(', ')||'Нет доступных сетей'}</span><i class="chk">${I.check}</i></button>`).join('')}</div><div class="list"><label class="row"><span class="rl">Только с обновлёнными ценами<div>Без встроенных примерных цен</div></span><input type="checkbox" class="sw" data-act="hideApprox" ${S.hideApprox?'checked':''}></label></div></details>`;
 }
@@ -1025,7 +1026,8 @@ function preferenceProducts(){
     .map(p=>({...p,n:FOOD_NAMES[p.id]||p.n}))
     .sort((a,b)=>Number(S.dislikes.includes(b.id))-Number(S.dislikes.includes(a.id))||a.n.localeCompare(b.n,'ru'));
 }
-let FQ='';
+// #FAVORITES_PREVIEW — пять блюд до раскрытия; поиск показывает совпадения.
+let FQ='',FAV_EXPANDED=false;
 const FOOD_CATEGORIES=[['Овощи','Овощи'],['Фрукты','Фрукты'],['Мясо','Мясо и птица'],['Рыба','Рыба'],['Молочное','Молочные продукты'],['Яйца','Яйца'],['Крупы','Крупы и макароны'],['Хлеб','Хлеб'],['Бакалея','Бакалея и консервы']];
 function preferenceProductGroups(prods){
   return FOOD_CATEGORIES.map(([cat,title])=>{
@@ -1035,8 +1037,10 @@ function preferenceProductGroups(prods){
   }).join('');
 }
 function favoriteChoices(){
- const list=uniqueDishes(RECIPES.filter(r=>!excluded(r))).filter(r=>norm(r.n).includes(norm(FQ)));
- return list.length?list.sort((a,b)=>Number(S.likes.includes(b.id))-Number(S.likes.includes(a.id))).map(r=>`<button class="pill tap ${S.likes.includes(r.id)?'on':''}" data-act="like" data-v="${r.id}" aria-pressed="${S.likes.includes(r.id)}"><img src="img2/dish/${r.id}.jpg" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover;margin-left:-10px">${esc(r.n)}</button>`).join(''):'<p class="foot">Подходящих блюд не найдено. Измените поиск или ограничения.</p>';
+ const list=uniqueDishes(RECIPES.filter(r=>!excluded(r))).filter(r=>norm(r.n).includes(norm(FQ))).sort((a,b)=>Number(S.likes.includes(b.id))-Number(S.likes.includes(a.id)));
+ if(!list.length)return '<p class="foot">Блюд не найдено. Измените поиск.</p>';
+ const visible=FQ.trim()||FAV_EXPANDED?list:list.slice(0,5);
+ return visible.map(r=>`<button class="pill tap ${S.likes.includes(r.id)?'on':''}" data-act="like" data-v="${r.id}" aria-pressed="${S.likes.includes(r.id)}"><img src="img2/dish/${r.id}.jpg" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover;margin-left:-10px">${esc(r.n)}</button>`).join('')+(!FQ.trim()&&list.length>5?`<button class="more tap favorite-more" data-act="favoriteMore" aria-expanded="${FAV_EXPANDED}">${FAV_EXPANDED?'Свернуть':'Показать ещё '+(list.length-5)}<span class="chev ${FAV_EXPANDED?'up':''}">${I.chev}</span></button>`:'');
 }
 function pPrefs(){
   const prods=preferenceProducts();
@@ -1048,11 +1052,11 @@ function pPrefs(){
   <div class="wish"><input class="field" id="wishIn" type="text" autocomplete="off" enterkeyhint="search" placeholder="Что не любите? Например: каши на воде" value="${esc(WQ)}">
   <div id="wishRes">${wishRes()}</div></div>
   ${nd.length?`<span class="lbl">Не предлагаем</span><div class="pills wrapc" style="margin-bottom:18px">${nd.map(id=>`<button class="pill tap" data-act="nodishDel" data-v="${id}" title="Снова предлагать">${esc(RID[id].n)} <span style="color:var(--ink3)">✕</span></button>`).join('')}</div>`:''}
-  <span class="lbl">Не ем продукты</span><p class="foot">Исключаем из всех блюд. Пельмени, сосиски и фарш — сразу всех видов. Продукты, запрещённые ограничениями выше, здесь скрыты.</p><div class="food-groups">${preferenceProductGroups(prods)}</div>
+  <span class="lbl">Не ем продукты</span><p class="foot">Эти продукты не попадут в меню.</p><div class="food-groups">${preferenceProductGroups(prods)}</div>
   <span class="lbl">Любимые блюда, будут чаще</span>
-  <p class="foot">Здесь только подходящие блюда. Ограничения важнее избранного; временно неподходящие любимые блюда сохранятся и вернутся после снятия ограничения.</p>
+  <p class="foot">Будем чаще включать их в меню с учётом ограничений.</p>
   <input class="field" id="favoriteIn" type="search" aria-label="Поиск любимых блюд" placeholder="Найти любимое блюдо" value="${esc(FQ)}">
-  <div id="favoriteChoices" class="pills wrapc" data-clamp="8" data-ck="likes">${favoriteChoices()}</div>`;
+  <div id="favoriteChoices" class="pills wrapc">${favoriteChoices()}</div>`;
 }
 const MEALN={b:'Завтрак',l:'Обед',d:'Ужин'};
 function pEat(){
@@ -1290,22 +1294,23 @@ function vOnb(){
     <p class="fine">Около минуты. Данные хранятся только на этом телефоне.</p>
   </div></div>`;
 }
+// #ONBOARDING_ORDER — адрес и магазины выбираются последними, до сборки меню.
 const WSTEPS=[
-  {t:'Где покупаете?',s:'Выберите город или адрес и удобные магазины. Улицу и дом можно добавить позже.',img:'shopping_cart',ui:'cart',b:pStores},
-  {t:'Кто в семье?',s:'Посчитаем норму калорий и БЖУ для каждого.',img:'smiling_face',ui:'family',b:pFamily},
-  {t:'Какой бюджет?',s:'Сумма на продукты и срок, на который покупаем.',img:'money_bag',ui:'money',b:pBudget},
-  {t:'Что вы любите?',s:'Исключим лишнее и чаще будем ставить любимое.',img:'red_heart',ui:'heart',b:pPrefs},
-  {t:'Что вы едите?',s:'Отметьте, что у вас обычно бывает на завтрак, обед и ужин. Остальное в меню ставить не будем.',img:'fork_and_knife_with_plate',ui:'plate',b:pEat},
-  {t:'Что есть на кухне?',s:'Отметьте технику, и мы предложим только то, что получится приготовить. И что уже лежит дома, чтобы не покупать.',img:'house',ui:'house',b:pPantry}
+ {id:'family',t:'Кто в семье?',s:'Посчитаем калории и БЖУ для каждого.',img:'smiling_face',ui:'family',b:pFamily},
+ {id:'budget',t:'Какой бюджет?',s:'Сумма на продукты и срок покупки.',img:'money_bag',ui:'money',b:pBudget},
+ {id:'prefs',t:'Что вы любите?',s:'Учтём вкусы и ограничения.',img:'red_heart',ui:'heart',b:pPrefs},
+ {id:'eat',t:'Что вы едите?',s:'Выберите привычные завтраки, обеды и ужины.',img:'fork_and_knife_with_plate',ui:'plate',b:pEat},
+ {id:'pantry',t:'Что есть на кухне?',s:'Учтём технику и продукты дома.',img:'house',ui:'house',b:pPantry},
+ {id:'stores',t:'Где покупаете?',s:'Выберите город или адрес и магазины.',img:'shopping_cart',ui:'cart',b:pStores}
 ];
 /* Первое меню только после проверки ограничений и вкусов. */
 function vPreview(){
   const rec=shop().recommended,tot=effTotal(rec),d=S.plan.days[0],nd=S.plan.days.length,left=S.budget-tot;
   const meals=d.meals.filter(x=>x.rid&&x.who==null).slice(0,4);
   return `<div class="wiz"><div class="in">
-    <div class="wbar"><button class="rb tap" data-act="wizBack" aria-label="Назад">${I.back}</button><div class="wprog">${WSTEPS.map((_,i)=>`<i class="${i<=3?'on':''}"></i>`).join('')}</div><span class="badge lime">Меню готово</span></div>
+    <div class="wbar"><button class="rb tap" data-act="wizBack" aria-label="Назад">${I.back}</button><div class="wprog">${WSTEPS.map(()=>'<i class="on"></i>').join('')}</div><span class="badge lime">Меню готово</span></div>
     <div class="whead"><h1 class="lt">Меню уже собрано</h1><img class="wico" src="img2/ui/plate.webp" alt=""></div>
-    <p class="sub">Под вашу семью и бюджет на ${nd} ${plural(nd,'день','дня','дней')}. Ограничения и вкусы уже учтены. Город и магазины уже учтены. Остальные настройки можно уточнить в профиле.</p>
+    <p class="sub">На ${nd} ${plural(nd,'день','дня','дней')} для вашей семьи. Вкусы, бюджет и магазины учтены.</p>
     <div class="hero dark pv"><div class="k">Корзина на ${nd} ${plural(nd,'день','дня','дней')}</div>
       <div class="big"><span class="cn" data-ck="sumW" data-n="${tot}">${rubN(tot)}</span><small>₽</small></div>
       <div class="sub" style="color:rgba(255,255,255,.7)">${left>=0?`из ${rub(S.budget)} · останется <b style="color:var(--lime)">${rub(left)}</b>`:`<b>Не хватает ${rub(-left)}</b>`}</div></div>
@@ -1313,7 +1318,7 @@ function vPreview(){
     ${meals.map(x=>{const r=plannedRecipe(S.plan,x.rid);return `<div class="meal">${dish(r.id,'dp')}<div class="mt"><span class="badge">${MEAL[x.meal]}</span><div class="mn">${esc(r.n)}</div><div class="mm"><b>${Math.round(r.kcal)}</b> ккал · ≈ ${rubR(rCost(r))}</div></div></div>`}).join('')}
     </div>
     <div class="wfoot"><button class="btn go tap" data-act="wizDone">Открыть меню<span class="arr">${I.arrows}</span></button>
-      <button class="wskip tap" data-act="wizMore">Уточнить питание и кухню</button></div></div>`;
+      <button class="wskip tap" data-act="wizMore">Изменить настройки</button></div></div>`;
 }
 function vWiz(){
   if(WPV)return vPreview();
@@ -1322,7 +1327,7 @@ function vWiz(){
     <div class="wbar"><button class="rb tap" data-act="wizBack" aria-label="Назад">${I.back}</button><div class="wprog">${WSTEPS.map((_,i)=>`<i class="${i<=WIZ?'on':''}"></i>`).join('')}</div><span class="badge">${WIZ+1} из ${WSTEPS.length}</span></div>
     <div class="whead"><h1 class="lt">${st.t}</h1>${st.ui?`<img class="wico" src="img2/ui/${st.ui}.webp" alt="">`:''}</div><p class="sub">${st.s}</p>
     <div id="wbody">${st.b()}</div></div>
-    <div class="wfoot"><button class="btn go tap" data-act="wizNext">${last?'Собрать корзину':'Дальше'}<span class="arr">${I.arrows}</span></button>${WIZ>=4&&!last?'<button class="wskip tap" data-act="wizDone">Пропустить и настроить позже</button>':''}</div></div>`;
+    <div class="wfoot"><button class="btn go tap" data-act="wizNext">${last?'Собрать корзину':'Дальше'}<span class="arr">${I.arrows}</span></button>${['eat','pantry'].includes(st.id)?'<button class="wskip tap" data-act="wizSkip">Пропустить</button>':''}</div></div>`;
 }
 function bindSlide(){
   const sl=$('#slide'),kn=$('#knob');if(!sl)return;
@@ -1385,7 +1390,7 @@ function bindInputs(){
   /* поле с пробелами между разрядами: «20 000» — берём только цифры и сразу форматируем */
   if(bi)bi.oninput=()=>{const d=bi.value.replace(/\D/g,'').slice(0,7);setB(d,'in');bi.value=d?bfmt(+d):''};
   if(br)br.oninput=()=>setB(br.value,'range');
-  const fi=$('#favoriteIn');if(fi)fi.oninput=()=>{FQ=fi.value;$('#favoriteChoices').innerHTML=favoriteChoices()};
+  const fi=$('#favoriteIn');if(fi)fi.oninput=()=>{FQ=fi.value;FAV_EXPANDED=false;$('#favoriteChoices').innerHTML=favoriteChoices()};
   const wi=$('#wishIn');if(wi)wi.oninput=()=>{WQ=wi.value;$('#wishRes').innerHTML=wishRes()};
   const pp=$('#panP');if(pp)pp.onchange=()=>{$('#panU').textContent=pp.value==='yaytsa'?'Сколько, шт':LIQ.has(pp.value)?'Сколько, мл':'Сколько, г'};
 }
@@ -1402,6 +1407,7 @@ document.addEventListener('change',e=>{
 /* ------------------------------ действия ------------------------------ */
 const toggleIn=(arr,v)=>arr.includes(v)?arr.filter(x=>x!==v):[...arr,v];
 const A={
+  favoriteMore:()=>{FAV_EXPANDED=!FAV_EXPANDED;$('#favoriteChoices').innerHTML=favoriteChoices()},
   productChoices:()=>sheetProductChoices(),
   productChoice:a=>{if(!PRODUCT_CHOICES.some(x=>x[0]===a.dataset.v))return;const modal=!!a.closest('.sheet');S.productChoice=a.dataset.v;applyProductChoice();if(modal)sheetProductChoices()},
   productBrandsSave:a=>{S.productBrands=(a.closest('.product-choice').querySelector('[data-product-brands]')?.value||'').trim().slice(0,200);applyProductChoice();toast('Бренды сохранены','shopping_cart')},
@@ -1549,17 +1555,17 @@ const A={
   start:()=>{save();WIZ=0;transition(render,'fwd')},
   wizBack:()=>transition(()=>{if(WPV){WPV=false;render();$('.wiz').scrollTop=0;return}if(WIZ>0){WIZ--;render();$('.wiz').scrollTop=0}else{WIZ=null;if(!S.plan)S.onb=false;save();render()}},'back'),
   wizNext:()=>{
-    if(WIZ===1&&!S.family.length){toast('Добавьте хотя бы одного человека','smiling_face');return}
-    if(WIZ===1)S.family.forEach((m,i)=>{if(!m.name.trim())m.name=i?'Человек '+(i+1):'Я'});
-    if(WIZ===3){if(generate(false))transition(()=>{WPV=true;render();$('.wiz').scrollTop=0},'fwd');return}
-    if(WIZ===0&&(!S.home||nrm($('#addrIn')?.value)!==nrm(S.home.label))){toast('Выберите город или адрес из подсказок','shopping_cart');$('#addrIn')?.focus();return}
-    if(WIZ===0&&GBUSY){toast('Подождите, ищем магазины','shopping_cart');return}
-    if(WIZ===0&&!activeStores().length){toast('Включите хотя бы один магазин','shopping_cart');return}
+    if(WSTEPS[WIZ]?.id==='family'&&!S.family.length){toast('Добавьте хотя бы одного человека','smiling_face');return}
+    if(WSTEPS[WIZ]?.id==='family')S.family.forEach((m,i)=>{if(!m.name.trim())m.name=i?'Человек '+(i+1):'Я'});
+    if(WSTEPS[WIZ]?.id==='stores'&&(!S.home||nrm($('#addrIn')?.value)!==nrm(S.home.label))){toast('Выберите город или адрес из подсказок','shopping_cart');$('#addrIn')?.focus();return}
+    if(WSTEPS[WIZ]?.id==='stores'&&GBUSY){toast('Подождите, ищем магазины','shopping_cart');return}
+    if(WSTEPS[WIZ]?.id==='stores'&&!activeStores().length){toast('Включите хотя бы один магазин','shopping_cart');return}
     if(WIZ<WSTEPS.length-1){transition(()=>{WIZ++;render();$('.wiz').scrollTop=0},'fwd');return}
-    if(generate(false)){transition(()=>{WIZ=null;S.onb=true;S.tab='home';save();render();scrollTo(0,0)},'fade');toast('Готово! Меню и корзина собраны','sparkles')}},
-  wizMore:()=>transition(()=>{WPV=false;WIZ=4;render();$('.wiz').scrollTop=0},'fwd'),
+    if(generate(false))transition(()=>{WPV=true;render();$('.wiz').scrollTop=0},'fwd')},
+  wizSkip:()=>{if(['eat','pantry'].includes(WSTEPS[WIZ]?.id))transition(()=>{WIZ++;render();$('.wiz').scrollTop=0},'fwd')},
+  wizMore:()=>transition(()=>{WPV=false;WIZ=0;render();$('.wiz').scrollTop=0},'fwd'),
   /* закончить мастер сейчас: меню пересобираем, только если на шагах что-то поменяли */
-  wizDone:()=>{if(WIZ===0&&!WPV&&(!S.home||!activeStores().length)){toast('Включите хотя бы один магазин','shopping_cart');return}
+  wizDone:()=>{if(!S.home||!activeStores().length){WPV=false;WIZ=WSTEPS.findIndex(s=>s.id==='stores');render();toast('Выберите адрес и хотя бы один магазин','shopping_cart');return}
     if((!S.plan||S.dirty)&&!generate(false))return;
     transition(()=>{WIZ=null;WPV=false;S.onb=true;S.tab='home';save();render();scrollTo(0,0)},'fade');toast('Готово! Меню и корзина собраны','sparkles')},
   reset:()=>{if(confirm('Удалить все данные приложения и начать заново?')){localStorage.removeItem(KEY);localStorage.removeItem(HKEY);location.reload()}}

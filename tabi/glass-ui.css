@@ -176,9 +176,6 @@ html{scroll-padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .addr .sug::-webkit-scrollbar{width:5px}.addr .sug::-webkit-scrollbar-thumb{background:var(--ink2);border-radius:8px}.addr .sug::-webkit-scrollbar-track{background:transparent}
 .map-shell{z-index:0;isolation:isolate}
 .map-shell .map{position:relative;z-index:0}
-.map-pan{position:absolute;right:10px;top:10px;z-index:2;display:grid;overflow:hidden;border:1px solid rgba(255,255,255,.55);border-radius:16px;background:rgba(255,255,255,.94);box-shadow:0 3px 14px rgba(0,0,0,.15);color:#202630}
-.map-pan button{display:grid;place-items:center;width:44px;height:44px;background:transparent;color:inherit;font-size:23px;touch-action:manipulation}.map-pan button+button{border-top:1px solid rgba(20,30,40,.12)}
-.map-pan button:active{background:rgba(20,30,40,.1)}.map-pan button:focus-visible{outline:2px solid var(--lime);outline-offset:-3px}
 /* #BASKET_PRODUCT_IMAGES — единый белый фон магазинных и собственных изображений. */
 .it .pi.art,.dayx .row .pi.art{background:#fff;outline:1px solid rgba(0,0,0,.06);outline-offset:-1px}
 /* #BASKET_SAVINGS — подпись суммы вместо непонятного минуса, без наложения на заголовок. */
@@ -198,3 +195,12 @@ html{scroll-padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .product-choice-entry{margin:14px 0}.product-choice-entry .chev{flex:none}.product-choice-entry .chev svg{width:16px;height:16px}
 .product-brand-input{display:block;margin:14px 0 10px}.product-brand-input .lbl{margin:0 2px 8px}.product-brand-input textarea{width:100%;resize:vertical;min-height:76px}
 .product-choice-option:focus-visible,.product-choice-entry:focus-visible{outline:2px solid var(--accent,var(--lime));outline-offset:3px}
+/* #SELECTED_DAY_CONTRAST — одинаково читаемо во всех темах и акцентах. */
+html[data-theme] #app .days .dchip.on{background:var(--lime);color:var(--limeInk)}
+html[data-theme] #app .days .dchip.on b{color:inherit}
+html[data-theme] #app .days .dchip.on .pot{background:currentColor}
+/* #STORE_MARKS — плоские фирменные знаки вместо 3D-иконок. */
+.smark.flat{display:inline-grid;place-items:center;vertical-align:middle;border-radius:8px;background:var(--store-color);color:var(--store-ink,#fff);filter:none;box-shadow:none;outline:1px solid rgba(0,0,0,.06);outline-offset:-1px}
+.smark.flat svg{width:100%;height:100%}.smark.flat[aria-label="Перекрёсток"]{background:#e8f4ec;color:#167e49}
+.favorite-more{flex-basis:100%;min-height:44px;justify-content:center}
+.hero .chips .smark.flat,.hero.dark .chips .smark.flat{padding:0;min-height:0;background:var(--store-color);color:var(--store-ink,#fff);border-radius:8px;outline:none}

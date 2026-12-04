@@ -56,7 +56,7 @@
  function row(ref,index){return `<button class="row tap" data-quick="dish" data-index="${index}"><span class="ri">${marked(ref)?I.check:I.fork}</span><span class="rl"><b>${esc(ref.name)}</b><div>${ref.meal?MEAL[ref.meal]+' · ':''}${Math.round(ref.kcal)} ккал · ${Math.round(ref.grams)} г${marked(ref)?' · уже учтено':''}</div></span><span class="chev">${I.chev}</span></button>`}
  function eat(){
   const ctx=context();if(!ctx.member)return;
-  HDATE=ctx.date;selected=null;const meals=todayMeals(ctx),recent=recentMeals(ctx);options=[...meals,...recent];
+  hSetDate(ctx.date);selected=null;const meals=todayMeals(ctx),recent=recentMeals(ctx);options=[...meals,...recent];
   sheet('Отметить, что поел',`${memberControl(ctx)}<p class="foot">Сегодня · ${esc(ctx.member.name||'Мой дневник')}</p><h3 class="quick-heading">Сегодняшнее меню</h3>${meals.length?`<div class="list" data-noclamp>${meals.map(row).join('')}</div>`:'<p class="note">На сегодня нет подходящих блюд в меню. Можно внести еду вручную.</p>'}<h3 class="quick-heading">Недавние блюда</h3>${recent.length?`<div class="list" data-noclamp>${recent.map((r,i)=>row(r,meals.length+i)).join('')}</div>`:'<p class="foot">Здесь появятся блюда из ваших записей.</p>'}<button class="btn go quick-main" data-quick="manual">Ввести вручную</button>`);
  }
  function dish(ref){
@@ -64,7 +64,7 @@
   sheet(esc(ref.name),`<p class="foot">Сегодня · ${esc(context().member.name||'Мой дневник')}${ref.kind==='recent'?' · новая порция':''}</p><div class="quick-facts"><b>${Math.round(ref.kcal)}<small>ккал</small></b><span>${Math.round(ref.grams)} г</span><div>Б ${Math.round(ref.p)} · Ж ${Math.round(ref.f)} · У ${Math.round(ref.c)} г</div></div><button class="btn go quick-main" data-quick="record" ${already?'disabled':''}>${already?'Уже учтено в дневнике':'Добавить в дневник'}</button><p id="quick-error" class="health-error" role="alert"></p>${ref.ingredients?`<h3 class="quick-heading">Состав вашей порции</h3><div class="list" data-noclamp>${ref.ingredients.map(([name,qty])=>`<div class="row"><span class="rl">${esc(name)}</span><span class="rv">${esc(qty)}</span></div>`).join('')}</div><button class="btn soft quick-main" data-quick="recipe">Открыть полный рецепт</button>`:'<p class="foot">Значения взяты из предыдущей записи. Порцию можно уточнить.</p><button class="btn soft quick-main" data-quick="edit-recent">Уточнить порцию</button>'}<button class="quick-back" data-quick="eat">Выбрать другое блюдо</button>`,`data-quick-meal="${esc(ref.meal||'recent')}"`);
  }
  function meal(action){
-  const ctx=context(),code=mealCodes[action]||mealForHour(new Date().getHours());go('home',ctx);HDATE=ctx.date;
+  const ctx=context(),code=mealCodes[action]||mealForHour(new Date().getHours());go('home',ctx);hSetDate(ctx.date);
   const ref=todayMeals(ctx).find(x=>x.meal===code);
   if(ref){dish(ref);return}
   sheet(MEAL[code],`<p class="note">На сегодня нет подходящего блюда на ${code==='b'?'завтрак':code==='l'?'обед':'ужин'}.</p><button class="btn go quick-main" data-quick="eat">Отметить другую еду</button><button class="btn soft quick-main" data-act="wizard">Настроить меню</button>`);
@@ -82,10 +82,10 @@
    for(const k of ['grams','kcal','p','f','c'])entry[k]=Math.round(ref[k]*10)/10;
    if(!hSave([...HLOG,entry]))return;
   }
-  selected=null;HDATE=ctx.date;flow=false;closeSheet();go('health',ctx);toast('Добавлено в дневник');
+  selected=null;hSetDate(ctx.date);flow=false;closeSheet();go('health',ctx);toast('Добавлено в дневник');
  }
  function nativeLabel(){const p=document.querySelector('#layer .pnl');if(p){p.removeAttribute('aria-labelledby');p.setAttribute('aria-label',p.querySelector('h2')?.textContent||'Приём пищи')}}
- function manual(entry){selected=null;const ctx=context();HDATE=ctx.date;go('health',ctx);hEditor(entry);nativeLabel();document.getElementById('h-name')?.focus();flow=true}
+ function manual(entry){selected=null;const ctx=context();hSetDate(ctx.date);go('health',ctx);hEditor(entry);nativeLabel();document.getElementById('h-name')?.focus();flow=true}
  function widgets(){
   const urls=Object.keys(names).map((id,index)=>`<article class="quick-command"><h3>${names[id]}</h3><label class="mini" for="quick-url-${index}">Ссылка для команды</label><input class="field" id="quick-url-${index}" readonly value="${esc(actionURL(id))}"><div class="quick-link-actions"><button class="pill tap" data-quick="copy" data-index="${index}">Скопировать</button><a class="pill" href="${esc(actionURL(id))}">Проверить</a></div></article>`).join('');
   const local=location.protocol==='file:'||['localhost','127.0.0.1','::1','[::1]'].includes(location.hostname);

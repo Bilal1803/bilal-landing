@@ -1,5 +1,21 @@
 /* Food journal is local. Photos leave the device only after explicit analysis. */
 let HDATE=new Date().toLocaleDateString('en-CA'),HREADY=null,HSCAN=null,HIMAGE=null,HBUSY=false,HREQUEST=0,HXHR=null;
+// #JOURNAL_WEEKS — выбранный день и видимая неделя независимы.
+function hWeekStart(date){const d=new Date(date+'T12:00:00');d.setDate(d.getDate()-(d.getDay()+6)%7);return d.toLocaleDateString('en-CA')}
+let HWEEK=hWeekStart(HDATE),HSWIPE=null,HSWIPED=-1000;
+function hSetDate(date,follow=true){if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>hToday())return;HDATE=date;if(follow)HWEEK=hWeekStart(date)}
+function hMoveWeek(step){const d=new Date(HWEEK+'T12:00:00');d.setDate(d.getDate()+step*7);const next=d.toLocaleDateString('en-CA');if(next>hWeekStart(hToday()))return;HWEEK=next;hRefresh()}
+function hHistory(t){
+ const end=new Date(HWEEK+'T12:00:00');end.setDate(end.getDate()+6);
+ const label=d=>d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'});
+ return `<section class="health-history" aria-labelledby="health-history-title"><div class="h2" id="health-history-title">История питания</div>
+ <div class="health-week-nav"><button class="rb tap" data-health="week" data-step="-1" aria-label="Предыдущая неделя">${I.back}</button><span class="health-week-range" aria-live="polite">${label(new Date(HWEEK+'T12:00:00'))} — ${label(end)}</span><button class="rb tap" data-health="week" data-step="1" aria-label="Следующая неделя" ${HWEEK>=hWeekStart(hToday())?'disabled':''}>${I.chev}</button><button class="pill tap" data-health="today">Сегодня</button></div>
+ <div class="health-chart-caption"><span>Калории за день</span><span>Пунктир — цель</span></div><div class="health-week" data-week="${HWEEK}" aria-label="Неделя питания, можно листать влево и вправо">${Array.from({length:7},(_,i)=>{const dt=new Date(HWEEK+'T12:00:00');dt.setDate(dt.getDate()+i);const date=dt.toLocaleDateString('en-CA'),sum=hTotals(date),future=date>hToday();return `<button data-health="date" data-date="${date}" ${future?'disabled':''} aria-pressed="${date===HDATE}" aria-label="${dt.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}: ${Math.round(sum.k)} ккал" class="${date===HDATE?'on':''}"><b>${future?'—':Math.round(sum.k)}</b><i><s style="height:${Math.min(100,100*sum.k/Math.max(1,t.kcal)/1.2)}%"></s></i><span>${dt.toLocaleDateString('ru-RU',{day:'numeric',month:'numeric'})}</span></button>`}).join('')}</div></section>`;
+}
+// Вертикальная прокрутка страницы сохраняется; горизонтальный жест меняет неделю.
+document.addEventListener('pointerdown',e=>{if(e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0)||!e.target.closest('.health-week'))return;HSWIPE={x:e.clientX,y:e.clientY,id:e.pointerId}});
+document.addEventListener('pointercancel',()=>{HSWIPE=null});
+document.addEventListener('pointerup',e=>{if(!HSWIPE||HSWIPE.id!==e.pointerId)return;const dx=e.clientX-HSWIPE.x,dy=e.clientY-HSWIPE.y;HSWIPE=null;if(Math.abs(dx)>=48&&Math.abs(dx)>Math.abs(dy)*1.3){HSWIPED=performance.now();hMoveWeek(dx<0?1:-1)}});
 const HKEY='tabi_health_v1';
 function hApi(path){
  const configured=typeof HEALTH_API_BASE==='string'&&HEALTH_API_BASE?HEALTH_API_BASE:typeof PRICE_API_BASE==='string'?PRICE_API_BASE:'';
@@ -40,7 +56,7 @@ function vHealth(){
  <div class="h2">Дневник питания<button class="pill tap" data-health="manual">+ Добавить</button></div>
  <p class="foot">Съеденное из меню и отдельные записи. Каждая порция учитывается один раз.</p>
  <div class="list" data-noclamp>${planned.map(e=>`<div class="row health-menu-entry"><span class="ri">${I.fork}</span><span class="rl"><b>${esc(e.name)}</b><div>Из меню · ${Math.round(e.grams)} г · Б ${Math.round(e.p)} · Ж ${Math.round(e.f)} · У ${Math.round(e.c)}</div></span><span class="rv">${Math.round(e.kcal)} ккал</span><button class="rb" data-health="unmark" data-value="${e.key}" aria-label="Убрать отметку: ${esc(e.name)}" aria-pressed="true">${I.check}</button></div>`).join('')}${entries.length?entries.map(e=>`<div class="row"><span class="ri">${e.source==='photo'?I.camera:I.fork}</span><span class="rl"><b>${esc(e.name)}</b><div>${e.grams} г · Б ${e.p} · Ж ${e.f} · У ${e.c}${e.source==='photo'?' · оценка по фото':''}</div></span><span class="rv">${Math.round(e.kcal)} ккал</span><button class="rb tap" data-health="edit" data-id="${e.id}" aria-label="Изменить ${esc(e.name)}">${I.pen||I.gear}</button></div>`).join(''):planned.length?'':'<div class="row"><span class="rl">Пока нет записей за этот день<div>Добавьте блюдо вручную, из меню или по фотографии.</div></span></div>'}</div>
- <section class="health-history" aria-labelledby="health-history-title"><div class="h2" id="health-history-title">Последние 7 дней</div><div class="health-chart-caption"><span>Калории за день</span><span>Пунктир — 100% ориентира</span></div><div class="health-week">${Array.from({length:7},(_,i)=>{const dt=new Date(HDATE+'T12:00:00');dt.setDate(dt.getDate()-6+i);const date=dt.toLocaleDateString('en-CA'),sum=hTotals(date);return `<button data-health="date" data-date="${date}" aria-pressed="${date===HDATE}" aria-label="${dt.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}: ${Math.round(sum.k)} ккал" class="${date===HDATE?'on':''}"><b>${Math.round(sum.k)}</b><i><s style="height:${Math.min(100,100*sum.k/Math.max(1,t.kcal)/1.2)}%"></s></i><span>${dt.toLocaleDateString('ru-RU',{day:'numeric',month:'numeric'})}</span></button>`}).join('')}</div><p class="foot">${v.n||v.k?'Нажмите на день, чтобы открыть его записи.':'Пока нет записей за выбранный день. Добавьте первое блюдо — здесь появится ваш прогресс.'}</p></section>
+ ${hHistory(t)}
  <details class="health-advice"><summary>Советы по питанию<span class="health-advice-chevron">${I.chev}</span></summary><div class="health-tips"><article><span>01 / Разнообразие</span><h3>Добавляйте разные продукты</h3><p>Чередуйте овощи, фрукты, крупы и источники белка с учётом ваших ограничений. Одно число калорий не описывает всё питание.</p></article><article><span>02 / Спокойный учёт</span><h3>Наблюдайте без оценок «плохо» и «хорошо»</h3><p>Записи помогают замечать привычки. Пропущенный день можно продолжить со следующего приёма пищи.</p></article></div>
  <p class="health-source"><a href="https://www.who.int/news-room/fact-sheets/detail/healthy-diet" target="_blank" rel="noopener">Принципы разнообразного питания · ВОЗ</a>. Советы общие, не учитывают заболевания и индивидуальные назначения.</p></details></div></div></div>`;
 }
@@ -56,7 +72,7 @@ function hEditor(entry){
  document.getElementById('h-grams').onchange=event=>{const weight=+event.target.value;if(factor&&weight>0&&previous>0){for(const k of ['kcal','p','f','c']){const field=document.getElementById('h-'+k);field.value=Math.round(+field.value*weight/previous*10)/10}}previous=weight};
 }
 async function hOpenPhoto(){
- if(S.tab==='home')HDATE=dkey(S.day)<=hToday()?dkey(S.day):hToday();
+ if(S.tab==='home')hSetDate(dkey(S.day)<=hToday()?dkey(S.day):hToday());
  ++HREQUEST;HXHR?.abort();HBUSY=false;HSCAN=null;HIMAGE=null;HREADY=null;
  openSheet(`<div id="health-scanner"><div class="shead"><h2 class="lt">Сканер еды</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div><p class="foot scan-intro">Снимите блюдо целиком при хорошем свете.</p>
  <div class="health-upload"><div id="health-preview"><span>${I.camera}</span><b>Что у вас на тарелке?</b><small>JPG, PNG или WebP · до 10 МБ</small></div><div class="health-upload-buttons"><button class="pill" data-health="camera">Снять фото</button><button class="pill" data-health="gallery">Из галереи</button></div></div>
@@ -130,7 +146,7 @@ document.addEventListener('change',event=>{
  const result=document.getElementById('health-scan-result');result.querySelector('.health-result>b').textContent='≈ '+Math.round(HSCAN.kcal)+' ккал';result.querySelector('.scan-nutrients').textContent='≈ '+HSCAN.grams+' г · Б '+HSCAN.p+' · Ж '+HSCAN.f+' · У '+HSCAN.c;
 });
 
-document.addEventListener('change',event=>{if(event.target.id==='health-date'){if(/^\d{4}-\d{2}-\d{2}$/.test(event.target.value)&&event.target.value<=hToday()){HDATE=event.target.value;hRefresh()}}else if(event.target.id==='health-member'){S.member=+event.target.value;save();hRefresh()}else if(['health-gallery','health-camera'].includes(event.target.id))hLoadPhoto(event.target.files?.[0])});
+document.addEventListener('change',event=>{if(event.target.id==='health-date'){if(/^\d{4}-\d{2}-\d{2}$/.test(event.target.value)&&event.target.value<=hToday()){hSetDate(event.target.value);hRefresh()}}else if(event.target.id==='health-member'){S.member=+event.target.value;save();hRefresh()}else if(['health-gallery','health-camera'].includes(event.target.id))hLoadPhoto(event.target.files?.[0])});
 document.addEventListener('change',event=>{
  if(event.target.id!=='nutrition-day')return;
  const day=Number(event.target.value);
@@ -154,7 +170,9 @@ document.addEventListener('click',event=>{
  else if(act==='remove-ingredient'&&HSCAN){if(HSCAN.items.length>1){HSCAN.items.splice(+b.dataset.index,1);hScanTotals();hRenderResult()}}
  else if(act==='confirm-photo'&&HSCAN){++HREQUEST;hEditor(HSCAN)}
  else if(act==='edit'){const e=HLOG.find(x=>x.id===b.dataset.id&&x.member===hPerson()?.healthId);if(e)hEditor(e)}
- else if(act==='date'){HDATE=b.dataset.date;hRefresh()}
+ else if(act==='date'){if(performance.now()-HSWIPED<350)return;hSetDate(b.dataset.date,false);hRefresh()}
+ else if(act==='week'){hMoveWeek(Number(b.dataset.step))}
+ else if(act==='today'){hSetDate(hToday());hRefresh()}
  else if(act==='save'||act==='delete'){
   const form=document.getElementById('health-editor');if(!form)return;const id=form.dataset.entry;
   if(act==='delete'){if(hSave(HLOG.filter(x=>x.id!==id))){closeSheet();hRefresh()}return}

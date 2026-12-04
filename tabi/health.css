@@ -86,3 +86,9 @@
 .health-date-field input[type="date"]{position:absolute;inset:0;opacity:0;width:100%;max-width:100%;min-width:0;height:100%;margin:0;padding:0;border:0;font:16px var(--font);cursor:pointer;box-sizing:border-box}
 .health-date-field:focus-within{box-shadow:0 0 0 2px var(--lime2)}
 @media(max-width:350px){.health-controls{gap:8px}.health-controls .field{padding-inline:10px}.health-date-field>span:first-child{font-size:13px}}
+/* #JOURNAL_WEEKS — возврат к сегодня и недельная навигация. */
+.health-week-nav{display:flex;align-items:center;gap:6px;margin:0 0 14px}.health-week-nav .rb{width:40px;height:44px;min-width:40px;box-shadow:none;background:var(--card)}
+.health-week-range{flex:1;min-width:0;text-align:center;font-size:12px;font-weight:600;line-height:1.4}.health-week-nav .pill{min-height:44px;padding:8px 12px;font-size:12px}
+.health-week-nav .rb:disabled{opacity:.3;cursor:default}.health-week{touch-action:pan-y}.health-week button:disabled{opacity:.4;cursor:default}
+.health-week button.on b{color:inherit}
+@media(max-width:350px){.health-week-nav{gap:3px}.health-week-range{font-size:11px}.health-week-nav .pill{padding-inline:9px}}
