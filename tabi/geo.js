@@ -245,7 +245,7 @@ async function mountYaMap(){
   const pts=[[h.lat,h.lon]];
   OFFLINE.forEach(id=>{const n=(S.near||{})[id];if(!n)return;pts.push([n.lat,n.lon]);
     GMAP.geoObjects.add(new ymaps.Placemark([n.lat,n.lon],{hintContent:`${SN(id)} · ${fmtD(n.d)}`},
-      {iconLayout:lay(`<div class="mk-shop ya"><i style="background:${SC(id)}">${STORE_MARK[id]}</i></div>`),iconShape:{type:'Circle',coordinates:[0,0],radius:15}}))});
+      {iconLayout:lay(`<div class="mk-shop ya">${smark(id)}</div>`),iconShape:{type:'Circle',coordinates:[0,0],radius:15}}))});
   const map=GMAP;
   if(pts.length>1)map.setBounds(ymaps.util.bounds.fromPoints(pts),{checkZoomRange:true,zoomMargin:34}).then(()=>{if(GMAP===map&&map.getZoom()>16)map.setZoom(16)});
 }
@@ -266,7 +266,7 @@ async function mountMap(){
   home.on('dragend',()=>{const p=home.getLatLng();S.home.lat=+p.lat.toFixed(5);S.home.lon=+p.lng.toFixed(5);S.near=null;GBUSY=true;rerenderBody();findNear()});
   const pts=[[h.lat,h.lon]];
   OFFLINE.forEach(id=>{const n=(S.near||{})[id];if(!n)return;pts.push([n.lat,n.lon]);
-    L.marker([n.lat,n.lon],{icon:L.divIcon({className:'mk-shop',html:`<i style="background:${SC(id)}">${STORE_MARK[id]}</i>`,iconSize:[30,30],iconAnchor:[15,15]})})
+    L.marker([n.lat,n.lon],{icon:L.divIcon({className:'mk-shop',html:`${smark(id)}`,iconSize:[30,30],iconAnchor:[15,15]})})
       .bindTooltip(`${SN(id)} · ${fmtD(n.d)}`,{direction:'top',offset:[0,-14]}).addTo(GMAP)});
   if(pts.length>1)GMAP.fitBounds(pts,{padding:[34,34],maxZoom:16});
 }

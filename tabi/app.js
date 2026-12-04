@@ -606,9 +606,8 @@ function ring(pct,size,sw,color,track,inner=''){
 }
 const tbadge=s=>`<span class="tier t-${ST(s)}">${TIERS[ST(s)].n}</span>`;
 const tierPills=()=>`<div class="pills wrapc">${TK.map(t=>`<button class="pill tap ${S.tiers[t]?'on':''}" data-act="tier" data-v="${t}">${TIERS[t].n}</button>`).join('')}</div>`;
-// #STORE_MARKS — плоские знаки сетей без объёмной подложки.
-const STORE_GLYPH={...STORE_MARK,vkusvill:'ВВ',metro:'M',lavka:'Я',ozon:'O'};
-const smark=s=>`<span class="smark flat" role="img" aria-label="${esc(SN(s))}" style="--store-color:${SC(s)};--store-ink:${['chizhik','dixy','vkusvill'].includes(s)?'#182024':'#fff'}"><svg viewBox="0 0 32 32" aria-hidden="true">${s==='perek'?'<g fill="currentColor"><circle cx="11" cy="11" r="4.7"/><circle cx="21" cy="11" r="4.7"/><circle cx="11" cy="21" r="4.7"/><circle cx="21" cy="21" r="4.7"/></g>':`<text x="16" y="21.8" text-anchor="middle" fill="currentColor" font-family="Arial,sans-serif" font-size="${s==='vkusvill'?14:20}" font-weight="700">${STORE_GLYPH[s]}</text>`}</svg></span>`;
+// #STORE_MARKS — настоящие фирменные знаки, локальные файлы и исходные цвета брендов.
+const smark=s=>!SK.includes(s)?'':`<img class="smark brand" src="img2/store/${s}.webp" alt="${esc(SN(s))}" width="32" height="32" decoding="async" draggable="false">`;
 const seg=(act,cur,opts)=>`<div class="seg">${opts.map(([v,n])=>`<button data-act="${act}" data-v="${v}" class="${String(cur)===String(v)?'on':''}">${n}</button>`).join('')}</div>`;
 const dish=(rid,cls)=>RID[rid]?.photoGenerated===false?`<div class="ph ${cls} recipe-photo-placeholder" aria-hidden="true">${I.fork}</div>`:`<img class="ph ${cls}" src="img2/dish/${rid}.jpg" alt="" loading="lazy" onerror="this.onerror=null;this.src='${IMG(RIMG[rid]||'pot_of_food')}';this.classList.add('emo')">`;
 const rubN=v=>v.toLocaleString('ru-RU',{maximumFractionDigits:2});
