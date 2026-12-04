@@ -14,16 +14,18 @@
       "features": {
         "manualJournal": true,
         "basicShopping": true,
-        "menu": false,
-        "budget": false,
+        "menu": true,
+        "budget": true,
         "foodCalculation": false,
         "iphoneWidgets": false
       },
       "highlights": [
-        "40 рецептов",
-        "Ручной дневник",
-        "Простой список покупок"
-      ]
+        "Сравнение цен и выбор магазинов",
+        "Бюджет и умная корзина",
+        "Меню на неделю из 40 рецептов",
+        "Ручной дневник"
+      ],
+      "maxPlanningDays": 7
     },
     "medium": {
       "name": "Меню и бюджет",
@@ -39,11 +41,13 @@
         "iphoneWidgets": true
       },
       "highlights": [
+        "Всё из бесплатного тарифа",
         "Все 300 рецептов",
-        "Меню, бюджет и корзина",
+        "Планирование до месяца",
         "Расчёт КБЖУ и команды iPhone",
         "50 фото-сканов в месяц"
-      ]
+      ],
+      "maxPlanningDays": 30
     },
     "maximum": {
       "name": "Про + Сканер",
@@ -60,8 +64,15 @@
       },
       "highlights": [
         "Всё из «Меню и бюджет»",
-        "150 фото-сканов в месяц"
-      ]
+        "150 фото-сканов в месяц — для частого использования"
+      ],
+      "maxPlanningDays": 30
     }
-  }
+  },
+  "catalogMealOrder": [
+    "b",
+    "l",
+    "d",
+    "s"
+  ]
 }

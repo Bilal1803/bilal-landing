@@ -538,6 +538,8 @@ function settlePantry(old){
 let MOVED=null; // что перенесли в «Что есть дома» при последней сборке (для подсказки)
 function generate(reseed){
   if(!TabiPlans.require('menu'))return false;
+  // #FREE_CORE — существующий длинный план сохраняется, новая сборка учитывает тариф.
+  S.days=TabiPlans.planningDays(S.days);
   if(!activeStores().length){toast('Включите хотя бы один магазин','shopping_cart');return false}
   if(!S.family.length){toast('Добавьте хотя бы одного человека','smiling_face');return false}
   MOVED=S.plan?settlePantry(S.plan):[];
@@ -912,8 +914,8 @@ function vRecipes(){
     <button class="rb tap sortb ${S.rs!=='def'?'on':''}" data-act="rsort" aria-label="Сортировка: ${so[1]}">${I.sort}</button></div>
   <label class="rsearch">${I.search}<input id="rq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Блюдо или продукт" value="${esc(RQ)}" aria-label="Поиск рецептов"><button type="button" class="rqx tap" data-act="rqClear" aria-label="Очистить поиск" ${RQ?'':'hidden'}>${I.x}</button></label>
   <div class="pills ctl recipe-filters" role="group" aria-label="Категории рецептов">${F.map(([v,n])=>`<button class="pill tap ${S.rf===v?'on':''}" data-act="rf" data-v="${v}" aria-pressed="${S.rf===v}">${v==='fav'?I.star:''}${n}</button>`).join('')}</div>
-  ${!TabiPlans.has('menu')?TabiPlans.offer('catalog'):''}
   <div id="rbox">${rGrid()}</div>
+  ${TabiPlans.snapshot().plan.recipeLimit!==null?TabiPlans.offer('catalog'):''}
   <p class="foot" style="text-align:center;margin-top:16px">Калории и цена указаны на одну стандартную порцию, время примерное, по шагам рецепта. «Цена уточняется» — пока нет цен на весь состав. Пищевые ограничения учитываем при составлении меню.</p></div>`;
 }
 /* поиск перерисовывает только сетку — поле не теряет фокус и клавиатура не прячется */
@@ -1109,6 +1111,7 @@ function vProfile(){
   return `<div class="screen profile-screen"><div class="top"><div class="who"><span>Семья, бюджет, магазины</span><b class="lt">Профиль</b></div><img class="brand-signature" src="brand/tabi-wordmark.svg" alt="tabi"></div>
   ${TabiPersonal.profileCard(S.family[0])}
   ${TabiPlans.card()}
+  ${TabiPlans.shopping().length?'<button class="btn soft" data-plan="basic-list">Мой список продуктов</button>':''}
   <section class="settings-group" aria-labelledby="settings-main-title"><h2 class="settings-group-title" id="settings-main-title">Основное</h2><div class="settings-list">
   ${sec('Семья',pFamily(),'fam',false,S.family.length+' '+plural(S.family.length,'человек','человека','человек'),'family')}
   ${sec('Бюджет',pBudget(),'bud',false,rub(S.budget),'money')}
@@ -1147,7 +1150,7 @@ function closeSheet(){
 let SLOT=null;
 let RMEM=null,RARGS=null;   // чью порцию показывать в рецепте
 function sheetRecipe(rid,di,mi){
-  if(!TabiPlans.canRecipe(rid)){TabiPlans.show();return}
+  if(!TabiPlans.canRecipe(rid)&&!(di!=null&&mi!=null&&S.plan?.days?.[+di]?.meals?.[+mi]?.rid===rid)){TabiPlans.show();return}
   RARGS=[rid,di,mi];
   SLOT=di!=null?{di:+di,mi:+mi}:null;
   let x=SLOT?S.plan?.days[SLOT.di]?.meals[SLOT.mi]:null;
@@ -1526,7 +1529,7 @@ const A={
   rmem:a=>{RMEM=a.dataset.v==='all'?null:+a.dataset.v;sheetRecipe(...RARGS)},
   maxStores:a=>{S.maxStores=+a.dataset.v;markBasketChanged();rerenderBody()},
   cook:a=>{S.cook=a.dataset.v;markDirty();rerenderBody()},
-  days:a=>{S.days=+a.dataset.v;markDirty();rerenderBody()},
+  days:a=>{const days=+a.dataset.v;if(!TabiPlans.canPlanDays(days)){TabiPlans.show('planning');return}S.days=days;markDirty();rerenderBody()},
   budget:a=>{S.budget=+a.dataset.v;markDirty();rerenderBody()},
   snack:a=>{S.snack=a.checked;markDirty()},
   storeMode:a=>{S.storeMode=a.dataset.v;markBasketChanged();rerenderBody()},
