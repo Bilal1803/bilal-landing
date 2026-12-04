@@ -403,7 +403,7 @@ function shopping(plan){
   const recommended=(S.maxStores==1?bestSingle:S.maxStores==2?best([...singles,...pairs]):S.storeMode==='priority'?best([...singles,...pairs,...st.map((_,i)=>costFor(st.slice(0,i+1))),all]):all)||all;
   return{items,toBuy,offers,singles,bestSingle,bestPair,all,recommended};
 }
-const shop=()=>SH||(SH=S.repeatPurchase?shopping({days:[],purchaseNeed:S.repeatPurchase.need}):S.plan?shopping(S.plan):null);
+const shop=()=>{BasketUpdates.ensure();return SH||(SH=S.repeatPurchase?shopping({days:[],purchaseNeed:S.repeatPurchase.need}):S.plan?shopping(S.plan):null)};
 /* фасовка в магазине: вес из названия найденного товара («Томатная паста Кухмастер 480г» → 480 г).
    Цены у нас хранятся за НАШУ упаковку (сборщики пересчитывают), поэтому цена пачки магазина = цена × вес / наша упаковка.
    Нет веса в названии (картофель на развес) или вес странный — считаем нашей упаковкой. */
@@ -727,6 +727,7 @@ function vHome(){
   </button>
   ${shortNote(rec.total)}
   ${missingNote(rec)}
+  ${BasketUpdates.banner()}
   <div class="days">${S.plan.days.map((_,i)=>{const dt=dayDate(i);const ck=S.plan.days[i].meals.some(x=>x.prep),ti=todayIdx();return `<button class="dchip tap ${i===S.day?'on':''} ${ck?'ck':''} ${i<ti?'past':''} ${i===ti?'today':''}" data-act="day" data-v="${i}" ${ck?'title="День готовки"':''}>${WD[dt.getDay()]}<b>${dt.getDate()}</b>${ck?'<i class="pot"></i>':''}</button>`}).join('')}</div>
   ${S.family.length>1?`<div class="ctl">${seg('member',mi,S.family.map((x,i)=>[i,esc(x.name||'Без имени')]))}</div>`:''}
   ${(()=>{const e=hTotals(dkey(S.day)),pc=(a,b)=>Math.min(a/Math.max(b,1),1)*100,mini=(l,a,b,col)=>`<div class="km"><span>${l} <b>${Math.round(a)}</b>/${b} г</span><div class="mb"><i style="width:${pc(a,b)}%;background:${col}"></i></div></div>`;
@@ -809,6 +810,7 @@ function vBasket(){
     <div class="chips">${rec.set.filter(s=>rec.alloc[s]).map(s=>`<span>${smark(s)}${SN(s)}</span>`).join('')}<span style="padding-left:10px">Куплено ${done} из ${all}</span></div></div>
   ${shortNote(rec.total)}
   ${missingNote(rec)}
+  ${BasketUpdates.banner()}
   ${typeof ShoppingPlus!=='undefined'?ShoppingPlus.toolbar():''}
   <button class="product-choice-entry tap" data-act="productChoices"><span><b>Подбор продуктов · ${productChoiceLabel()}</b><small>${productChoiceMode()==='economy'?'Сейчас выбираем минимальную цену':productChoiceMode()==='balanced'?'Средняя цена среди найденных вариантов':'Сначала ваши бренды'} · изменить</small></span><span class="chev">${I.chev}</span></button>
   ${all?`<div class="bact"><button class="btn ${S.shopMode?'lime':'soft'} tap" data-act="shopMode" aria-pressed="${!!S.shopMode}">${I.bag}${S.shopMode?finishShopping:deliveryBasket?'Собрать':'Я в магазине'}</button><button class="btn soft tap" data-act="share">${I.copy}Поделиться</button></div>
@@ -966,8 +968,9 @@ function productChoiceLocks(){
   const locks={};for(const [pid,stores] of Object.entries(FEED?.observations||{}))for(const [store,row] of Object.entries(stores))if(S.bought[pid]||validPrice(S.prices[pid]?.[store])!=null)((locks[pid]||={})[store]=row);return locks;
 }
 function applyProductChoice(){
+  BasketUpdates.ensure();
   FEED=TabiPriceFeed.chooseProducts(FEED,productChoiceMode(),S.productBrands,Date.now(),productChoiceLocks(),typeof ShoppingPlus!=='undefined'?ShoppingPlus.preferences():{});
-  markBasketChanged();rerenderBody();
+  BasketUpdates.keep();markBasketChanged();rerenderBody();
 }
 document.addEventListener('keydown',e=>{
   const option=e.target.closest?.('[data-act="productChoice"]');
@@ -1644,7 +1647,7 @@ async function refreshPrices(){
     const merged=fallbacks.reduce((feed,r)=>TabiPriceFeed.mergeFallback(feed,r,Object.keys(PROD),context),direct);
     const j=TabiPriceFeed.chooseProducts(merged,productChoiceMode(),S.productBrands,Date.now(),productChoiceLocks(),typeof ShoppingPlus!=='undefined'?ShoppingPlus.preferences():{});
     if(!j?.prices||JSON.stringify(j)===JSON.stringify(FEED))return;
-    FEED=j;SH=null;
+    BasketUpdates.receive(j);SH=null;
     if(WIZ==null&&S.onb)render(true);
   }catch(e){}finally{feedLoading=false}
 }
