@@ -1127,7 +1127,6 @@ function vProfile(){
   ${sec('Ещё',`<div class="list">
     <button class="row tap" data-personal="appearance-open">${ri('lime',I.spark)}<span class="rl">Оформление<div data-appearance-hint>${esc(TabiPersonal.appearanceHint())}</div></span><span class="chev">${I.chev}</span></button>
     <button class="row tap" data-quick="widgets">${ri('lime',I.plus)}<span class="rl">Виджеты и команды для iPhone<div>Обед, дневник и бюджет — одним нажатием</div></span><span class="chev">${I.chev}</span></button>
-    <button class="row tap" data-act="prices">${ri('',I.tag)}<span class="rl">Цены в магазинах<div>${FEED||S.priceSrc&&Object.keys(S.priceSrc).length?'Есть настоящие цены'+(feedDate()?' от '+dmy(feedDate()):''):'Встроенные, примерные'}</div></span><span class="chev">${I.chev}</span></button>
     ${standalone()?'':`<button class="row tap" data-act="install">${ri('lime',I.plus)}<span class="rl">Поставить на экран телефона<div>Со значком, работает без интернета</div></span><span class="chev">${I.chev}</span></button>`}
     <button class="row tap" data-act="wizard">${ri('dark',I.spark)}<span class="rl">Пройти настройку заново</span><span class="chev">${I.chev}</span></button>
     <button class="row tap" data-act="reset">${ri('red',I.trash)}<span class="rl" style="color:var(--red)">Сбросить все данные</span></button></div>`)}
