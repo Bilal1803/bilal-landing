@@ -72,11 +72,11 @@
       });
       const unique=[...new Map(options.map(item=>[JSON.stringify([item.url,item.n,item.g,item.price]),item])).values()].sort((a,b)=>a.per-b.per);
       if(!unique.length)continue;
-      let candidates=unique;
+      let candidates=unique,matchedBrand=false;
       if(mode==='brands'&&wanted.length){
-        for(const brand of wanted){const matching=unique.filter(item=>(' '+brandText(item.n)+' ').includes(' '+brand+' '));if(matching.length){candidates=matching;break}}
+        for(const brand of wanted){const matching=unique.filter(item=>(' '+brandText(item.n)+' ').includes(' '+brand+' '));if(matching.length){candidates=matching;matchedBrand=true;break}}
       }
-      const selected=options.includes(pinned)?pinned:mode==='economy'||!mode?unique[0]:candidates[Math.floor(candidates.length/2)];
+      const selected=options.includes(pinned)?pinned:mode==='economy'||!mode?unique[0]:matchedBrand?candidates[0]:candidates[Math.floor(candidates.length/2)];
       const row={...selected,alternatives:unique.map(({alternatives,...item})=>item)};
       (out.prices||={})[pid]||={};out.prices[pid][store]=row.per;
       ((out.names||={})[pid]||={})[store]=row.n;
