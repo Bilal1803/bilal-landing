@@ -7,6 +7,7 @@
 
 const IMG=n=>`img/${n}_3d.png`;
 const I={
+  pen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 4 5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14z"/></svg>',
   search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
   sort:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3.5 16.5L7 20l3.5-3.5M14 6h7M14 12h5M14 18h3"/></svg>',
   clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
@@ -219,7 +220,7 @@ const EAT={
 function eatCat(r,m){const L=EAT[m];if(!L)return null;const c=L.find(c=>c[4].test(r.n0||r.n));return c?c[0]:null}
 const eatOk=(r,m)=>{const c=eatCat(r,m);return !c||!(S.eatOff||[]).includes(m+':'+c)};
 function mealPool(allowed,m){return allowed.filter(r=>r.m.includes(m)&&eatOk(r,m))}
-const allowedRecipes=()=>uniqueDishes(RECIPES.filter(r=>!excluded(r)));
+const allowedRecipes=()=>uniqueDishes(TabiPlans.recipes(RECIPES).filter(r=>!excluded(r)));
 const mealsList=()=>S.snack?['b','l','d','s']:['b','l','d'];
 const mealShare=()=>S.snack?{b:.25,l:.35,d:.3,s:.1}:{b:.28,l:.39,d:.33};
 function rng(seed){let s=(seed*2654435761)>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return(s%100000)/100000}}
@@ -536,6 +537,7 @@ function settlePantry(old){
 }
 let MOVED=null; // что перенесли в «Что есть дома» при последней сборке (для подсказки)
 function generate(reseed){
+  if(!TabiPlans.require('menu'))return false;
   if(!activeStores().length){toast('Включите хотя бы один магазин','shopping_cart');return false}
   if(!S.family.length){toast('Добавьте хотя бы одного человека','smiling_face');return false}
   MOVED=S.plan?settlePantry(S.plan):[];
@@ -697,6 +699,7 @@ function eaten(d,mi,di){
 const ateBtn=(k,m)=>{const on=ateList(m).map(String).includes(String(k));
   return `<span class="atec ${on?'on':''}" data-act="ate" data-v="${k}"${m!=null?` data-m="${m}"`:''} role="checkbox" tabindex="0" aria-checked="${on}" aria-label="Съел">${I.check}</span>`};
 function vHome(){
+  if(!TabiPlans.has('menu'))return TabiPlans.freeHome();
   if(!S.plan)return `<div class="empty screen"><h2 class="lt" style="font-size:28px">Меню ещё не собрано</h2><p>Ответьте на пару вопросов, и приложение соберёт продукты под ваш бюджет.</p><button class="btn" data-act="wizard">Начать настройку</button></div>`;
   const sh=shop(),rec=sh.recommended,tot=effTotal(rec),spent=spentNow(rec),pct=S.budget?tot/S.budget:0,left=S.budget-tot;
   const me=S.family[0]||{name:''};
@@ -746,6 +749,7 @@ function vHome(){
 }
 
 function vPlanNutrition(di,mi){
+  if(!TabiPlans.has('menu'))return '';
   if(!S.plan?.days?.[di]||!S.family[mi])return '';
   const d=S.plan.days[di],m=S.family[mi],t=S.plan.targets[mi]||target(m),v=dayTotals(d)[mi]||{k:0,p:0,f:0,c:0};
   const goal=m.goal==='lose'?'худеет':m.goal==='gain'?'набирает':'держит вес';
@@ -780,6 +784,7 @@ const SNgen=s=>({chizhik:'Чижика',svetofor:'Светофора',magnit:'М
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 
 function vBasket(){
+  if(!TabiPlans.has('budget'))return TabiPlans.basicBasket();
   // #BASKET_SAVINGS — экономия относительно самой дорогой полной корзины.
   if(!S.plan)return vHome();
   const sh=shop(),rec=sh.recommended,st=activeStores(),tot=effTotal(rec);
@@ -871,7 +876,7 @@ function rList(){
   const q=norm(RQ).split(/\s+/).filter(w=>w.length>1).map(stem);
   const hit=r=>{if(!q.length)return true;const t=(rText(r)+' '+rIng(r)).split(/\s+/);return q.every(w=>t.some(x=>x.startsWith(w)))};
   if(RLC)return RLC.list;
-  const L=RECIPES.filter(r=>(S.rf==='all'||(S.rf==='fav'?S.likes.includes(r.id):r.m.includes(S.rf)))&&hit(r));
+  const L=TabiPlans.recipes(RECIPES).filter(r=>(S.rf==='all'||(S.rf==='fav'?S.likes.includes(r.id):r.m.includes(S.rf)))&&hit(r));
   /* один проход: цена и «исключено» на каждое блюдо, цены продуктов один раз (раньше сотни повторов при сортировке) */
   const st=activeStores(),um={},ex={},co={};
   const umin=pid=>pid in um?um[pid]:(um[pid]=(()=>{let b=Infinity;st.forEach(s=>{const p=price(pid,s);if(p!=null)b=Math.min(b,p/PROD[pid].pack)});return b===Infinity?null:b})());
@@ -899,7 +904,7 @@ function rGrid(){
     <div class="rn">${esc(r.n)}</div><div class="rm"><span class="rtm">${I.clock}${fmtTime(rTime(r))}</span><b>${recipePriceLabel(r,C.co[r.id]??rCost(r))}</b></div><div class="rk">${MEAL[r.m[0]]}${recipeSettingNote(r)?`<span class="recipe-setting-note">${recipeSettingNote(r)}</span>`:''}</div></button><button class="star ${on?'on':''}" data-act="like" data-v="${r.id}" aria-label="${on?'Убрать из избранного':'В избранное'}">${I.star}</button></article>`}).join('')}</div>`;
 }
 const rHead=()=>{const n=rList().length,so=RSORT.find(x=>x[0]===S.rs)||RSORT[0];
-  return `${n} ${plural(n,'блюдо','блюда','блюд')}${n===RECIPES.length?'':' из '+RECIPES.length}${S.rs!=='def'?' · '+so[1].toLowerCase():''}`};
+  return `${n} ${plural(n,'блюдо','блюда','блюд')}${n===TabiPlans.recipes(RECIPES).length?'':' из '+TabiPlans.recipes(RECIPES).length}${S.rs!=='def'?' · '+so[1].toLowerCase():''}`};
 function vRecipes(){
   const F=[['all','Все'],['fav',`Избранное${S.likes.length?' · '+S.likes.length:''}`],['b','Завтраки'],['l','Обеды'],['d','Ужины'],['s','Перекусы']];
   const so=RSORT.find(x=>x[0]===S.rs)||RSORT[0];
@@ -907,6 +912,7 @@ function vRecipes(){
     <button class="rb tap sortb ${S.rs!=='def'?'on':''}" data-act="rsort" aria-label="Сортировка: ${so[1]}">${I.sort}</button></div>
   <label class="rsearch">${I.search}<input id="rq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Блюдо или продукт" value="${esc(RQ)}" aria-label="Поиск рецептов"><button type="button" class="rqx tap" data-act="rqClear" aria-label="Очистить поиск" ${RQ?'':'hidden'}>${I.x}</button></label>
   <div class="pills ctl recipe-filters" role="group" aria-label="Категории рецептов">${F.map(([v,n])=>`<button class="pill tap ${S.rf===v?'on':''}" data-act="rf" data-v="${v}" aria-pressed="${S.rf===v}">${v==='fav'?I.star:''}${n}</button>`).join('')}</div>
+  ${!TabiPlans.has('menu')?TabiPlans.offer('catalog'):''}
   <div id="rbox">${rGrid()}</div>
   <p class="foot" style="text-align:center;margin-top:16px">Калории и цена указаны на одну стандартную порцию, время примерное, по шагам рецепта. «Цена уточняется» — пока нет цен на весь состав. Пищевые ограничения учитываем при составлении меню.</p></div>`;
 }
@@ -968,6 +974,7 @@ document.addEventListener('keydown',e=>{
   (modal?document.querySelector('.sheet'):document).querySelector(`[data-act="productChoice"][data-v="${value}"]`)?.focus();
 });
 function pBudget(){
+  if(!TabiPlans.has('budget'))return TabiPlans.offer('budget');
   const p=clamp((S.budget-1000)/(BMAX()-1000),0,1)*100;
   return `<div class="card" style="text-align:center;padding-top:18px">
     <span class="cap2">Бюджет на продукты</span>
@@ -980,6 +987,7 @@ function pBudget(){
   <div class="list" style="margin-top:20px"><label class="row"><span class="ri">${I.fork}</span><span class="rl">Перекус<div>Четвёртый приём пищи</div></span><input type="checkbox" class="sw" data-act="snack" ${S.snack?'checked':''}></label></div>`;
 }
 function pStores(){
+  if(!TabiPlans.has('budget'))return TabiPlans.offer('budget');
  const available=S.home?orderedStores():[],enabled=available.filter(id=>S.stores[id]&&S.tiers[ST(id)]),priority=S.storeMode==='priority';
  return `${geoPanel()}<div class="h2">Ваши магазины</div><p class="foot">Включите магазины, в которых готовы покупать.</p>
  ${seg('storeMode',priority?'priority':'price',[['price','Дешевле'],['priority','Любимые магазины']])}
@@ -1037,7 +1045,7 @@ function preferenceProductGroups(prods){
   }).join('');
 }
 function favoriteChoices(){
- const list=uniqueDishes(RECIPES.filter(r=>!excluded(r))).filter(r=>norm(r.n).includes(norm(FQ))).sort((a,b)=>Number(S.likes.includes(b.id))-Number(S.likes.includes(a.id)));
+ const list=uniqueDishes(TabiPlans.recipes(RECIPES).filter(r=>!excluded(r))).filter(r=>norm(r.n).includes(norm(FQ))).sort((a,b)=>Number(S.likes.includes(b.id))-Number(S.likes.includes(a.id)));
  if(!list.length)return '<p class="foot">Блюд не найдено. Измените поиск.</p>';
  const visible=FQ.trim()||FAV_EXPANDED?list:list.slice(0,5);
  return visible.map(r=>`<button class="pill tap ${S.likes.includes(r.id)?'on':''}" data-act="like" data-v="${r.id}" aria-pressed="${S.likes.includes(r.id)}"><img src="img2/dish/${r.id}.jpg" alt="" style="width:26px;height:26px;border-radius:50%;object-fit:cover;margin-left:-10px">${esc(r.n)}</button>`).join('')+(!FQ.trim()&&list.length>5?`<button class="more tap favorite-more" data-act="favoriteMore" aria-expanded="${FAV_EXPANDED}">${FAV_EXPANDED?'Свернуть':'Показать ещё '+(list.length-5)}<span class="chev ${FAV_EXPANDED?'up':''}">${I.chev}</span></button>`:'');
@@ -1100,10 +1108,11 @@ function vProfile(){
   const ri=(cls,ic)=>`<span class="ri ${cls}">${ic}</span>`;
   return `<div class="screen profile-screen"><div class="top"><div class="who"><span>Семья, бюджет, магазины</span><b class="lt">Профиль</b></div><img class="brand-signature" src="brand/tabi-wordmark.svg" alt="tabi"></div>
   ${TabiPersonal.profileCard(S.family[0])}
+  ${TabiPlans.card()}
   <section class="settings-group" aria-labelledby="settings-main-title"><h2 class="settings-group-title" id="settings-main-title">Основное</h2><div class="settings-list">
   ${sec('Семья',pFamily(),'fam',false,S.family.length+' '+plural(S.family.length,'человек','человека','человек'),'family')}
   ${sec('Бюджет',pBudget(),'bud',false,rub(S.budget),'money')}
-  ${sec('Магазины',pStores(),'st',false,S.home?esc(S.home.label.split(' · ')[0]):activeStores().length+' вкл.','cart')}
+  ${sec('Магазины',pStores(),'st',false,S.home?esc((S.home.label||S.home.town||S.city).split(' · ')[0]):activeStores().length+' вкл.','cart')}
   </div></section>
   <section class="settings-group" aria-labelledby="settings-food-title"><h2 class="settings-group-title" id="settings-food-title">Питание и быт</h2><div class="settings-list">
   ${sec('Что едите',pEat(),'eat',false,(S.eatOff||[]).length?'выключено '+(S.eatOff||[]).length:'всё подходит','plate')}
@@ -1138,6 +1147,7 @@ function closeSheet(){
 let SLOT=null;
 let RMEM=null,RARGS=null;   // чью порцию показывать в рецепте
 function sheetRecipe(rid,di,mi){
+  if(!TabiPlans.canRecipe(rid)){TabiPlans.show();return}
   RARGS=[rid,di,mi];
   SLOT=di!=null?{di:+di,mi:+mi}:null;
   let x=SLOT?S.plan?.days[SLOT.di]?.meals[SLOT.mi]:null;
@@ -1176,6 +1186,7 @@ function sheetRecipe(rid,di,mi){
    ${Math.abs(cg-raw)<raw*.1?`<p class="foot">Вес при приготовлении почти не меняется: около ${cg} г на стандартную порцию.</p>`:`<p class="foot">Готовый вес примерный: крупы при варке тяжелеют почти втрое, мясо теряет около четверти${SOUP.test(r.n0||r.n)?', в суп добавили ~200 мл воды на порцию':''}. Сырого ${Math.round(raw)} г, готового ≈ ${cg} г на стандартную порцию.</p>`}`})()}
    <div class="h2">Как готовить</div>
    <ol class="steps">${r.st.split(/(?<=\.)\s+/).filter(Boolean).map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
+   ${!TabiPlans.has('budget')?`<button class="btn" data-basic-recipe="${r.id}">${I.cart} Добавить продукты в список</button>`:''}
    <div class="acts">
      <button class="btn soft tap" data-act="like" data-v="${r.id}" data-keep="1">${I.star}${S.likes.includes(r.id)?'В любимых':'В любимые'}</button>
      ${SLOT?`<button class="btn tap" data-act="swap">${I.swap} Заменить</button>`:`<button class="btn tap" data-act="closeSheet">Готово</button>`}
@@ -1363,6 +1374,7 @@ function render(keepScroll){ resub();
   if(keepScroll){scrollTo(0,y);app.scrollTop=innerY}else app.scrollTop=0;
   if(S.tab==='home')centerDay(false);
   afterRender(app);
+  TabiPlans.updateLabels();
 }
 function rerenderBody(){ // перерисовать текущий экран/шаг без прыжка прокрутки
   if(WIZ!=null&&WPV)render();
@@ -1573,6 +1585,7 @@ const A={
     if(WSTEPS[WIZ]?.id==='stores'&&(!S.home||nrm($('#addrIn')?.value)!==nrm(S.home.label))){toast('Выберите город или адрес из подсказок','shopping_cart');$('#addrIn')?.focus();return}
     if(WSTEPS[WIZ]?.id==='stores'&&GBUSY){toast('Подождите, ищем магазины','shopping_cart');return}
     if(WSTEPS[WIZ]?.id==='stores'&&!activeStores().length){toast('Включите хотя бы один магазин','shopping_cart');return}
+    if(!TabiPlans.has('menu')){WIZ=null;WPV=false;S.onb=true;S.tab='home';save();render();return}
     if(WIZ<WSTEPS.length-1){transition(()=>{WIZ++;render();$('.wiz').scrollTop=0},'fwd');return}
     if(generate(false))transition(()=>{WPV=true;render();$('.wiz').scrollTop=0},'fwd')},
   wizSkip:()=>{if(['eat','pantry'].includes(WSTEPS[WIZ]?.id))transition(()=>{WIZ++;render();$('.wiz').scrollTop=0},'fwd')},
@@ -1634,3 +1647,6 @@ addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'
 setInterval(()=>{if(document.visibilityState==='visible')refreshPrices()},60000);
 refreshPrices();
 render();
+
+// #PLAN_CHANGED — скрываем платные экраны без удаления меню и дневника.
+document.addEventListener('tabi:plan-change',event=>{if(event.detail.changed){SH=null;RLC=null;if(WIZ==null&&S.onb)render(true);if(!TabiPlans.has('menu')&&document.querySelector('.rhero'))closeSheet()}});

@@ -17,6 +17,7 @@
   return {member,mi,date,di};
  }
  function todayMeals(ctx=context()){
+  if(!TabiPlans.has('menu'))return [];
   if(ctx.di<0||!ctx.member)return [];
   return S.plan.days[ctx.di].meals.flatMap((meal,index)=>{
    if(!meal.rid||(meal.who!=null&&meal.who!==ctx.mi)||!(meal.fac?.[ctx.mi]>0))return [];
@@ -64,6 +65,7 @@
   sheet(esc(ref.name),`<p class="foot">Сегодня · ${esc(context().member.name||'Мой дневник')}${ref.kind==='recent'?' · новая порция':''}</p><div class="quick-facts"><b>${Math.round(ref.kcal)}<small>ккал</small></b><span>${Math.round(ref.grams)} г</span><div>Б ${Math.round(ref.p)} · Ж ${Math.round(ref.f)} · У ${Math.round(ref.c)} г</div></div><button class="btn go quick-main" data-quick="record" ${already?'disabled':''}>${already?'Уже учтено в дневнике':'Добавить в дневник'}</button><p id="quick-error" class="health-error" role="alert"></p>${ref.ingredients?`<h3 class="quick-heading">Состав вашей порции</h3><div class="list" data-noclamp>${ref.ingredients.map(([name,qty])=>`<div class="row"><span class="rl">${esc(name)}</span><span class="rv">${esc(qty)}</span></div>`).join('')}</div><button class="btn soft quick-main" data-quick="recipe">Открыть полный рецепт</button>`:'<p class="foot">Значения взяты из предыдущей записи. Порцию можно уточнить.</p><button class="btn soft quick-main" data-quick="edit-recent">Уточнить порцию</button>'}<button class="quick-back" data-quick="eat">Выбрать другое блюдо</button>`,`data-quick-meal="${esc(ref.meal||'recent')}"`);
  }
  function meal(action){
+  if(!TabiPlans.require('menu'))return;
   const ctx=context(),code=mealCodes[action]||mealForHour(new Date().getHours());go('home',ctx);hSetDate(ctx.date);
   const ref=todayMeals(ctx).find(x=>x.meal===code);
   if(ref){dish(ref);return}
@@ -87,13 +89,14 @@
  function nativeLabel(){const p=document.querySelector('#layer .pnl');if(p){p.removeAttribute('aria-labelledby');p.setAttribute('aria-label',p.querySelector('h2')?.textContent||'Приём пищи')}}
  function manual(entry){selected=null;const ctx=context();hSetDate(ctx.date);go('health',ctx);hEditor(entry);nativeLabel();document.getElementById('h-name')?.focus();flow=true}
  function widgets(){
+  if(!TabiPlans.require('iphoneWidgets'))return;
   const urls=Object.keys(names).map((id,index)=>`<article class="quick-command"><h3>${names[id]}</h3><label class="mini" for="quick-url-${index}">Ссылка для команды</label><input class="field" id="quick-url-${index}" readonly value="${esc(actionURL(id))}"><div class="quick-link-actions"><button class="pill tap" data-quick="copy" data-index="${index}">Скопировать</button><a class="pill" href="${esc(actionURL(id))}">Проверить</a></div></article>`).join('');
   const local=location.protocol==='file:'||['localhost','127.0.0.1','::1','[::1]'].includes(location.hostname);
   sheet('Виджеты и команды для iPhone',`<p class="foot">Три кнопки на главном экране iPhone — для меню, дневника и покупок.</p>${local?'<p class="note">Этот адрес работает только на компьютере. Откройте опубликованное приложение на iPhone и скопируйте ссылки там.</p>':''}<div class="quick-commands">${urls}</div><h3 class="quick-heading">Настройка за 4 шага</h3><ol class="quick-instructions"><li>Скопируйте ссылку нужного действия.</li><li>В «Быстрых командах» нажмите «+», добавьте действие «URL» и вставьте ссылку.</li><li>Добавьте действие «Открыть URL» и назовите команду.</li><li>Добавьте на главный экран виджет «Быстрые команды» и выберите команду или папку команд.</li></ol><details class="quick-alternatives"><summary>Lock Launcher и Scriptable</summary><p class="foot">Используйте те же ссылки как URL действия или виджета. Например, в Scriptable ссылку можно задать в свойстве <code>widget.url</code>.</p></details><p class="foot">Команда открывает сайт. Настройте меню в том браузере iPhone, где будете пользоваться ссылками: данные сохраняются в браузере.</p><a class="quick-source" href="https://support.apple.com/ru-ru/guide/shortcuts/apd029b36d05/ios" target="_blank" rel="noopener">Инструкция Apple по виджету «Быстрые команды»</a>`);
  }
  function dispatch(action){
   if(action==='budget'){
-   go('basket');if(!S.plan)sheet('Бюджет на еду',`<div class="quick-facts"><b>${rub(S.budget)}</b><span>Бюджет на продукты</span></div><p class="foot">Настройте меню, чтобы получить список покупок.</p><button class="btn go quick-main" data-act="wizard">Настроить меню</button>`);
+   go('basket');if(TabiPlans.has('budget')&&!S.plan)sheet('Бюджет на еду',`<div class="quick-facts"><b>${rub(S.budget)}</b><span>Бюджет на продукты</span></div><p class="foot">Настройте меню, чтобы получить список покупок.</p><button class="btn go quick-main" data-act="wizard">Настроить меню</button>`);
   }else if(action==='eat'){go('health');eat()}else meal(action);
  }
  function flush(){if(!pending||!S.onb||WIZ!=null)return;const action=pending;pending=null;observer?.disconnect();dispatch(action)}

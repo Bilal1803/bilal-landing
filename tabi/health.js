@@ -22,7 +22,6 @@ function hApi(path){
  const base=/^https:\/\//.test(configured)?configured.replace(/\/$/,''):'';
  return base?base+'/'+path.replace(/^\//,''):path;
 }
-const hSessionPath=()=>hApi('api/health/session')==='api/health/session'?'api/collector':hApi('api/health/session');
 let HLOG=[];
 try{const v=JSON.parse(localStorage.getItem(HKEY)||'[]');if(Array.isArray(v))HLOG=v.filter(x=>x&&typeof x.id==='string'&&typeof x.member==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&['kcal','p','f','c','grams'].every(k=>Number.isFinite(x[k])&&x[k]>=0)&&typeof x.name==='string')}catch(e){}
 const hToday=()=>new Date().toLocaleDateString('en-CA');
@@ -45,7 +44,7 @@ function vHealth(){
  const m=hPerson();if(!m)return '<div class="screen"><h1>Добавьте участника семьи в профиле</h1></div>';
  const t=target(m),v=hTotals(HDATE),planned=hPlannedEntries(HDATE),entries=HLOG.filter(e=>e.date===HDATE&&e.member===m.healthId),pct=Math.min(100,100*v.k/Math.max(t.kcal,1));
  return `<div class="screen health-screen"><div class="top"><div class="who"><span>Питание, дневник и сканер еды</span><b class="lt">КБЖУ</b></div><span class="health-mark">${I.camera}</span></div>
- <div class="health-workspace"><aside class="health-scan-column"><section class="scanner-hero"><div class="scanner-heading"><span class="scanner-badge">Фото → калории и БЖУ</span><span class="scanner-spark">✦</span></div><div class="scanner-visual" aria-hidden="true"><div class="scanner-plate"><span>${I.camera}</span></div><i></i><i></i><i></i><i></i></div><h1>Что на тарелке?</h1><p>Добавьте фото блюда — оценим состав, калории и размер порции.</p><button class="scanner-primary tap" data-health="photo">${I.camera}<span>Сканировать еду</span><span>↗</span></button><button class="scanner-gallery tap" data-health="photo-gallery">Выбрать из галереи</button></section><section class="health-connections" aria-label="Меню и покупки"><h2>От тарелки к покупкам</h2><p>Планируйте питание и собирайте продукты в рамках своего бюджета.</p><button data-act="tab" data-v="home"><span>${I.book}</span><span><b>Меню на сегодня</b><small>${S.plan?'Посмотреть запланированные блюда':'Подобрать блюда для семьи'}</small></span>${I.chev}</button><button data-act="tab" data-v="basket"><span>${I.cart}</span><span><b>Список покупок</b><small>${S.budget?'Бюджет на продукты · '+rub(S.budget):'Продукты по вашему меню'}</small></span>${I.chev}</button></section></aside><div class="health-journal">
+ <div class="health-workspace"><aside class="health-scan-column"><section class="scanner-hero"><div class="scanner-heading"><span class="scanner-badge">Фото → калории и БЖУ</span><span class="scanner-spark">✦</span></div><div class="scanner-visual" aria-hidden="true"><div class="scanner-plate"><span>${I.camera}</span></div><i></i><i></i><i></i><i></i></div><h1>Что на тарелке?</h1><p>Добавьте фото блюда — оценим состав, калории и размер порции.</p><div class="scan-plan-access"><span data-plan-quota>${TabiPlans.summary()}</span><button data-plan="open">Тариф</button></div><button class="scanner-primary tap" data-health="photo">${I.camera}<span data-scan-caption>Сканировать еду</span><span>↗</span></button>${TabiPlans.snapshot().allowed?'<button class="scanner-gallery tap" data-health="photo-gallery">Выбрать из галереи</button>':'<button class="scanner-gallery tap" data-health="manual">Ввести блюдо и граммовку</button>'}</section><section class="health-connections" aria-label="Меню и покупки"><h2>От тарелки к покупкам</h2><p>Планируйте питание и собирайте продукты в рамках своего бюджета.</p><button data-act="tab" data-v="home"><span>${I.book}</span><span><b>Меню на сегодня</b><small>${S.plan?'Посмотреть запланированные блюда':'Подобрать блюда для семьи'}</small></span>${I.chev}</button><button data-act="tab" data-v="basket"><span>${I.cart}</span><span><b>Список покупок</b><small>${TabiPlans.has('budget')&&S.budget?'Бюджет на продукты · '+rub(S.budget):'Ваш список продуктов'}</small></span>${I.chev}</button></section></aside><div class="health-journal">
  <div class="health-section-heading"><h2>Моё питание</h2><span>Дневник и ориентиры</span></div>
  <div class="health-controls"><label><span class="mini">Для кого</span><select class="field" id="health-member">${S.family.map((p,i)=>`<option value="${i}" ${p===m?'selected':''}>${esc(p.name||'Участник '+(i+1))}</option>`).join('')}</select></label><label><span class="mini">День дневника</span><span class="field health-date-field"><span aria-hidden="true">${new Date(HDATE+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:'numeric'}).replace(/\s*г\.$/,'')}</span><span class="health-date-chevron" aria-hidden="true">${I.chev}</span><input type="date" id="health-date" aria-label="День дневника" value="${HDATE}" max="${hToday()}"></span></label></div>
  <section class="health-summary"><div class="health-ring" style="--progress:${pct}%"><div><b>${Math.round(v.k)}</b><span>ккал записано</span></div></div><div class="health-summary-copy"><span class="mini">Ориентир из профиля</span><b>${t.kcal} ккал</b><span>за день · ${esc(m.name||'участник семьи')}</span><button class="pill tap" data-act="kbju" data-v="${S.family.indexOf(m)}">Изменить ориентир</button></div></section>
@@ -61,17 +60,33 @@ function vHealth(){
  <p class="health-source"><a href="https://www.who.int/news-room/fact-sheets/detail/healthy-diet" target="_blank" rel="noopener">Принципы разнообразного питания · ВОЗ</a>. Советы общие, не учитывают заболевания и индивидуальные назначения.</p></details></div></div></div>`;
 }
 function hRefresh(){if(['health','home'].includes(S.tab)&&WIZ==null)render(true)}
+// #FOOD_QUICK_ENTRY — название и граммы; КБЖУ подставляются из каталога.
+let HFOODS=[],HEDIT_BASE=null,HGRAMS_EDITED=false;
+function hScaleEditor(){if(!HEDIT_BASE)return;const g=+document.getElementById('h-grams').value;if(!(g>0))return;for(const k of ['kcal','p','f','c'])document.getElementById('h-'+k).value=Math.round(HEDIT_BASE[k]*g/HEDIT_BASE.grams*10)/10}
+function hFoodSuggest(q){
+ const box=document.getElementById('health-food-choices');if(!box)return;
+ const query=norm(q).trim();HFOODS=[];if(!TabiPlans.has('foodCalculation')||query.length<2){box.innerHTML='';return}
+ const products=Object.values(PROD).filter(p=>norm(p.n).includes(query)).slice(0,2).map(p=>({name:p.n,grams:100,kcal:p.k/(p.edible||1),p:p.p/(p.edible||1),f:p.f/(p.edible||1),c:p.c/(p.edible||1),kind:'Продукт'}));
+ const recipes=uniqueDishes(RECIPES.filter(r=>norm(r.n).includes(query))).slice(0,5-products.length).map(r=>({name:r.n,grams:Math.round(cookedG(r)),kcal:r.kcal,p:r.p,f:r.f,c:r.c,kind:'Блюдо'}));
+ HFOODS=[...products,...recipes];box.innerHTML=HFOODS.map((x,i)=>`<button class="row" data-health="pick-food" data-index="${i}"><span class="rl"><b>${esc(x.name)}</b><div>${x.kind} · ${x.grams} г</div></span><span class="chev">${I.chev}</span></button>`).join('');
+}
 function hEditor(entry){
- const e=entry||{name:'',grams:100,kcal:0,p:0,f:0,c:0},id=e.id||'',factor=e.source==='photo';
- openSheet(`<div id="health-editor" data-entry="${id}" data-source="${e.source||'manual'}"><div class="shead"><h2 class="lt">${id?'Изменить запись':'Добавить блюдо'}</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div>
- ${factor?'<p class="health-notice">Оценка по фотографии приблизительна. Уточните вес, масло, соусы и состав. Значения ниже указаны на всю порцию.</p>':'<p class="foot">Впишите значения с упаковки или из рецепта на всю съеденную порцию.</p>'}
- <label class="lbl" for="h-name">Название</label><input id="h-name" class="field" maxlength="120" value="${esc(e.name)}" placeholder="Например, рис с курицей">
- <div class="health-editor-grid">${[['grams','Вес порции, г'],['kcal','Калории, ккал'],['p','Белки, г'],['f','Жиры, г'],['c','Углеводы, г']].map(([k,n])=>`<label><span class="mini">${n}</span><input class="field" id="h-${k}" type="number" min="${k==='grams'?1:0}" max="${k==='grams'?5000:k==='kcal'?10000:1500}" step="0.1" inputmode="decimal" value="${e[k]}"></label>`).join('')}</div>
- <p class="foot">${factor?'При изменении веса значения порции пересчитываются пропорционально. Все поля можно исправить вручную.':''}</p><p id="health-edit-error" class="health-error" role="alert"></p><button class="btn go" data-health="save">Сохранить в дневник</button>${id?'<button class="btn soft" data-health="delete">Удалить запись</button>':''}</div>`);
- let previous=+e.grams;
- document.getElementById('h-grams').onchange=event=>{const weight=+event.target.value;if(factor&&weight>0&&previous>0){for(const k of ['kcal','p','f','c']){const field=document.getElementById('h-'+k);field.value=Math.round(+field.value*weight/previous*10)/10}}previous=weight};
+ const e=entry||{name:'',grams:100,kcal:TabiPlans.has('foodCalculation')?'':0,p:0,f:0,c:0},id=e.id||'',factor=e.source==='photo';
+ HEDIT_BASE=entry?{...e}:null;HGRAMS_EDITED=!!entry;HFOODS=[];
+ openSheet(`<div id="health-editor" data-entry="${id}" data-source="${e.source||'manual'}"><div class="shead"><h2 class="lt">${id?'Изменить запись':'Добавить еду'}</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div>
+ <label class="lbl" for="h-name">Блюдо или продукт</label><input id="h-name" class="field" maxlength="120" autocomplete="off" value="${esc(e.name)}" placeholder="Например, овсянка"><div id="health-food-choices" class="list manual-food-choices"></div>
+ <label class="lbl" for="h-grams">Вес порции, г</label><input class="field" id="h-grams" type="number" min="1" max="5000" step="0.1" inputmode="decimal" value="${e.grams}">
+ <details class="manual-nutrients" ${entry?'open':''}><summary>Калории и БЖУ<span class="chev">${I.chev}</span></summary><div class="health-editor-grid">${[['kcal','Калории, ккал'],['p','Белки, г'],['f','Жиры, г'],['c','Углеводы, г']].map(([k,n])=>`<label><span class="mini">${n}</span><input class="field" id="h-${k}" type="number" min="0" max="${k==='kcal'?10000:1500}" step="0.1" inputmode="decimal" value="${e[k]}"></label>`).join('')}</div></details>
+ <p class="foot" id="food-entry-hint">${entry?'Значения на всю порцию.':TabiPlans.has('foodCalculation')?'Выберите вариант из поиска или укажите калории.':'Укажите название и вес. Калории и БЖУ можно вписать вручную.'}</p>${!TabiPlans.has('foodCalculation')?TabiPlans.offer('foodCalculation'):''}<p id="health-edit-error" class="health-error" role="alert"></p><button class="btn go" data-health="save">Добавить в дневник</button>${id?'<button class="btn soft" data-health="delete">Удалить запись</button>':''}</div>`);
+ document.getElementById('h-name').oninput=e=>{if(HEDIT_BASE?.picked&&e.target.value!==HEDIT_BASE.name){HEDIT_BASE=null;for(const k of ['kcal','p','f','c'])document.getElementById('h-'+k).value=k==='kcal'?'':0}hFoodSuggest(e.target.value)};
+ document.getElementById('h-grams').oninput=()=>{HGRAMS_EDITED=true;hScaleEditor()};
+ for(const k of ['kcal','p','f','c'])document.getElementById('h-'+k).oninput=()=>{const grams=+document.getElementById('h-grams').value;if(grams>0)HEDIT_BASE=Object.fromEntries(['kcal','p','f','c'].map(x=>[x,+document.getElementById('h-'+x).value]).concat([['grams',grams]]))};
 }
 async function hOpenPhoto(){
+ const opening=++HREQUEST;
+ if(!TabiPlans.snapshot().testing){openSheet(`<div id="plan-check"><div class="shead"><h2 class="lt">Фото-скан</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div><p role="status">Проверяем тариф…</p></div>`);const verified=await TabiPlans.refresh();if(opening!==HREQUEST||!document.getElementById('plan-check'))return;if(!verified){TabiPlans.show('scanner');return}}
+ if(!TabiPlans.snapshot().allowed){TabiPlans.show('scanner');return}
+
  if(S.tab==='home')hSetDate(dkey(S.day)<=hToday()?dkey(S.day):hToday());
  ++HREQUEST;HXHR?.abort();HBUSY=false;HSCAN=null;HIMAGE=null;HREADY=null;
  openSheet(`<div id="health-scanner"><div class="shead"><h2 class="lt">Сканер еды</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div><p class="foot scan-intro">Снимите блюдо целиком при хорошем свете.</p>
@@ -81,7 +96,7 @@ async function hOpenPhoto(){
  <section id="scan-progress" class="scan-progress" hidden aria-label="Этапы обработки фото"><div class="scan-progress-head"><div><span id="scan-progress-label">Готовим фото</span><b id="scan-percent">0%</b></div><span id="scan-progress-icon" class="scan-progress-icon">${I.camera}</span></div><div class="scan-track" id="scan-track" role="progressbar" aria-label="Подготовка фото" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="scan-progress-fill"></i></div></section><p id="health-scan-status" class="health-status" role="status" aria-live="polite">Проверяем подключение…</p><button class="btn go" id="health-analyze" data-health="analyze" disabled>Оценить калории и БЖУ</button><div id="health-scan-result" aria-live="polite"></div><button class="btn soft" data-health="manual">Внести вручную</button></div>`);
  const scanner=document.getElementById('health-scanner');
  if(location.protocol==='file:'){hScanStatus('Для ИИ откройте приложение через локальный сервер. Ручной дневник работает и здесь.');return}
- try{const res=await fetch(hApi('api/health'),{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!res.ok)throw Error();const data=await res.json();if(document.getElementById('health-scanner')!==scanner)return;HREADY=data.enabled===true;hScanStatus(HREADY?'Выберите фото и нажмите «Оценить калории и БЖУ».':'Распознавание ещё не подключено. Можно внести блюдо вручную.');hUpdateAnalyze()}catch(e){if(document.getElementById('health-scanner')!==scanner)return;HREADY=false;hScanStatus('Не удалось подключиться к распознаванию. Попробуйте открыть сканер ещё раз.')}
+ HREADY=TabiPlans.snapshot().allowed;hScanStatus(HREADY?'Выберите фото и нажмите «Оценить калории и БЖУ».':'Сканер недоступен.');hUpdateAnalyze();
 }
 function hScanStatus(text){const el=document.getElementById('health-scan-status');if(el)el.textContent=text}
 function hUpdateAnalyze(){const b=document.getElementById('health-analyze');if(b)b.disabled=HBUSY||!HREADY||!HIMAGE;const scanner=document.getElementById('health-scanner');scanner?.classList.toggle('is-processing',HBUSY);scanner?.classList.toggle('has-result',!!HSCAN);if(b)b.hidden=HBUSY||!!HSCAN}
@@ -106,7 +121,7 @@ async function hLoadPhoto(file){
  }catch(e){if(request===HREQUEST){hProgress('error',0);hScanStatus('Не удалось прочитать изображение. Попробуйте другую фотографию.')}}
 }
 function hUpload(payload,token,request){return new Promise((resolve,reject)=>{
- const xhr=new XMLHttpRequest();HXHR=xhr;xhr.open('POST',hApi('api/health/analyze'));xhr.setRequestHeader('Content-Type','application/json');xhr.setRequestHeader('X-Korzinka-Token',token);xhr.timeout=60000;
+ const xhr=new XMLHttpRequest();HXHR=xhr;xhr.open('POST',hApi('api/health/analyze'));xhr.setRequestHeader('Content-Type','application/json');xhr.setRequestHeader('X-Korzinka-Token',token);for(const [key,value] of Object.entries(TabiPlans.headers()))xhr.setRequestHeader(key,value);xhr.timeout=60000;
  xhr.upload.onprogress=e=>{if(request===HREQUEST&&e.lengthComputable)hProgress('upload',e.loaded/e.total*100)};
  xhr.upload.onload=()=>{if(request===HREQUEST)hProgress('analyze',100)};
  xhr.onload=()=>{try{const data=JSON.parse(xhr.responseText);if(xhr.status<200||xhr.status>=300)throw Error(data.error||'Не удалось обработать фото.');resolve(data)}catch(e){reject(e)}};
@@ -116,11 +131,11 @@ function hUpload(payload,token,request){return new Promise((resolve,reject)=>{
 async function hAnalyze(){
  if(HBUSY||!HIMAGE||!HREADY)return;
  HBUSY=true;hUpdateAnalyze();hProgress('upload',0);hScanStatus('Оцениваем состав и порцию…');const request=HREQUEST,photo=HIMAGE,note=document.getElementById('health-note').value;
- try{const tokenRes=await fetch(hSessionPath(),{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!tokenRes.ok)throw Error('Не удалось подтвердить подключение. Обновите страницу.');const {token}=await tokenRes.json();if(request!==HREQUEST||!document.getElementById('health-scanner'))return;const data=await hUpload({image:photo,note,consent:true},token,request);if(request!==HREQUEST||!document.getElementById('health-scanner'))return;if(!data.is_food){hProgress('error',0);hScanStatus(data.message);return}
+ try{let data;if(TabiPlans.snapshot().testing){TabiPlans.consumeTest();data={is_food:true,items:[{name:'Тестовая порция',grams:200,kcal:300,p:15,f:10,c:37.5}],notes:'Локальный тест: фото не отправлялось, значения демонстрационные.'}}else{const access=await TabiPlans.refresh();if(!access)throw Error('Не удалось проверить тариф. Попробуйте позже.');if(!TabiPlans.snapshot().allowed){TabiPlans.show('scanner');return}if(request!==HREQUEST||!document.getElementById('health-scanner'))return;data=await hUpload({image:photo,note,consent:true},access.token,request);await TabiPlans.refresh()}if(request!==HREQUEST||!document.getElementById('health-scanner'))return;if(!data.is_food){hProgress('error',0);hScanStatus(data.message);return}
  if(!Array.isArray(data.items)||!data.items.length||data.items.some(x=>typeof x.name!=='string'||['grams','kcal','p','f','c'].some(k=>!Number.isFinite(x[k])||x[k]<0)))throw Error('Сервис вернул непонятную оценку.');
  HSCAN={source:'photo',items:data.items.map(x=>({...x})),notes:data.notes||''};hScanTotals();hRenderResult();hProgress('done',100);hScanStatus('');
 
- }catch(e){if(request===HREQUEST){hProgress('error',0);hScanStatus(e.name==='TimeoutError'?'Сервис долго отвечает. Попробуйте позже.':e.message||'Не удалось связаться с ИИ.')}}finally{if(request===HREQUEST){HBUSY=false;hUpdateAnalyze()}}
+ }catch(e){if(request===HREQUEST){hProgress('error',0);hScanStatus(e.name==='TimeoutError'?'Сервис долго отвечает. Попробуйте позже.':e.message||'Не удалось связаться с ИИ.')}}finally{if(!TabiPlans.snapshot().testing)TabiPlans.refresh();if(request===HREQUEST){HBUSY=false;hUpdateAnalyze()}}
 }
 function hScanTotals(){
  if(!HSCAN)return;HSCAN.name=HSCAN.items.length===1?HSCAN.items[0].name:'Блюдо по фото';
@@ -156,7 +171,7 @@ document.addEventListener('change',event=>{
 document.addEventListener('click',event=>{
  const b=event.target.closest('[data-health]');if(!b)return;const act=b.dataset.health;
  if(act==='photo')hOpenPhoto();
- else if(act==='photo-gallery'){hOpenPhoto();document.getElementById('health-gallery')?.click()}
+ else if(act==='photo-gallery')hOpenPhoto();
  else if(act==='camera'||act==='gallery')document.getElementById('health-'+act)?.click();
  else if(act==='unmark'){
   const mi=S.family.indexOf(hPerson()),key=HDATE+'|'+mi,before=S.ate,value=b.dataset.value;
@@ -165,6 +180,9 @@ document.addEventListener('click',event=>{
   try{save();hRefresh()}catch(e){S.ate=before;toast('Не удалось сохранить. Попробуйте ещё раз.')}
  }
  else if(act==='manual'){++HREQUEST;hEditor()}
+ else if(act==='pick-food'){
+  if(!TabiPlans.has('foodCalculation'))return;const food=HFOODS[+b.dataset.index];if(!food)return;HEDIT_BASE={...food,picked:true};document.getElementById('h-name').value=food.name;if(!HGRAMS_EDITED)document.getElementById('h-grams').value=food.grams;hScaleEditor();document.getElementById('health-food-choices').innerHTML='';document.getElementById('food-entry-hint').textContent='КБЖУ рассчитаны по выбранной порции.';
+ }
  else if(act==='analyze')hAnalyze();
  else if(act==='add-photo')hAddScan();
  else if(act==='remove-ingredient'&&HSCAN){if(HSCAN.items.length>1){HSCAN.items.splice(+b.dataset.index,1);hScanTotals();hRenderResult()}}
@@ -177,7 +195,7 @@ document.addEventListener('click',event=>{
   const form=document.getElementById('health-editor');if(!form)return;const id=form.dataset.entry;
   if(act==='delete'){if(hSave(HLOG.filter(x=>x.id!==id))){closeSheet();hRefresh()}return}
   const entry={id:id||crypto.randomUUID(),member:hPerson().healthId,date:HDATE,source:form.dataset.source,name:document.getElementById('h-name').value.trim()};
-  for(const k of ['grams','kcal','p','f','c']){const input=document.getElementById('h-'+k);if(input.value===''||!input.checkValidity()){document.getElementById('health-edit-error').textContent='Проверьте вес и пищевую ценность порции.';input.focus();return}entry[k]=+input.value}
+  for(const k of ['grams','kcal','p','f','c']){const input=document.getElementById('h-'+k);if(input.value===''||!input.checkValidity()){document.getElementById('health-edit-error').textContent='Проверьте вес и пищевую ценность порции.';const details=input.closest('details');if(details)details.open=true;input.focus();return}entry[k]=+input.value}
   if(!entry.name){document.getElementById('health-edit-error').textContent='Добавьте название блюда.';return}
   if(hSave([...HLOG.filter(x=>x.id!==id),entry])){closeSheet();hRefresh();toast('Добавлено в дневник')}
  }
