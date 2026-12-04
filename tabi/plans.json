@@ -23,12 +23,14 @@
         "priceWatch": false
       },
       "highlights": [
+        "Для одного человека",
         "Сравнение цен и выбор магазинов",
         "Бюджет и умная корзина",
         "Меню на неделю из 40 рецептов",
         "Ручной дневник"
       ],
-      "maxPlanningDays": 7
+      "maxPlanningDays": 7,
+      "maxFamilyMembers": 1
     },
     "medium": {
       "name": "Меню и бюджет",
@@ -47,6 +49,7 @@
         "priceWatch": true
       },
       "highlights": [
+        "Семья до 10 человек",
         "Всё из бесплатного тарифа",
         "Любимые товары и замены",
         "Сохранение и повтор закупки с учётом запасов",
@@ -54,7 +57,8 @@
         "300 рецептов, планирование до месяца",
         "Команды iPhone и 50 фото-сканов"
       ],
-      "maxPlanningDays": 30
+      "maxPlanningDays": 30,
+      "maxFamilyMembers": 10
     },
     "maximum": {
       "name": "Про + Сканер",
@@ -73,10 +77,12 @@
         "priceWatch": true
       },
       "highlights": [
+        "Семья до 10 человек",
         "Всё из «Меню и бюджет»",
         "150 фото-сканов в месяц — для частого использования"
       ],
-      "maxPlanningDays": 30
+      "maxPlanningDays": 30,
+      "maxFamilyMembers": 10
     }
   },
   "catalogMealOrder": [

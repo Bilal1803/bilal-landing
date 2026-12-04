@@ -538,6 +538,7 @@ function settlePantry(old){
 let MOVED=null; // что перенесли в «Что есть дома» при последней сборке (для подсказки)
 function generate(reseed){
   if(!TabiPlans.require('menu'))return false;
+  if(!TabiPlans.canPlanFamily(S.family.length)){TabiPlans.show('family');return false;}
   // #FREE_CORE — существующий длинный план сохраняется, новая сборка учитывает тариф.
   S.days=TabiPlans.planningDays(S.days);
   if(!activeStores().length){toast('Включите хотя бы один магазин','shopping_cart');return false}
@@ -940,7 +941,7 @@ function pFamily(){
     <div class="g2" style="margin-top:10px">
       <label><span class="mini">Активность</span><select class="field" data-f="${i}" data-k="act">${o(m.act,[[1.2,'Сидячая'],[1.375,'Лёгкая'],[1.55,'Средняя'],[1.725,'Высокая']])}</select></label>
       <label><span class="mini">Цель</span><select class="field" data-f="${i}" data-k="goal">${o(m.goal,[['keep','Держать вес'],['lose','Похудеть'],['gain','Набрать']])}</select></label></div>
-    <button type="button" class="mk tap" id="kc${i}" data-act="kbju" data-v="${i}" aria-label="Изменить норму КБЖУ">${kcLine(m,t)}</button></div>`}).join('')+`<button class="add tap" data-act="addMember">${I.plus} Добавить человека</button>`+
+    <button type="button" class="mk tap" id="kc${i}" data-act="kbju" data-v="${i}" aria-label="Изменить норму КБЖУ">${kcLine(m,t)}</button></div>`}).join('')+`<p class="foot">${S.family.length} из ${TabiPlans.familyLimit()} участников${S.family.length>TabiPlans.familyLimit()?' · Для нового меню выберите подходящий тариф или уменьшите состав семьи.':''}</p><button class="add tap" data-act="addMember">${I.plus} Добавить человека</button>`+
   (S.family.length>1?`<span class="lbl" style="margin-top:18px">Как готовите</span>${seg('cook',S.cook==='sep'?'sep':'shared',[['shared','Общие блюда'],['sep','Каждому своё']])}
   <div class="note" style="margin-top:8px">${S.cook==='sep'?'У каждого своё меню под его цель. Кто худеет, получит больше белка и меньше жира, кто набирает, сытнее.':'Одно блюдо на всех, но у каждого своя порция в граммах под его калории и цель.'}</div>`:'');
 }
@@ -1561,7 +1562,7 @@ const A={
     if(!off)toast('Больше не предложим: '+rs.length+' '+plural(rs.length,'блюдо','блюда','блюд'),'sparkles')},
   nodishR:a=>{const id=a.dataset.v,was=(S.nodish||[]).includes(id);S.nodish=toggleIn(S.nodish||[],id);markDirty();
     if(!was){closeSheet();if(S.plan&&S.tab!=='profile')generate(false);render(true);toast('Больше не предложим «'+RID[id].n+'»','sparkles')}else{sheetRecipe(id);render(true)}},
-  addMember:()=>{S.family.push({name:'',sex:'f',age:30,weight:62,height:165,act:1.375,goal:'keep'});markDirty();rerenderBody();
+  addMember:()=>{if(!TabiPlans.canAddMember(S.family.length)){TabiPlans.show('family');return}S.family.push({name:'',sex:'f',age:30,weight:62,height:165,act:1.375,goal:'keep'});markDirty();rerenderBody();
     const ins=document.querySelectorAll('[data-k=name]');ins[ins.length-1]?.focus()},
   /* удаление человека — только после подтверждения; последнего удалить нельзя */
   delMember:a=>{const i=+a.dataset.v,m=S.family[i];if(!m)return;
