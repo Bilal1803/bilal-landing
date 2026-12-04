@@ -137,12 +137,12 @@ async function setHome(lat,lon,props){
     if(!town)return;
     ++GNEAR;GBUSY=false;
     S.home={scope:'city',lat:Number.isFinite(lat)?lat:null,lon:Number.isFinite(lon)?lon:null,label:town,town,city:cityOf({...props,city:town}),region:props.region||props.state||''};
-    S.city=S.home.city;S.near=null;S.cityPresence=null;S.dlvOn={};markDirty();rerenderBody();refreshPrices();await findCityStores();return;
+    S.city=S.home.city;S.near=null;S.cityPresence=null;S.dlvOn={};markBasketChanged();rerenderBody();refreshPrices();await findCityStores();return;
   }
   if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
   S.home={lat:+lat.toFixed(5),lon:+lon.toFixed(5),label:addrLabel(props),city:cityOf(props),
     town:props.city||props.town||props.village||'',region:props.region||props.state||''};
-  S.city=S.home.city;S.near=null;S.cityPresence=null;S.dlvOn={};GBUSY=true;markDirty();rerenderBody();refreshPrices();
+  S.city=S.home.city;S.near=null;S.cityPresence=null;S.dlvOn={};GBUSY=true;markBasketChanged();rerenderBody();refreshPrices();
   await findNear();
 }
 /* Unknown towns need positive map evidence; never substitute the nationwide list. */
@@ -162,7 +162,7 @@ async function findCityStores(){
   for(const id of CITY[town]?.s||[])if(ST(id)!=='dlv')found.add(id);
   S.cityPresence={town,stores:[...found],date:new Date().toISOString().slice(0,10)};
  }catch(e){if(request!==GNEAR||S.home!==home)return;S.cityPresence={town,stores:[],error:true}}
- finally{clearTimeout(timer);if(request===GNEAR&&S.home===home){GBUSY=false;markDirty();rerenderBody()}}
+ finally{clearTimeout(timer);if(request===GNEAR&&S.home===home){GBUSY=false;markBasketChanged();rerenderBody()}}
 }
 /* ближайший магазин каждой сети в радиусе NEAR_R.
    Основной источник — своя база stores/<квадрат>.json (собирает parser/build_stores.py раз в месяц);
@@ -204,7 +204,7 @@ async function findNear(){
     if(!current())return;
     S.near=near;S.nearAt=new Date().toISOString().slice(0,10);
   }catch(e){if(!current())return;S.near=null}
-  GBUSY=false;markDirty();rerenderBody();
+  GBUSY=false;markBasketChanged();rerenderBody();
 }
 /* геопозиция телефона: только по нажатию кнопки */
 function geoLocate(){

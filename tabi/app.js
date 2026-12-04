@@ -40,7 +40,7 @@ const I={
 const DEF={budget:5000,days:7,city:'Москва',maxStores:2,snack:true,cook:'shared',prep:1,prepB:false,home:null,near:null,cityPresence:null,storeMode:'price',storeOrder:[],stores:{magnit:true,dixy:true,pyat:true,chizhik:true,svetofor:true,perek:true,vkusvill:true,azbuka:true,samokat:true,lavka:true,ozon:true,lenta:true,auchan:true,metro:true},tiers:{eco:true,mid:true,dlv:true,prem:false},
   family:[{name:'Я',sex:'m',age:30,weight:75,height:178,act:1.375,goal:'keep'}],
   ate:{},prefs:{},dislikes:[],likes:[],nodish:[],eatOff:[],baseOut:[],hideApprox:false,halalMode:'mark',productChoice:'economy',productBrands:'',kit:{stove:true,oven:true,mc:false,air:false,blender:false,micro:false},pantry:{sol:1000,sahar:500},prices:{},seed:1,
-  onb:false,plan:null,bought:{},paid:{},shopMode:false,day:0,member:0,tab:'home',rf:'all',rs:'def',dirty:false};
+  onb:false,plan:null,bought:{},paid:{},shopMode:false,day:0,member:0,tab:'home',rf:'all',rs:'def',dirty:false,menuDirty:false};
 const KEY='korzinka_v2';
 let S;
 try{S=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=structuredClone(DEF)}
@@ -563,7 +563,7 @@ function generate(reseed){
   const recipeIds=new Set(p.days.flatMap(d=>d.meals.map(x=>x.rid).filter(Boolean)));
   p.recipes=Object.fromEntries([...recipeIds].map(id=>[id,structuredClone(RID[id])]));
   p.start=new Date().setHours(0,0,0,0);
-  S.plan=p;S.bought={};S.paid={};S.day=0;S.dayAt=new Date().toDateString();S.dirty=false;SH=null;save();return true;
+  S.plan=p;S.bought={};S.paid={};S.day=0;S.dayAt=new Date().toDateString();S.dirty=false;S.menuDirty=false;SH=null;save();return true;
 }
 function swapMeal(di,mi){
   const d=S.plan.days[di],x=d.meals[mi],bt=batchOf(di,mi);
@@ -957,7 +957,7 @@ function productChoiceLocks(){
 }
 function applyProductChoice(){
   FEED=TabiPriceFeed.chooseProducts(FEED,productChoiceMode(),S.productBrands,Date.now(),productChoiceLocks());
-  markDirty();rerenderBody();
+  markBasketChanged();rerenderBody();
 }
 document.addEventListener('keydown',e=>{
   const option=e.target.closest?.('[data-act="productChoice"]');
@@ -1197,7 +1197,7 @@ function applyPrices(j){
   if(!n){toast('В файле не нашлось подходящих цен','gear');return 0}
   S.priceSrc||={};
   stores.forEach(s=>S.priceSrc[s]={date:priceDate(j.date||j.updated)||new Date().toISOString().slice(0,10),how:j.source==='korzinka-collector'?'закладка':'файл'});
-  markDirty();sheetPrices();render(true);toast(`Обновлено цен: ${n}`,'money_bag');return n;
+  markBasketChanged();sheetPrices();render(true);toast(`Обновлено цен: ${n}`,'money_bag');return n;
 }
 const priceDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)?d:'';
 function readPrices(src){
@@ -1222,7 +1222,7 @@ function extPrices(d){
   const n=Object.values(prices).reduce((sum,row)=>sum+Object.keys(row).length,0);
   S.priceSrc=S.priceSrc||{};
   for(const[s,dt] of Object.entries(d.dates||{}))if(SK.includes(s)&&priceDate(dt))S.priceSrc[s]={date:dt,how:'расширение'};
-  markDirty();
+  markBasketChanged();
   if(WIZ==null&&S.onb){
     if($('.pt'))sheetPrices();
     else render(true);
@@ -1369,7 +1369,20 @@ function rerenderBody(){ // перерисовать текущий экран/�
   else if(WIZ!=null){const w=$('.wiz'),y=w?w.scrollTop:0;morph($('#wbody'),WSTEPS[WIZ].b());bindInputs();afterRender($('#wbody'));if(w)w.scrollTop=y}
   else render(true);
 }
-function markDirty(){S.likes=S.likes.filter(id=>!(S.nodish||[]).includes(id));S.dirty=!!S.plan;SH=null;save()}
+function markDirty(){S.likes=S.likes.filter(id=>!(S.nodish||[]).includes(id));S.menuDirty=S.dirty=!!S.plan;SH=null;save()}
+// #BASKET_AUTO_UPDATE — цена, товары и магазины пересчитываются без пересборки меню.
+function markBasketChanged(){
+  SH=null;
+  // Old releases marked basket switches as menu changes. Clear only a legacy
+  // flag when the existing menu still matches the people and food settings.
+  if(S.dirty&&!S.menuDirty&&S.plan&&WIZ==null&&S.tab!=='profile'){
+    const sig=a=>JSON.stringify((a||[]).map(t=>t&&[t.kcal,t.p,t.f,t.c]));
+    const validMeal=x=>{const r=plannedRecipe(S.plan,x.rid);return !x.rid||r&&!r.blocked&&kitOk(r)&&!(S.nodish||[]).includes(r.id)&&!Object.keys(r.ing).some(badProd)};
+    const valid=sig(S.plan.targets)===sig(S.family.map(target))&&(S.plan.short?.want??S.plan.days.length)===S.days&&S.plan.days.every(d=>d.meals.some(x=>x.meal==='s')===!!S.snack&&d.meals.every(validMeal));
+    if(valid)S.dirty=false;
+  }
+  save();
+}
 function autoRegen(){if(generate(false))toast(movedNote()||'Меню пересобрано под новые настройки',movedNote()?'house':'sparkles')}
 const movedNote=()=>MOVED?.length?'В «Что есть дома» перенесли: '+MOVED.slice(0,3).join(', ')+(MOVED.length>3?` и ещё ${MOVED.length-3}`:''):'';
 
@@ -1400,7 +1413,7 @@ document.addEventListener('change',e=>{
     if(v&&v!=='-'&&p==null){t.value=S.prices[pid]?.[s]??'';toast('Введите положительную цену или «-»','gear');return}
     S.prices[pid]||={};
     if(v==='')delete S.prices[pid][s];else S.prices[pid][s]=v==='-'?'-':String(p);
-    if(!Object.keys(S.prices[pid]).length)delete S.prices[pid];markDirty();render(true)}
+    if(!Object.keys(S.prices[pid]).length)delete S.prices[pid];markBasketChanged();render(true)}
   if(t.id==='priceFile'&&t.files[0]){const fr=new FileReader();fr.onload=()=>{try{applyPrices(JSON.parse(fr.result))}catch(err){toast('Не получилось прочитать файл','gear')}};fr.readAsText(t.files[0])}
 });
 
@@ -1497,16 +1510,16 @@ const A={
     m.custom=c;markDirty();closeSheet();rerenderBody();toast('Своя норма сохранена','sparkles')},
   kbjuReset:a=>{const m=S.family[+a.dataset.v];if(!m)return;delete m.custom;markDirty();closeSheet();rerenderBody();toast('Норма снова по авторасчёту','sparkles')},
   toNut:()=>{S.tab='health';save();render(true);requestAnimationFrame(()=>{const n=$('#nut');if(n)scrollTo({top:n.getBoundingClientRect().top+scrollY-12,behavior:'smooth'})})},
-  tier:a=>{const t=a.dataset.v;S.tiers[t]=!S.tiers[t];if(!TK.some(k=>S.tiers[k])){S.tiers[t]=true;toast('Нужен хотя бы один класс магазинов','shopping_cart');return}markDirty();rerenderBody()},
+  tier:a=>{const t=a.dataset.v;S.tiers[t]=!S.tiers[t];if(!TK.some(k=>S.tiers[k])){S.tiers[t]=true;toast('Нужен хотя бы один класс магазинов','shopping_cart');return}markBasketChanged();rerenderBody()},
   rmem:a=>{RMEM=a.dataset.v==='all'?null:+a.dataset.v;sheetRecipe(...RARGS)},
-  maxStores:a=>{S.maxStores=+a.dataset.v;markDirty();rerenderBody()},
+  maxStores:a=>{S.maxStores=+a.dataset.v;markBasketChanged();rerenderBody()},
   cook:a=>{S.cook=a.dataset.v;markDirty();rerenderBody()},
   days:a=>{S.days=+a.dataset.v;markDirty();rerenderBody()},
   budget:a=>{S.budget=+a.dataset.v;markDirty();rerenderBody()},
   snack:a=>{S.snack=a.checked;markDirty()},
-  storeMode:a=>{S.storeMode=a.dataset.v;markDirty();rerenderBody()},
-  storeMove:a=>{const order=orderedStores(),enabled=order.filter(id=>S.stores[id]&&S.tiers[ST(id)]),i=enabled.indexOf(a.dataset.v),j=i+Number(a.dataset.dir);if(i<0||j<0||j>=enabled.length)return;const ai=order.indexOf(enabled[i]),bi=order.indexOf(enabled[j]);[order[ai],order[bi]]=[order[bi],order[ai]];S.storeOrder=order;markDirty();rerenderBody()},
-  store:a=>{const v=a.dataset.v;S.stores[v]=a.checked;if(a.checked)S.tiers[ST(v)]=true;if(ST(v)==='dlv'&&!dlvKnown(v)){S.dlvOn=Object.assign({},S.dlvOn,{[v]:a.checked})}markDirty();rerenderBody()},
+  storeMode:a=>{S.storeMode=a.dataset.v;markBasketChanged();rerenderBody()},
+  storeMove:a=>{const order=orderedStores(),enabled=order.filter(id=>S.stores[id]&&S.tiers[ST(id)]),i=enabled.indexOf(a.dataset.v),j=i+Number(a.dataset.dir);if(i<0||j<0||j>=enabled.length)return;const ai=order.indexOf(enabled[i]),bi=order.indexOf(enabled[j]);[order[ai],order[bi]]=[order[bi],order[ai]];S.storeOrder=order;markBasketChanged();rerenderBody()},
+  store:a=>{const v=a.dataset.v;S.stores[v]=a.checked;if(a.checked)S.tiers[ST(v)]=true;if(ST(v)==='dlv'&&!dlvKnown(v)){S.dlvOn=Object.assign({},S.dlvOn,{[v]:a.checked})}markBasketChanged();rerenderBody()},
   geoLocate:()=>geoLocate(),
   retryNear:()=>{if(!GBUSY&&S.home){findNear();rerenderBody()}},
   retryCity:()=>findCityStores(),
@@ -1524,7 +1537,7 @@ const A={
     /* из корзины: продукт сразу в покупках, меню не пересобираем — меняется только список */
     if(S.tab==='basket'&&WIZ==null){SH=null;save();render(true);toast(`Добавили в покупки: ${PROD[id].n.toLowerCase()}`,'shopping_cart');return}
     markDirty();rerenderBody()},
-  hideApprox:a=>{S.hideApprox=a.checked;if(!activeStores().length){S.hideApprox=false;a.checked=false;toast('Тогда не останется ни одного магазина','shopping_cart');return}markDirty();rerenderBody()},
+  hideApprox:a=>{S.hideApprox=a.checked;if(!activeStores().length){S.hideApprox=false;a.checked=false;toast('Тогда не останется ни одного магазина','shopping_cart');return}markBasketChanged();rerenderBody()},
   nodish:a=>{S.nodish=toggleIn(S.nodish||[],a.dataset.v);markDirty();rerenderBody()},
   nodishDel:a=>{S.nodish=(S.nodish||[]).filter(x=>x!==a.dataset.v);markDirty();rerenderBody()},
   nodishAll:()=>{const{rs}=wishFind(WQ),nd=new Set(S.nodish||[]),off=rs.every(r=>nd.has(r.id));rs.forEach(r=>off?nd.delete(r.id):nd.add(r.id));S.nodish=[...nd];markDirty();rerenderBody();
@@ -1544,7 +1557,7 @@ const A={
   panAdd:()=>{const id=$('#panP').value;let v=+$('#panA').value;if(!Number.isFinite(v)||v<=0){$('#panA').focus();return}if(id==='yaytsa')v*=EGG;S.pantry[id]=(S.pantry[id]||0)+v;(S.pantryAt||={})[id]=new Date().setHours(0,0,0,0);markDirty();rerenderBody()},
   panDel:a=>{delete S.pantry[a.dataset.v];delete S.pantryAt?.[a.dataset.v];markDirty();rerenderBody()},
   prices:()=>sheetPrices(),
-  resetPrices:()=>{if(confirm('Удалить все цены, которые вы вписали вручную?')){S.prices={};markDirty();sheetPrices();render(true)}},
+  resetPrices:()=>{if(confirm('Удалить все цены, которые вы вписали вручную?')){S.prices={};markBasketChanged();sheetPrices();render(true)}},
   exportPrices:()=>{const out={};Object.keys(PROD).forEach(pid=>{out[pid]={};SK.forEach(s=>{const p=price(pid,s);if(p!=null)out[pid][s]=p})});
     const blob=new Blob([JSON.stringify({city:S.city,updated:new Date().toISOString().slice(0,10),prices:out},null,1)],{type:'application/json'});
     const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download='prices.json';l.click();URL.revokeObjectURL(l.href)},
@@ -1585,8 +1598,9 @@ document.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&e.tar
 syncToday();
 /* норма посчитана по-новому (обновили формулу или вписали свою) — меню собрано под старую: предлагаем пересобрать */
 if(S.plan&&!S.dirty){const sig=a=>JSON.stringify((a||[]).map(t=>t&&[t.kcal,t.p,t.f,t.c]));
-  if(sig(S.plan.targets)!==sig(S.family.map(target))){S.dirty=true;save()}}
+  if(sig(S.plan.targets)!==sig(S.family.map(target))){S.menuDirty=S.dirty=true;save()}}
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.plan&&S.dayAt!==new Date().toDateString()){syncToday();if(WIZ==null&&S.onb)render(true)}});
+if(S.plan&&S.dirty&&!S.menuDirty)markBasketChanged();
 let feedLoading=false,regionalTimer=null;
 async function refreshPrices(){
   if(feedLoading)return;
