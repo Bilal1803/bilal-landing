@@ -58,6 +58,34 @@
     if(count){out.regionalContext=context;out.sources[key]={scope:'delivery_catalog',regionalVerified:false,city:context.city,storeId:data.store.id,channel:'delivery',date:latest.slice(0,10),items:count,how:'Онлайн-каталог магазина',locationMode:data.locationMode};}
     return out;
   }
-  root.TabiPriceFeed={merge:merge,mergeRegional:mergeRegional,mergeFallback:mergeFallback,sameContext:sameContext};
+  // #PRODUCT_CHOICE — цена не служит оценкой качества; выбираем из реальных SKU.
+  const brandText=v=>String(v||'').toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  function chooseProducts(base,mode,brands,now,locked){
+    const out=JSON.parse(JSON.stringify(base||{}));now=now??Date.now();
+    const wanted=String(brands||'').split(/[,;\n]/).map(brandText).filter(Boolean).slice(0,10);
+    for(const [pid,stores] of Object.entries(out.observations||{}))for(const [store,current] of Object.entries(stores)){
+      if(locked?.[pid]===true||locked?.[pid]?.[store]===true)continue;
+      const pinned=locked?.[pid]?.[store];
+      const options=[current,...(Array.isArray(current.alternatives)?current.alternatives:[]),...(pinned&&typeof pinned==='object'?[pinned]:[])].filter(item=>{
+        const at=Date.parse(item?.observedAt);
+        return item&&item.scope===current.scope&&item.regionalVerified===current.regionalVerified&&item.catalogCity===current.catalogCity&&item.channel===current.channel&&item.storeId===current.storeId&&normalCity(item.city)===normalCity(current.city)&&item.latitude===current.latitude&&item.longitude===current.longitude&&Number.isFinite(at)&&at<=now&&now-at<=72*3600000&&Number.isFinite(item.per)&&item.per>0&&item.per<50000&&Number.isFinite(item.g)&&item.g>0;
+      });
+      const unique=[...new Map(options.map(item=>[JSON.stringify([item.url,item.n,item.g,item.price]),item])).values()].sort((a,b)=>a.per-b.per);
+      if(!unique.length)continue;
+      let candidates=unique;
+      if(mode==='brands'&&wanted.length){
+        for(const brand of wanted){const matching=unique.filter(item=>(' '+brandText(item.n)+' ').includes(' '+brand+' '));if(matching.length){candidates=matching;break}}
+      }
+      const selected=options.includes(pinned)?pinned:mode==='economy'||!mode?unique[0]:candidates[Math.floor(candidates.length/2)];
+      const row={...selected,alternatives:unique.map(({alternatives,...item})=>item)};
+      (out.prices||={})[pid]||={};out.prices[pid][store]=row.per;
+      ((out.names||={})[pid]||={})[store]=row.n;
+      if(typeof row.img==='string'&&row.img.startsWith('https://'))((out.images||={})[pid]||={})[store]=row.img;
+      else if(out.images?.[pid])delete out.images[pid][store];
+      out.observations[pid][store]=row;
+    }
+    return out;
+  }
+  root.TabiPriceFeed={merge:merge,mergeRegional:mergeRegional,mergeFallback:mergeFallback,sameContext:sameContext,chooseProducts:chooseProducts};
   if(typeof module!=='undefined')module.exports=root.TabiPriceFeed;
 })(globalThis);

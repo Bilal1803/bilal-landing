@@ -185,3 +185,16 @@ html{scroll-padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .basket-hero-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .basket-hero-head .k{margin:0}
 .basket-hero-head .basket-saving{position:static;font-size:11px;line-height:1.35;max-width:100%;white-space:normal}
+/* #PRODUCT_PREFERENCES — выбор ценового сегмента без оценок качества по цене. */
+.product-choice{margin-block:20px}.product-choice>.lbl{margin:0 2px 10px}
+.product-choice-options{display:grid;gap:8px}
+.product-choice-option,.product-choice-entry{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink)}
+.product-choice-option>span:first-child,.product-choice-entry>span:first-child{flex:1;min-width:0}
+.product-choice-option b,.product-choice-entry b{display:block;font-size:14px;font-weight:600;line-height:1.4}
+.product-choice-option small,.product-choice-entry small{display:block;color:var(--ink2);font-size:12px;line-height:1.5;margin-top:3px}
+.product-choice-option.on{border-color:var(--accent,var(--lime));background:color-mix(in srgb,var(--accent,var(--lime)) 8%,var(--card))}
+.product-choice-check{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;border:1px solid var(--ink3)}
+.product-choice-option.on .product-choice-check{background:var(--accent,var(--lime));color:var(--limeInk);border-color:transparent}.product-choice-check svg{width:14px;height:14px}
+.product-choice-entry{margin:14px 0}.product-choice-entry .chev{flex:none}.product-choice-entry .chev svg{width:16px;height:16px}
+.product-brand-input{display:block;margin:14px 0 10px}.product-brand-input .lbl{margin:0 2px 8px}.product-brand-input textarea{width:100%;resize:vertical;min-height:76px}
+.product-choice-option:focus-visible,.product-choice-entry:focus-visible{outline:2px solid var(--accent,var(--lime));outline-offset:3px}

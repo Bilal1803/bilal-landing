@@ -39,7 +39,7 @@ const I={
 /* ------------------------------ состояние ------------------------------ */
 const DEF={budget:5000,days:7,city:'Москва',maxStores:2,snack:true,cook:'shared',prep:1,prepB:false,home:null,near:null,cityPresence:null,storeMode:'price',storeOrder:[],stores:{magnit:true,dixy:true,pyat:true,chizhik:true,svetofor:true,perek:true,vkusvill:true,azbuka:true,samokat:true,lavka:true,ozon:true,lenta:true,auchan:true,metro:true},tiers:{eco:true,mid:true,dlv:true,prem:false},
   family:[{name:'Я',sex:'m',age:30,weight:75,height:178,act:1.375,goal:'keep'}],
-  ate:{},prefs:{},dislikes:[],likes:[],nodish:[],eatOff:[],baseOut:[],hideApprox:false,halalMode:'mark',kit:{stove:true,oven:true,mc:false,air:false,blender:false,micro:false},pantry:{sol:1000,sahar:500},prices:{},seed:1,
+  ate:{},prefs:{},dislikes:[],likes:[],nodish:[],eatOff:[],baseOut:[],hideApprox:false,halalMode:'mark',productChoice:'economy',productBrands:'',kit:{stove:true,oven:true,mc:false,air:false,blender:false,micro:false},pantry:{sol:1000,sahar:500},prices:{},seed:1,
   onb:false,plan:null,bought:{},paid:{},shopMode:false,day:0,member:0,tab:'home',rf:'all',rs:'def',dirty:false};
 const KEY='korzinka_v2';
 let S;
@@ -410,7 +410,7 @@ const SPK={};
 function storeName(pid,s){for(const nm of [S.extName,S.pasteName,feedCurrent(s)?FEED?.names:null]){const n=nm?.[pid]?.[s];if(typeof n==='string'&&n)return n}return ''}
 function storePack(pid,s){
   const row=feedCurrent(s)&&validPrice(S.prices[pid]?.[s])==null&&validPrice(S.ext?.[pid]?.[s])==null?FEED?.observations?.[pid]?.[s]:null;
-  if(['delivery_catalog','regional'].includes(row?.scope)&&Number.isFinite(row.g)&&row.g>0)return row.g;
+  if(['catalog','delivery_catalog','regional'].includes(row?.scope)&&Number.isFinite(row.g)&&row.g>0)return row.g;
   const n=storeName(pid,s),k=pid+'|'+s+'|'+n;if(k in SPK)return SPK[k];
   const P=PROD[pid],t=n.toLowerCase().replace(/(\d),(\d)/g,'$1.$2');let g=null,m;
   if(/шт/.test(P.pl)){if((m=t.match(/(\d+)\s*шт/)))g=+m[1]*P.pack/parseFloat(P.pl)}
@@ -800,6 +800,7 @@ function vBasket(){
     <div class="chips">${rec.set.filter(s=>rec.alloc[s]).map(s=>`<span>${smark(s)}${SN(s)}</span>`).join('')}<span style="padding-left:10px">Куплено ${done} из ${all}</span></div></div>
   ${shortNote(rec.total)}
   ${missingNote(rec)}
+  <button class="product-choice-entry tap" data-act="productChoices"><span><b>Подбор продуктов · ${productChoiceLabel()}</b><small>${productChoiceMode()==='economy'?'Сейчас выбираем минимальную цену':productChoiceMode()==='balanced'?'Средняя цена среди найденных вариантов':'Сначала ваши бренды'} · изменить</small></span><span class="chev">${I.chev}</span></button>
   ${all?`<div class="bact"><button class="btn ${S.shopMode?'lime':'soft'} tap" data-act="shopMode" aria-pressed="${!!S.shopMode}">${I.bag}${S.shopMode?finishShopping:deliveryBasket?'Собрать':'Я в магазине'}</button><button class="btn soft tap" data-act="share">${I.copy}Поделиться</button></div>
   ${S.shopMode?`<p class="foot">${deliveryBasket?'Добавляйте продукты в приложении сервиса доставки. Здесь отмечайте купленные товары; цену можно уточнить нажатием на неё.':'Положили в корзину, нажмите на товар. Если на ценнике другая цена, нажмите на цену и впишите свою. Остаток бюджета пересчитается.'}</p>`:''}`:''}
   ${S.shopMode?'':`<div class="ctl">${seg('maxStores',S.maxStores>2?9:S.maxStores,[[1,'1 магазин'],[2,'2 магазина'],[9,'Где дешевле']])}</div>
@@ -939,6 +940,32 @@ const BPRE=()=>({3:[1500,2000,3000,5000],5:[2000,3000,5000,8000],7:[3000,5000,80
 const BMAX=()=>S.days>=30?100000:S.days>=14?60000:40000;
 const bfmt=v=>(+v||0).toLocaleString('ru-RU').replace(/\s/g,'\u00a0');
 const bk=v=>(v/1000).toLocaleString('ru-RU')+' тыс';
+// #PRODUCT_PREFERENCES — выбор товаров доступен в корзине и первой настройке.
+const PRODUCT_CHOICES=[['economy','Экономия','Самые доступные из найденных товаров.'],['balanced','Средний сегмент','Средняя цена среди найденных вариантов.'],['brands','Свои бренды','Сначала бренды, которые вы укажете.']];
+const productChoiceMode=()=>PRODUCT_CHOICES.some(x=>x[0]===S.productChoice)?S.productChoice:'economy';
+const productChoiceLabel=()=>PRODUCT_CHOICES.find(x=>x[0]===productChoiceMode())[1];
+function productChoicePanel(){
+  return `<section class="product-choice"><div class="lbl">Какие продукты выбирать</div><div class="product-choice-options" role="radiogroup" aria-label="Подбор продуктов">${PRODUCT_CHOICES.map(([id,name,desc])=>`<button class="product-choice-option tap ${productChoiceMode()===id?'on':''}" role="radio" tabindex="${productChoiceMode()===id?0:-1}" aria-checked="${productChoiceMode()===id}" data-act="productChoice" data-v="${id}"><span><b>${name}</b><small>${desc}</small></span><span class="product-choice-check" aria-hidden="true">${productChoiceMode()===id?I.check:''}</span></button>`).join('')}</div>
+  ${productChoiceMode()==='brands'?`<label class="product-brand-input"><span class="lbl">Бренды через запятую</span><textarea class="field" data-product-brands maxlength="200" rows="2" placeholder="Например: Простоквашино, Увелка">${esc(S.productBrands||'')}</textarea></label><button class="btn soft tap" data-act="productBrandsSave">Сохранить бренды</button><p class="foot">Если бренд не найден, выберем средний по цене вариант.</p>`:''}
+  <p class="foot">Цена не определяет качество. Если найден один товар, покажем его.</p></section>`;
+}
+function sheetProductChoices(){openSheet(`<div class="shead"><h2 class="lt" style="font-size:26px">Ваш выбор продуктов</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div>${productChoicePanel()}`)}
+// #PRODUCT_CHOICE_LOCKS — сохраняем уже купленные товары и ручные цены.
+function productChoiceLocks(){
+  const locks={};for(const [pid,stores] of Object.entries(FEED?.observations||{}))for(const [store,row] of Object.entries(stores))if(S.bought[pid]||validPrice(S.prices[pid]?.[store])!=null)((locks[pid]||={})[store]=row);return locks;
+}
+function applyProductChoice(){
+  FEED=TabiPriceFeed.chooseProducts(FEED,productChoiceMode(),S.productBrands,Date.now(),productChoiceLocks());
+  markDirty();rerenderBody();
+}
+document.addEventListener('keydown',e=>{
+  const option=e.target.closest?.('[data-act="productChoice"]');
+  if(!option||!['ArrowDown','ArrowRight','ArrowUp','ArrowLeft','Home','End'].includes(e.key))return;
+  e.preventDefault();const options=[...option.closest('[role="radiogroup"]').querySelectorAll('[data-act="productChoice"]')];
+  const index=options.indexOf(option),next=e.key==='Home'?0:e.key==='End'?options.length-1:(index+(['ArrowDown','ArrowRight'].includes(e.key)?1:-1)+options.length)%options.length;
+  const value=options[next].dataset.v,modal=!!option.closest('.sheet');options[next].click();
+  (modal?document.querySelector('.sheet'):document).querySelector(`[data-act="productChoice"][data-v="${value}"]`)?.focus();
+});
 function pBudget(){
   const p=clamp((S.budget-1000)/(BMAX()-1000),0,1)*100;
   return `<div class="card" style="text-align:center;padding-top:18px">
@@ -948,6 +975,7 @@ function pBudget(){
     <div class="pills fill">${BPRE().map(v=>`<button class="pill tap ${S.budget===v?'on':''}" data-act="budget" data-v="${v}">${bk(v)}</button>`).join('')}</div></div>
   <span class="lbl ico" style="margin-left:4px"><img src="img2/ui/calendar.webp" alt="">На какой срок</span>${seg('days',S.days,[[3,'3 дня'],[5,'5 дней'],[7,'Неделя'],[14,'2 нед.'],[30,'Месяц']])}
   <span class="lbl" style="margin-left:4px">Сколько магазинов обходить</span>${seg('maxStores',S.maxStores>2?9:S.maxStores,[[1,'Один'],[2,'Два'],[9,'Сколько угодно']])}
+  ${productChoicePanel()}
   <div class="list" style="margin-top:20px"><label class="row"><span class="ri">${I.fork}</span><span class="rl">Перекус<div>Четвёртый приём пищи</div></span><input type="checkbox" class="sw" data-act="snack" ${S.snack?'checked':''}></label></div>`;
 }
 function pStores(){
@@ -1374,6 +1402,9 @@ document.addEventListener('change',e=>{
 /* ------------------------------ действия ------------------------------ */
 const toggleIn=(arr,v)=>arr.includes(v)?arr.filter(x=>x!==v):[...arr,v];
 const A={
+  productChoices:()=>sheetProductChoices(),
+  productChoice:a=>{if(!PRODUCT_CHOICES.some(x=>x[0]===a.dataset.v))return;const modal=!!a.closest('.sheet');S.productChoice=a.dataset.v;applyProductChoice();if(modal)sheetProductChoices()},
+  productBrandsSave:a=>{S.productBrands=(a.closest('.product-choice').querySelector('[data-product-brands]')?.value||'').trim().slice(0,200);applyProductChoice();toast('Бренды сохранены','shopping_cart')},
   tab:a=>{const was=S.tab;if(was===a.dataset.v){scrollTo({top:0,behavior:'smooth'});return}
     S.tab=a.dataset.v;save();if(was==='profile'&&S.dirty&&S.plan)autoRegen();
     if(S.tab==='profile')Object.keys(DK).forEach(k=>{if(k.startsWith('p:'))delete DK[k]});
@@ -1571,7 +1602,8 @@ async function refreshPrices(){
     if([lenta,auchan,perek,svetofor,lavka,pyat,...fallbacks].some(r=>r&&['pending','running'].includes(r.status)))regionalTimer=setTimeout(refreshPrices,3000);
     if(!base?.prices&&!reference?.prices)return;
     const direct=[lenta,auchan,perek,svetofor,lavka,pyat].reduce((feed,r)=>TabiPriceFeed.mergeRegional(feed,r,Object.keys(PROD),context),TabiPriceFeed.merge(base,reference,Object.keys(PROD),SK));
-    const j=fallbacks.reduce((feed,r)=>TabiPriceFeed.mergeFallback(feed,r,Object.keys(PROD),context),direct);
+    const merged=fallbacks.reduce((feed,r)=>TabiPriceFeed.mergeFallback(feed,r,Object.keys(PROD),context),direct);
+    const j=TabiPriceFeed.chooseProducts(merged,productChoiceMode(),S.productBrands,Date.now(),productChoiceLocks());
     if(!j?.prices||JSON.stringify(j)===JSON.stringify(FEED))return;
     FEED=j;SH=null;
     if(WIZ==null&&S.onb)render(true);
