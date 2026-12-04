@@ -375,11 +375,11 @@ const plannedRecipe=(plan,id)=>plan?.recipes?.[id]||RID[id];
 // #BASKET_EGG_PACKS — яйца: ближайшая целая упаковка; прочие продукты: с запасом.
 const basketPacks=(pid,buy,pack)=>buy<=0?0:pid==='yaytsa'?Math.max(1,Math.round(buy/pack)):Math.ceil(buy/pack-1e-10);
 function shopping(plan){
-  const need={};
-  plan.days.forEach(d=>{d.meals.forEach(x=>{if(!x.rid)return;const r=plannedRecipe(plan,x.rid),f=x.fac.reduce((a,b)=>a+b,0);for(const[id,g] of Object.entries(r.ing))need[id]=(need[id]||0)+g*f});
+  const need={...(plan.purchaseNeed||{})};
+  if(!plan.purchaseNeed)plan.days.forEach(d=>{d.meals.forEach(x=>{if(!x.rid)return;const r=plannedRecipe(plan,x.rid),f=x.fac.reduce((a,b)=>a+b,0);for(const[id,g] of Object.entries(r.ing))need[id]=(need[id]||0)+g*f});
     (d.extra||[]).forEach(e=>need[e.pid]=(need[e.pid]||0)+e.g)});
   const items=Object.keys(need).map(pid=>{
-    if(isBase(pid))return{pid,need:need[pid],have:need[pid],buy:0,packs:0,left:0,base:true};
+    if(isBase(pid)&&!plan.purchaseNeed)return{pid,need:need[pid],have:need[pid],buy:0,packs:0,left:0,base:true};
     const have=S.pantry[pid]||0,buy=Math.max(0,need[pid]-have),pk=PROD[pid].pack;
     const packs=basketPacks(pid,buy,pk);
     return{pid,need:need[pid],have,buy,packs,left:Math.max(0,packs*pk-buy)};
@@ -403,7 +403,7 @@ function shopping(plan){
   const recommended=(S.maxStores==1?bestSingle:S.maxStores==2?best([...singles,...pairs]):S.storeMode==='priority'?best([...singles,...pairs,...st.map((_,i)=>costFor(st.slice(0,i+1))),all]):all)||all;
   return{items,toBuy,offers,singles,bestSingle,bestPair,all,recommended};
 }
-const shop=()=>SH||(SH=S.plan?shopping(S.plan):null);
+const shop=()=>SH||(SH=S.repeatPurchase?shopping({days:[],purchaseNeed:S.repeatPurchase.need}):S.plan?shopping(S.plan):null);
 /* фасовка в магазине: вес из названия найденного товара («Томатная паста Кухмастер 480г» → 480 г).
    Цены у нас хранятся за НАШУ упаковку (сборщики пересчитывают), поэтому цена пачки магазина = цена × вес / наша упаковка.
    Нет веса в названии (картофель на развес) или вес странный — считаем нашей упаковкой. */
@@ -567,7 +567,7 @@ function generate(reseed){
   const recipeIds=new Set(p.days.flatMap(d=>d.meals.map(x=>x.rid).filter(Boolean)));
   p.recipes=Object.fromEntries([...recipeIds].map(id=>[id,structuredClone(RID[id])]));
   p.start=new Date().setHours(0,0,0,0);
-  S.plan=p;S.bought={};S.paid={};S.day=0;S.dayAt=new Date().toDateString();S.dirty=false;S.menuDirty=false;SH=null;save();return true;
+  delete S.repeatPurchase;S.plan=p;S.bought={};S.paid={};S.day=0;S.dayAt=new Date().toDateString();S.dirty=false;S.menuDirty=false;SH=null;save();return true;
 }
 function swapMeal(di,mi){
   const d=S.plan.days[di],x=d.meals[mi],bt=batchOf(di,mi);
@@ -716,7 +716,7 @@ function vHome(){
   ${planOver()?`<div class="banner"><div class="t">Меню закончилось ${dayDate(S.plan.days.length-1).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}. Собрать на ${per}?</div><button data-act="fab">Собрать</button></div>`
    :S.dirty?`<div class="banner"><div class="t">Настройки изменились. Пересобрать меню?</div><button data-act="regen">Обновить</button></div>`:''}
   <button class="hero tap" data-act="tab" data-v="basket">
-    <div class="k">Корзина на ${per}</div>
+    <div class="k">${S.repeatPurchase?'Повтор: '+esc(S.repeatPurchase.name):'Корзина на '+per}</div>
     ${S.budget?`<span class="badge dark corner">${Math.round(pct*100)}% бюджета</span>`:''}
     <div class="big"><span class="cn" data-ck="sumH" data-n="${tot}">${rubN(tot)}</span><small>₽</small></div>
     <div class="sub">${spent>0?`потрачено ${rub(spent)} · `:''}${left>=0?`из ${rub(S.budget)} · останется <b>${rub(left)}</b>`:`<b>Не хватает ${rub(-left)}</b>`}</div>
@@ -788,7 +788,7 @@ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function vBasket(){
   if(!TabiPlans.has('budget'))return TabiPlans.basicBasket();
   // #BASKET_SAVINGS — экономия относительно самой дорогой полной корзины.
-  if(!S.plan)return vHome();
+  if(!S.plan&&!S.repeatPurchase)return vHome();
   const sh=shop(),rec=sh.recommended,st=activeStores(),tot=effTotal(rec);
   const singles=sh.singles.slice().sort((a,b)=>a.missing.length-b.missing.length||a.total-b.total);
   const complete=singles.filter(s=>!s.missing.length);
@@ -808,6 +808,7 @@ function vBasket(){
     <div class="chips">${rec.set.filter(s=>rec.alloc[s]).map(s=>`<span>${smark(s)}${SN(s)}</span>`).join('')}<span style="padding-left:10px">Куплено ${done} из ${all}</span></div></div>
   ${shortNote(rec.total)}
   ${missingNote(rec)}
+  ${typeof ShoppingPlus!=='undefined'?ShoppingPlus.toolbar():''}
   <button class="product-choice-entry tap" data-act="productChoices"><span><b>Подбор продуктов · ${productChoiceLabel()}</b><small>${productChoiceMode()==='economy'?'Сейчас выбираем минимальную цену':productChoiceMode()==='balanced'?'Средняя цена среди найденных вариантов':'Сначала ваши бренды'} · изменить</small></span><span class="chev">${I.chev}</span></button>
   ${all?`<div class="bact"><button class="btn ${S.shopMode?'lime':'soft'} tap" data-act="shopMode" aria-pressed="${!!S.shopMode}">${I.bag}${S.shopMode?finishShopping:deliveryBasket?'Собрать':'Я в магазине'}</button><button class="btn soft tap" data-act="share">${I.copy}Поделиться</button></div>
   ${S.shopMode?`<p class="foot">${deliveryBasket?'Добавляйте продукты в приложении сервиса доставки. Здесь отмечайте купленные товары; цену можно уточнить нажатием на неё.':'Положили в корзину, нажмите на товар. Если на ценнике другая цена, нажмите на цену и впишите свою. Остаток бюджета пересчитается.'}</p>`:''}`:''}
@@ -964,7 +965,7 @@ function productChoiceLocks(){
   const locks={};for(const [pid,stores] of Object.entries(FEED?.observations||{}))for(const [store,row] of Object.entries(stores))if(S.bought[pid]||validPrice(S.prices[pid]?.[store])!=null)((locks[pid]||={})[store]=row);return locks;
 }
 function applyProductChoice(){
-  FEED=TabiPriceFeed.chooseProducts(FEED,productChoiceMode(),S.productBrands,Date.now(),productChoiceLocks());
+  FEED=TabiPriceFeed.chooseProducts(FEED,productChoiceMode(),S.productBrands,Date.now(),productChoiceLocks(),typeof ShoppingPlus!=='undefined'?ShoppingPlus.preferences():{});
   markBasketChanged();rerenderBody();
 }
 document.addEventListener('keydown',e=>{
@@ -1111,6 +1112,7 @@ function vProfile(){
   return `<div class="screen profile-screen"><div class="top"><div class="who"><span>Семья, бюджет, магазины</span><b class="lt">Профиль</b></div><img class="brand-signature" src="brand/tabi-wordmark.svg" alt="tabi"></div>
   ${TabiPersonal.profileCard(S.family[0])}
   ${TabiPlans.card()}
+  <div class="list"><button class="row" data-plus="open"><span class="ri">${I.cart}</span><span class="rl">Мои покупки<div>Любимые товары, повтор закупки и цены</div></span><span class="chev">${I.chev}</span></button></div>
   ${TabiPlans.shopping().length?'<button class="btn soft" data-plan="basic-list">Мой список продуктов</button>':''}
   <section class="settings-group" aria-labelledby="settings-main-title"><h2 class="settings-group-title" id="settings-main-title">Основное</h2><div class="settings-list">
   ${sec('Семья',pFamily(),'fam',false,S.family.length+' '+plural(S.family.length,'человек','человека','человек'),'family')}
@@ -1378,6 +1380,7 @@ function render(keepScroll){ resub();
   if(S.tab==='home')centerDay(false);
   afterRender(app);
   TabiPlans.updateLabels();
+  if(typeof ShoppingPlus!=='undefined')ShoppingPlus.checkPrices();
 }
 function rerenderBody(){ // перерисовать текущий экран/шаг без прыжка прокрутки
   if(WIZ!=null&&WPV)render();
@@ -1471,7 +1474,7 @@ const A={
     const done=Object.values(rec.alloc).flat().filter(i=>S.bought[i.pid]).length;
     const txt=`Список покупок\n\n${L.join('\n\n')}\n\nПримерно ${rub(effTotal(rec)-spentNow(rec))}${done?` · уже куплено ${done} ${plural(done,'товар','товара','товаров')}`:''}`.replace(/\u00a0/g,' ');
     if(navigator.share)navigator.share({title:'Список покупок',text:txt}).catch(e=>{if(e?.name!=='AbortError')copyTxt(txt)});else copyTxt(txt)},
-  dlvList:a=>{const s=a.dataset.v,sh=shop(),rec=sh.recommended;
+  dlvList:a=>{if(typeof ShoppingPlus!=='undefined'&&TabiPlans.has('repeatShopping')){ShoppingPlus.delivery(a.dataset.v,!!a.dataset.all);return}const s=a.dataset.v,sh=shop(),rec=sh.recommended;
     const list=(a.dataset.all?sh.toBuy:(rec.alloc[s]||[])).filter(i=>!S.bought[i.pid]);
     openSheet(`<div class="shead"><h2 class="lt" style="font-size:26px">${smark(s)} ${SN(s)}</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div>
     <p class="note" style="margin-bottom:12px">Корзину целиком сервисы принять не умеют. Нажмите на товар, откроется поиск ${DLV_IN[s]}, добавьте нужное в корзину там и вернитесь сюда. Купленное отмечайте в «Корзине».</p>
@@ -1639,7 +1642,7 @@ async function refreshPrices(){
     if(!base?.prices&&!reference?.prices)return;
     const direct=[lenta,auchan,perek,svetofor,lavka,pyat].reduce((feed,r)=>TabiPriceFeed.mergeRegional(feed,r,Object.keys(PROD),context),TabiPriceFeed.merge(base,reference,Object.keys(PROD),SK));
     const merged=fallbacks.reduce((feed,r)=>TabiPriceFeed.mergeFallback(feed,r,Object.keys(PROD),context),direct);
-    const j=TabiPriceFeed.chooseProducts(merged,productChoiceMode(),S.productBrands,Date.now(),productChoiceLocks());
+    const j=TabiPriceFeed.chooseProducts(merged,productChoiceMode(),S.productBrands,Date.now(),productChoiceLocks(),typeof ShoppingPlus!=='undefined'?ShoppingPlus.preferences():{});
     if(!j?.prices||JSON.stringify(j)===JSON.stringify(FEED))return;
     FEED=j;SH=null;
     if(WIZ==null&&S.onb)render(true);

@@ -60,7 +60,7 @@
   }
   // #PRODUCT_CHOICE — цена не служит оценкой качества; выбираем из реальных SKU.
   const brandText=v=>String(v||'').toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-  function chooseProducts(base,mode,brands,now,locked){
+  function chooseProducts(base,mode,brands,now,locked,preferences){
     const out=JSON.parse(JSON.stringify(base||{}));now=now??Date.now();
     const wanted=String(brands||'').split(/[,;\n]/).map(brandText).filter(Boolean).slice(0,10);
     for(const [pid,stores] of Object.entries(out.observations||{}))for(const [store,current] of Object.entries(stores)){
@@ -76,7 +76,8 @@
       if(mode==='brands'&&wanted.length){
         for(const brand of wanted){const matching=unique.filter(item=>(' '+brandText(item.n)+' ').includes(' '+brand+' '));if(matching.length){candidates=matching;matchedBrand=true;break}}
       }
-      const selected=options.includes(pinned)?pinned:mode==='economy'||!mode?unique[0]:matchedBrand?candidates[0]:candidates[Math.floor(candidates.length/2)];
+      const preference=preferences?.[pid],favorite=preference&&unique.find(item=>brandText(item.n)===brandText(preference.n)&&item.g===preference.g);
+      const selected=options.includes(pinned)?pinned:favorite?favorite:mode==='economy'||!mode?unique[0]:matchedBrand?candidates[0]:candidates[Math.floor(candidates.length/2)];
       const row={...selected,alternatives:unique.map(({alternatives,...item})=>item)};
       (out.prices||={})[pid]||={};out.prices[pid][store]=row.per;
       ((out.names||={})[pid]||={})[store]=row.n;

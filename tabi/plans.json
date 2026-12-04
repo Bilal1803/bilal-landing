@@ -17,7 +17,10 @@
         "menu": true,
         "budget": true,
         "foodCalculation": false,
-        "iphoneWidgets": false
+        "iphoneWidgets": false,
+        "savedProducts": false,
+        "repeatShopping": false,
+        "priceWatch": false
       },
       "highlights": [
         "Сравнение цен и выбор магазинов",
@@ -38,14 +41,18 @@
         "menu": true,
         "budget": true,
         "foodCalculation": true,
-        "iphoneWidgets": true
+        "iphoneWidgets": true,
+        "savedProducts": true,
+        "repeatShopping": true,
+        "priceWatch": true
       },
       "highlights": [
         "Всё из бесплатного тарифа",
-        "Все 300 рецептов",
-        "Планирование до месяца",
-        "Расчёт КБЖУ и команды iPhone",
-        "50 фото-сканов в месяц"
+        "Любимые товары и замены",
+        "Сохранение и повтор закупки с учётом запасов",
+        "Отслеживание снижения цен в приложении",
+        "300 рецептов, планирование до месяца",
+        "Команды iPhone и 50 фото-сканов"
       ],
       "maxPlanningDays": 30
     },
@@ -60,7 +67,10 @@
         "menu": true,
         "budget": true,
         "foodCalculation": true,
-        "iphoneWidgets": true
+        "iphoneWidgets": true,
+        "savedProducts": true,
+        "repeatShopping": true,
+        "priceWatch": true
       },
       "highlights": [
         "Всё из «Меню и бюджет»",
