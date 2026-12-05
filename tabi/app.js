@@ -637,13 +637,14 @@ const dayDate=i=>new Date((S.plan?.start||Date.now())+i*864e5);
 
 /* ------------------------------ экраны ------------------------------ */
 /* #PLAN_COVERAGE — сумма вверху относится к собранным дням; старую оценку полного периода не показываем. */
-function shortNote(total){
-  const sh=S.plan&&S.plan.short;if(!sh)return '';
+function shortNote(total,compact=false){
+  const sh=S.plan&&S.plan.short;if(!sh||S.repeatPurchase)return '';
   const n=S.plan.days.length;
   const t=S.plan.partial
     ?(S.plan.days[0].meals.some(x=>x.rid)?'Подобрали часть блюд на один день.':'При этих настройках не удалось подобрать блюдо в пределах бюджета.')
-    :`План на ${n} ${plural(n,'день','дня','дней')} из ${sh.want}.`;
-  return `<div class="short"><b>${t}</b>${!S.plan.partial?`<span>Сумма выше — за ${n} ${plural(n,'день','дня','дней')}. На остальные дни бюджета не хватило.</span>`:''}<button class="tap" data-act="tab" data-v="profile">Изменить сумму</button></div>`;
+    :`На ${sh.want} ${plural(sh.want,'день','дня','дней')} бюджета не хватило.`;
+  if(compact)return `<div class="basket-coverage-note" role="note"><span><b>${t}</b>${!S.plan.partial?`<small>Меню составлено на ${n} ${plural(n,'день','дня','дней')}.</small>`:''}</span><button class="tap" data-act="editBudget">Изменить бюджет</button></div>`;
+  return `<div class="short"><b>${t}</b>${!S.plan.partial?`<span>Меню составлено на ${n} ${plural(n,'день','дня','дней')}.</span>`:''}<button class="tap" data-act="editBudget">Изменить бюджет</button></div>`;
 }
 const missingNote=rec=>rec.missing.length?`<div class="warn">В сумму не входят недоступные товары: ${rec.missing.map(id=>PROD[id].n).join(', ')}</div>`:'';
 /* день готовки: что варим впрок, сколько порций и контейнеров */
@@ -806,13 +807,12 @@ function vBasket(){
     <div class="big"><span class="cn" data-ck="sumB" data-n="${tot}">${rubN(tot)}</span><small>₽</small></div>
     <div class="sub" style="color:rgba(255,255,255,.7)">${rec.missing.length?'Сумма за доступные товары':tot<=S.budget?`в бюджете ${rub(S.budget)} · останется ${rub(S.budget-tot)}`:`выше бюджета на ${rub(tot-S.budget)}`}</div>
     <div class="bar"><i style="width:${all?done/all*100:0}%"></i></div>
-    <div class="chips">${rec.set.filter(s=>rec.alloc[s]).map(s=>`<span>${smark(s)}${SN(s)}</span>`).join('')}<span style="padding-left:10px">Куплено ${done} из ${all}</span></div></div>
-  ${S.plan?.short?`<details class="basket-coverage"><summary>Меню на ${S.plan.days.length} из ${S.plan.short.want} дней<span class="chev">${I.chev}</span></summary>${shortNote(rec.total)}</details>`:''}
+    <div class="chips">${rec.set.filter(s=>rec.alloc[s]).map(s=>`<span>${smark(s)}${SN(s)}</span>`).join('')}<span style="padding-left:10px">Куплено ${done} из ${all}</span></div>${shortNote(rec.total,true)}</div>
   ${missingNote(rec)}
   ${BasketUpdates.banner()}
   ${all?`<button class="btn ${S.shopMode?'lime':'soft'} tap basket-main-action" data-act="shopMode" aria-pressed="${!!S.shopMode}">${I.bag}${S.shopMode?finishShopping:deliveryBasket?'Собрать':'Я в магазине'}</button>
   ${S.shopMode?`<p class="foot">${deliveryBasket?'Добавляйте продукты в приложении сервиса доставки. Здесь отмечайте купленные товары; цену можно уточнить нажатием на неё.':'Положили в корзину, нажмите на товар. Если на ценнике другая цена, нажмите на цену и впишите свою. Остаток бюджета пересчитается.'}</p>`:''}`:''}
-  ${S.shopMode?'':`<button class="basket-settings-entry tap" data-act="basketSettings" aria-haspopup="dialog"><span>${basketSetupLabel()}</span><span>Настроить ${I.chev}</span></button>`}`;
+  ${S.shopMode?'':`<button class="basket-settings-entry tap" data-act="basketSettings" aria-haspopup="dialog"><span><b>Подбор корзины</b><small>${basketSetupLabel()}</small></span><span>Изменить ${I.chev}</span></button>`}`;
   if(S.shopMode&&all)h+=`<div class="shopbar" role="status"><div class="sbt"><span><b>${done}</b> из ${all} в корзине</span><span>осталось ≈ <b>${rub(Math.max(0,tot-spentNow(rec)))}</b></span></div><div class="sbb"><i style="width:${done/all*100}%"></i></div></div>`;
   rec.set.filter(s=>rec.alloc[s]).forEach(s=>{
     const list=S.shopMode?rec.alloc[s].slice().sort((a,b)=>!!S.bought[a.pid]-!!S.bought[b.pid]):rec.alloc[s],t=list.reduce((a,i)=>a+icost(i),0);
@@ -1449,6 +1449,8 @@ document.addEventListener('change',e=>{
 const toggleIn=(arr,v)=>arr.includes(v)?arr.filter(x=>x!==v):[...arr,v];
 const A={
   favoriteMore:()=>{FAV_EXPANDED=!FAV_EXPANDED;$('#favoriteChoices').innerHTML=favoriteChoices()},
+  // #BUDGET_SHORTCUT — сразу открываем нужную настройку, без поиска в профиле.
+  editBudget:()=>{S.tab='profile';Object.keys(DK).forEach(k=>{if(k.startsWith('p:'))delete DK[k]});DK['p:bud']=true;save();render();requestAnimationFrame(()=>document.querySelector('[data-k="p:bud"]')?.scrollIntoView({block:'start',behavior:CALM.matches?'instant':'smooth'}))},
   basketMore:()=>sheetBasketMore(),
   basketSettings:()=>sheetBasketSettings(),
   basketMaxStores:a=>{A.maxStores(a);refreshBasketSettings()},
