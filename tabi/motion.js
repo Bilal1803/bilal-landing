@@ -193,7 +193,10 @@ function afterRender(root){const area=root||document;RENDER_AT=performance.now()
  const screen=document.querySelector('#app>.screen');if(screen&&screen!==LAST_SCREEN){LAST_SCREEN=screen;if(!document.documentElement.dataset.vt)animateUI(screen,{opacity:[.65,1],transform:['translateY(5px)','translateY(0px)']})}
 }
 // #DOCK_FLIP — размеры меняются один раз; плашка и иконки скользят композитными transform.
-function dockCapture(){const dock=document.getElementById('tabbar');if(!dock||CALM.matches)return null;return {rows:[...dock.querySelectorAll('.tab')].map(el=>({key:el.dataset.v,rect:el.getBoundingClientRect()})),active:(dock.querySelector('.dock-glide')||dock.querySelector('.tab.on'))?.getBoundingClientRect()}}
+function dockCapture(){const dock=document.getElementById('tabbar');if(!dock)return null;const before=CALM.matches?null:{rows:[...dock.querySelectorAll('.tab')].map(el=>({key:el.dataset.v,rect:el.getBoundingClientRect()})),active:(dock.querySelector('.dock-glide')||dock.querySelector('.tab.on'))?.getBoundingClientRect()};
+ // Декоративный слой не участвует в morph: пять кнопок сохраняют DOM-идентичность и фокус.
+ dock.querySelectorAll('.dock-glide').forEach(el=>{el.getAnimations().forEach(a=>a.cancel());el.remove()});dock.classList.remove('dock-sliding');return before}
+
 function dockPlay(before){if(!before||CALM.matches)return;const dock=document.getElementById('tabbar'),tw=dock?.querySelector('.tw'),on=tw?.querySelector('.tab.on');if(!on||!before.active)return;
  tw.querySelectorAll('.tab').forEach(el=>el.getAnimations().forEach(a=>a.cancel()));
  const rows=[...tw.querySelectorAll('.tab')].map(el=>({el,now:el.getBoundingClientRect(),old:before.rows.find(x=>x.key===el.dataset.v)?.rect})),r=on.getBoundingClientRect(),parent=tw.getBoundingClientRect();
@@ -201,7 +204,7 @@ function dockPlay(before){if(!before||CALM.matches)return;const dock=document.ge
  tw.querySelectorAll('.dock-glide').forEach(el=>el.remove());const marker=document.createElement('i');marker.className='dock-glide';marker.setAttribute('aria-hidden','true');
  const material=getComputedStyle(on);Object.assign(marker.style,{left:(r.left-parent.left)+'px',top:(r.top-parent.top)+'px',width:r.width+'px',height:r.height+'px',background:material.background,boxShadow:material.boxShadow});
  tw.prepend(marker);dock.classList.add('dock-sliding');
- for(const {el,now,old} of rows)if(old&&Math.abs(old.left-now.left)>.5)animateUI(el,{transform:[`translateX(${old.left-now.left}px)`,'translateX(0px)']},{duration:MOTION.slide});
+ for(const {el,now,old} of rows)if(old&&Math.abs(old.left-now.left)>.5)for(const visual of el.children)animateUI(visual,{transform:[`translateX(${old.left-now.left}px)`,'translateX(0px)']},{duration:MOTION.slide});
  const a=animateUI(marker,{transform:[`translateX(${before.active.left-r.left}px) scaleX(${before.active.width/r.width})`,'translateX(0px) scaleX(1)']},{duration:MOTION.slide});
  const finish=()=>{marker.remove();if(!tw.querySelector('.dock-glide'))dock.classList.remove('dock-sliding')};if(a)a.finished.then(finish,finish);else finish();
  animateUI(on.querySelector('.tl'),{opacity:[.4,1]},{duration:160});
@@ -213,3 +216,26 @@ function toastOut(el){
   const a=animateUI(el,{opacity:[1,0],transform:['translateY(0px)','translateY(-5px)']},{duration:160,fill:'forwards'});
   if(a)a.finished.then(()=>el.remove(),()=>el.remove());else el.remove();
 }
+
+/* #DOCK_INPUT_ISOLATION — раздел выбирается по началу жеста; совместимый click не проходит в контент. */
+(function(){
+ const dock=document.getElementById('tabbar');if(!dock)return;let gesture=null,ghost=null;
+ const activate=tab=>{const b=[...dock.querySelectorAll('.tab')].find(el=>el.dataset.v===tab);if(b)A.tab(b)};
+ document.addEventListener('pointerdown',e=>{
+  ghost=null;if(!dock.contains(e.target)||e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0))return;
+  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,tab:e.target.closest('.tab')?.dataset.v};
+  try{dock.setPointerCapture(e.pointerId)}catch(err){}
+ },true);
+ document.addEventListener('pointerup',e=>{
+  if(!gesture||gesture.id!==e.pointerId)return;const g=gesture;gesture=null;
+  ghost={x:e.clientX,y:e.clientY,at:performance.now()};e.preventDefault();e.stopImmediatePropagation();
+  try{dock.releasePointerCapture(e.pointerId)}catch(err){}
+  if(g.tab&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<10)activate(g.tab);
+ },true);
+ document.addEventListener('pointercancel',e=>{if(gesture?.id===e.pointerId){gesture=null;ghost=null}},true);
+ document.addEventListener('click',e=>{
+  const inside=dock.contains(e.target),compat=ghost&&e.detail!==0&&performance.now()-ghost.at<600&&Math.hypot(e.clientX-ghost.x,e.clientY-ghost.y)<24;
+  if(!inside&&!compat)return;e.preventDefault();e.stopImmediatePropagation();
+  if(inside&&e.detail===0)activate(e.target.closest('.tab')?.dataset.v);
+ },true);
+})();

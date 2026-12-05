@@ -50,3 +50,7 @@ body.sheet-on .tabbar{scale:1;opacity:0;transition:opacity var(--motion-fast) va
 /* #REDUCED_MOTION — финальные состояния остаются доступными без сдвигов и скольжения. */
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation:none!important;transition:none!important}html[data-theme] :is(#app,#layer,#tabbar) :is(button.tap,.btn,.rb,.pill,.tab,.seg button,.rc-open,.it,.atec,.star,.addb):active:not(:disabled){scale:1}body.sheet-on #app,body.sheet-on .tabbar{scale:1}.sheet .pnl{will-change:auto}}
 @media(forced-colors:active){html[data-theme] #app :is(.recipes-screen .rc,.home-screen .meal,.basket-screen .sgroup){background:Canvas;border:1px solid CanvasText;box-shadow:none}}
+
+/* #DOCK_HIT_SURFACE — панель перехватывает всю область; анимация касается только графики. */
+#tabbar{pointer-events:auto;isolation:isolate;touch-action:manipulation;z-index:30}
+#tabbar .tab>*{pointer-events:none}
