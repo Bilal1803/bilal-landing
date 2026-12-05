@@ -111,7 +111,7 @@ function hProgress(stage,percent){
  const waiting=stage==='analyze',value=Math.max(0,Math.min(100,Math.round(percent||0)));
  number.textContent=waiting||stage==='error'?'':value+'%';
  track.setAttribute('aria-label',labels[stage]);if(waiting||stage==='error')track.removeAttribute('aria-valuenow');else track.setAttribute('aria-valuenow',value);
- fill.style.width=(waiting?100:value)+'%';box.classList.toggle('is-waiting',waiting);
+ fill.style.transform=`scaleX(${(waiting?100:value)/100})`;box.classList.toggle('is-waiting',waiting);
  document.getElementById('scan-progress-icon').innerHTML=stage==='done'?I.check:I.camera;
 }
 async function hLoadPhoto(file){

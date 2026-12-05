@@ -438,11 +438,11 @@ const spentNow=rec=>Object.values(rec.alloc).flat().filter(i=>S.bought[i.pid]).r
 function itemRow(i,s){
   const b=!!S.bought[i.pid],pd=S.paid?.[i.pid],plan=i.price*i.packs,P=PROD[i.pid];
   const prc=pd!=null?`${rub(pd)}${Math.round(pd)!==Math.round(plan)?`<s>${rub(plan)}</s>`:''}`:rub(plan);
-  if(!S.shopMode)return `<button class="it ${b?'done':''}" data-act="bought" data-v="${i.pid}" aria-pressed="${b}">
+  if(!S.shopMode)return `<button data-motion-key="item:${s}:${i.pid}" class="it ${b?'done':''}" data-act="bought" data-v="${i.pid}" aria-pressed="${b}">
         ${pthumb(i.pid,s)}
         <div class="nm">${pname(i.pid)}<div>${i.packs} × ${i.pl||P.pl} · ${i.pid==='yaytsa'?'по меню':'нужно'} ${fmtQty(i.pid,i.buy)}</div>${pnote(i.pid,s)}</div>
         <span class="pr">${prc}</span><span class="chk">${I.check}</span></button>`;
-  return `<div class="it shopm ${b?'done':''}"><button class="itb" data-act="bought" data-v="${i.pid}" aria-pressed="${b}">${pthumb(i.pid,s)}<div class="nm">${pname(i.pid)}<div>${i.packs} × ${i.pl||P.pl}</div></div></button>
+  return `<div data-motion-key="item:${s}:${i.pid}" class="it shopm ${b?'done':''}"><button class="itb" data-act="bought" data-v="${i.pid}" aria-pressed="${b}">${pthumb(i.pid,s)}<div class="nm">${pname(i.pid)}<div>${i.packs} × ${i.pl||P.pl}</div></div></button>
     <button class="pr ed ${pd!=null?'set':''}" data-act="paid" data-v="${i.pid}" aria-label="Цена с чека: ${P.n}">${prc}</button>
     <button class="chk" data-act="bought" data-v="${i.pid}" aria-pressed="${b}" aria-label="Куплено">${I.check}</button></div>`;
 }
@@ -609,7 +609,7 @@ const tierPills=()=>`<div class="pills wrapc">${TK.map(t=>`<button class="pill t
 // #STORE_MARKS — настоящие фирменные знаки, локальные файлы и исходные цвета брендов.
 const smark=s=>!SK.includes(s)?'':`<img class="smark brand" src="img2/store/${s}.webp" alt="${esc(SN(s))}" width="32" height="32" decoding="async" draggable="false">`;
 const seg=(act,cur,opts)=>`<div class="seg">${opts.map(([v,n])=>`<button data-act="${act}" data-v="${v}" class="${String(cur)===String(v)?'on':''}">${n}</button>`).join('')}</div>`;
-const dish=(rid,cls)=>RID[rid]?.photoGenerated===false?`<div class="ph ${cls} recipe-photo-placeholder" aria-hidden="true">${I.fork}</div>`:`<img class="ph ${cls}" src="img2/dish/${rid}.jpg" alt="" loading="lazy" onerror="this.onerror=null;this.src='${IMG(RIMG[rid]||'pot_of_food')}';this.classList.add('emo')">`;
+const dish=(rid,cls)=>RID[rid]?.photoGenerated===false?`<div class="ph ${cls} recipe-photo-placeholder" aria-hidden="true">${I.fork}</div>`:`<img class="ph ${cls}" src="img2/dish/${rid}.jpg" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${IMG(RIMG[rid]||'pot_of_food')}';this.classList.add('emo')">`;
 const rubN=v=>v.toLocaleString('ru-RU',{maximumFractionDigits:2});
 const ini=s=>esc((s||'?').trim().charAt(0).toUpperCase()||'?');
 const thumb=(rid,size)=>`<div class="thumb" style="background:${TINT[RID[rid].m[0]]};${size?`width:${size}px;height:${size}px`:''}"><img src="${IMG(RIMG[rid])}" alt=""></div>`;
@@ -632,7 +632,7 @@ function syncToday(){if(!S.plan)return;const k=new Date().toDateString();if(S.da
   S.dayAt=k;S.day=clamp(todayIdx(),0,S.plan.days.length-1);save()}
 /* выбранный день — в центр ленты (только сама лента, страница не прокручивается) */
 function centerDay(smooth){const d=$('.days'),c=d?.querySelector('.dchip.on');if(!d||!c)return;
-  d.scrollTo({left:c.offsetLeft-(d.clientWidth-c.offsetWidth)/2,behavior:smooth?'smooth':'auto'})}
+  d.scrollTo({left:c.offsetLeft-(d.clientWidth-c.offsetWidth)/2,behavior:smooth&&!CALM.matches?'smooth':'auto'})}
 const dayDate=i=>new Date((S.plan?.start||Date.now())+i*864e5);
 
 /* ------------------------------ экраны ------------------------------ */
@@ -779,11 +779,11 @@ function photoOf(pid,s){
   const own=pick(s);return own?{...own,own:true}:null;
 }
 const pthumb=(pid,s)=>{const p=photoOf(pid,s),m=pimg(pid),fb=`this.onerror=null;this.removeAttribute('referrerpolicy');this.parentNode.className='pi ${m.k}';this.parentNode.removeAttribute('style');this.src='${m.src}'`;
-  if(!p)return `<div class="pi ${m.k}"><img src="${m.src}" alt="" loading="lazy"></div>`;
-  return `<div class="pi photo${p.own?'':' ex'}" title="${p.own?'Фото товара из магазина':'Фото для примера из другого магазина'}"><img src="${esc(p.u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="${fb}"></div>`};
+  if(!p)return `<div class="pi ${m.k}"><img src="${m.src}" alt="" loading="lazy" decoding="async"></div>`;
+  return `<div class="pi photo${p.own?'':' ex'}" title="${p.own?'Фото товара из магазина':'Фото для примера из другого магазина'}"><img src="${esc(p.u)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="${fb}"></div>`};
 const pnote=(pid,s)=>{const p=photoOf(pid,s);if(!p)return '';
   return p.own?(p.name?`<div class="pn">${esc(p.name)}</div>`:''):`<div class="pn ex">фото из ${SNgen(p.st)}</div>`};
-const pic=id=>{const m=pimg(id);return `<img class="pic ${m.k}" src="${m.src}" alt="" loading="lazy">`};
+const pic=id=>{const m=pimg(id);return `<img class="pic ${m.k}" src="${m.src}" alt="" loading="lazy" decoding="async">`};
 const SNgen=s=>({chizhik:'Чижика',svetofor:'Светофора',magnit:'Магнита',dixy:'Дикси',pyat:'Пятёрочки',perek:'Перекрёстка',vkusvill:'ВкусВилла',azbuka:'Азбуки вкуса',samokat:'Самоката',lavka:'Яндекс Лавки',ozon:'Ozon fresh',lenta:'Ленты',auchan:'Ашана',metro:'METRO'}[s]||SN(s));
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 
@@ -906,15 +906,18 @@ function recipeSettingNote(r){
   if(!kitOk(r))return 'Нужна другая техника';
   return '';
 }
+// #RECIPE_BATCHES — сначала 12 карточек, затем по 24; поиск и сортировка работают по всему каталогу.
+const RECIPE_PAGES=new Map();
+const recipePageKey=()=>JSON.stringify([S.rf,S.rs,RQ.trim().toLowerCase()]);
 function rGrid(){
-  const list=rList();
+  const list=rList(),shown=Math.min(list.length,RECIPE_PAGES.get(recipePageKey())||12);
   if(!list.length)return `<div class="rempty">${S.rf==='fav'&&!RQ.trim()
     ?`<b>В избранном пока пусто</b><span>Нажмите ${I.star} на карточке блюда, и оно появится здесь и будет чаще попадать в меню.</span>`
     :`<b>Ничего не нашли</b><span>Попробуйте другое слово. Ищем по названию блюда и продуктам.</span>${RQ.trim()?`<button class="btn soft tap" data-act="rqClear">Очистить поиск</button>`:''}`}</div>`;
   const C=RLC||{ex:{},co:{}};
-  return `<div class="rgrid" data-clamp="12" data-ck="rg:${S.rf}:${S.rs}:${esc(RQ)}">${list.map(r=>{const off=C.ex[r.id]??excluded(r),on=S.likes.includes(r.id);return `<article class="rc ${off?'off':''}"><button class="rc-open tap" data-act="recipe" data-v="${r.id}">
+  return `<div class="rgrid">${list.slice(0,shown).map(r=>{const off=C.ex[r.id]??excluded(r),on=S.likes.includes(r.id);return `<article data-motion-key="recipe:${r.id}" class="rc ${off?'off':''}"><button class="rc-open tap" data-act="recipe" data-v="${r.id}">
     ${dish(r.id,'rt')}<span class="badge white kb">${Math.round(r.kcal)} ккал</span>
-    <div class="rn">${esc(r.n)}</div><div class="rm"><span class="rtm">${I.clock}${fmtTime(rTime(r))}</span><b>${recipePriceLabel(r,C.co[r.id]??rCost(r))}</b></div><div class="rk">${MEAL[r.m[0]]}${recipeSettingNote(r)?`<span class="recipe-setting-note">${recipeSettingNote(r)}</span>`:''}</div></button><button class="star ${on?'on':''}" data-act="like" data-v="${r.id}" aria-label="${on?'Убрать из избранного':'В избранное'}">${I.star}</button></article>`}).join('')}</div>`;
+    <div class="rn">${esc(r.n)}</div><div class="rm"><span class="rtm">${I.clock}${fmtTime(rTime(r))}</span><b>${recipePriceLabel(r,C.co[r.id]??rCost(r))}</b></div><div class="rk">${MEAL[r.m[0]]}${recipeSettingNote(r)?`<span class="recipe-setting-note">${recipeSettingNote(r)}</span>`:''}</div></button><button class="star ${on?'on':''}" data-act="like" data-v="${r.id}" aria-label="${on?'Убрать из избранного':'В избранное'}">${I.star}</button></article>`}).join('')}${shown<list.length?`<button class="more tap" data-act="recipesMore">Показать ещё · ${Math.min(24,list.length-shown)}</button>`:''}</div>`;
 }
 const rHead=()=>{const n=rList().length,so=RSORT.find(x=>x[0]===S.rs)||RSORT[0];
   return `${n} ${plural(n,'блюдо','блюда','блюд')}${n===TabiPlans.recipes(RECIPES).length?'':' из '+TabiPlans.recipes(RECIPES).length}${S.rs!=='def'?' · '+so[1].toLowerCase():''}`};
@@ -930,7 +933,7 @@ function vRecipes(){
   <p class="foot" style="text-align:center;margin-top:16px">Калории и цена указаны на одну стандартную порцию, время примерное, по шагам рецепта. «Цена уточняется» — пока нет цен на весь состав. Пищевые ограничения учитываем при составлении меню.</p></div>`;
 }
 /* поиск перерисовывает только сетку — поле не теряет фокус и клавиатура не прячется */
-function rRefresh(){const b=$('#rbox');if(!b)return;b.innerHTML=rGrid();if(typeof clampAll==='function')clampAll(b);
+function rRefresh(){const b=$('#rbox');if(!b)return;morph(b,rGrid());if(typeof clampAll==='function')clampAll(b);
   const c=$('#rcount');if(c)c.textContent=rHead();
   const x=$('.rqx');if(x)x.hidden=!RQ}
 document.addEventListener('input',e=>{if(e.target.id==='rq'){RQ=e.target.value;rRefresh()}});
@@ -1371,7 +1374,7 @@ I.health='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
 I.camera='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h4l2-3h4l2 3h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>';
 const TABS=[['home','Сегодня',I.home],['basket','Корзина',I.cart],['recipes','Рецепты',I.book],['health','КБЖУ',I.camera],['profile','Профиль',I.user]];
 function render(keepScroll){ resub();
-  const y=scrollY,innerY=$('#app').scrollTop;
+  const dockBefore=dockCapture(),y=scrollY,innerY=$('#app').scrollTop;
   const app=$('#app'),tb=$('#tabbar');
   if(!S.onb&&WIZ==null){app.innerHTML='';tb.style.display='none';$('#layer').innerHTML=vOnb();bindSlide();return}
   if(WIZ!=null){app.innerHTML='';tb.style.display='none';$('#layer').innerHTML=vWiz();bindInputs();afterRender($('#layer'));return}
@@ -1384,6 +1387,7 @@ function render(keepScroll){ resub();
   else{app.innerHTML=html;app.dataset.tab=S.tab;if(keepScroll)app.firstElementChild?.classList.add('still')}
   const tabs=`<div class="tw">${TABS.map(t=>`<button class="tab ${S.tab===t[0]?'on':''}" data-act="tab" data-v="${t[0]}" aria-label="${t[1]}" ${S.tab===t[0]?'aria-current="page"':''}>${t[2]}<span class="tl">${t[1]}</span></button>`).join('')}</div>`;
   if(tb.firstElementChild)morph(tb,tabs);else tb.innerHTML=tabs;
+  dockPlay(dockBefore);
   clampAll(app);
   bindInputs();
   if(keepScroll){scrollTo(0,y);app.scrollTop=innerY}else app.scrollTop=0;
@@ -1448,6 +1452,7 @@ document.addEventListener('change',e=>{
 /* ------------------------------ действия ------------------------------ */
 const toggleIn=(arr,v)=>arr.includes(v)?arr.filter(x=>x!==v):[...arr,v];
 const A={
+  recipesMore:()=>{const key=recipePageKey(),box=$('#rbox'),before=layoutBefore(box),count=box.querySelectorAll('.rc').length,y=scrollY;RECIPE_PAGES.set(key,(RECIPE_PAGES.get(key)||12)+24);if(RECIPE_PAGES.size>32)RECIPE_PAGES.delete(RECIPE_PAGES.keys().next().value);rRefresh();scrollTo(0,y);playLayout(before);fadeIn([...box.querySelectorAll('.rc')].slice(count))},
   favoriteMore:()=>{FAV_EXPANDED=!FAV_EXPANDED;$('#favoriteChoices').innerHTML=favoriteChoices()},
   // #BUDGET_SHORTCUT — сразу открываем нужную настройку, без поиска в профиле.
   editBudget:()=>{S.tab='profile';Object.keys(DK).forEach(k=>{if(k.startsWith('p:'))delete DK[k]});DK['p:bud']=true;save();render();requestAnimationFrame(()=>document.querySelector('[data-k="p:bud"]')?.scrollIntoView({block:'start',behavior:CALM.matches?'instant':'smooth'}))},
@@ -1458,7 +1463,7 @@ const A={
   productChoices:()=>sheetProductChoices(),
   productChoice:a=>{if(!PRODUCT_CHOICES.some(x=>x[0]===a.dataset.v))return;const modal=!!a.closest('.sheet');S.productChoice=a.dataset.v;applyProductChoice();if(modal)sheetProductChoices()},
   productBrandsSave:a=>{S.productBrands=(a.closest('.product-choice').querySelector('[data-product-brands]')?.value||'').trim().slice(0,200);applyProductChoice();toast('Бренды сохранены','shopping_cart')},
-  tab:a=>{const was=S.tab;if(was===a.dataset.v){scrollTo({top:0,behavior:'smooth'});return}
+  tab:a=>{const was=S.tab;if(was===a.dataset.v){scrollTo({top:0,behavior:CALM.matches?'auto':'smooth'});return}
     S.tab=a.dataset.v;save();if(was==='profile'&&S.dirty&&S.plan)autoRegen();
     if(S.tab==='profile')Object.keys(DK).forEach(k=>{if(k.startsWith('p:'))delete DK[k]});
     scrollTo(0,0);render()},
@@ -1472,16 +1477,16 @@ const A={
     <div class="list" data-noclamp>${RSORT.map(([v,n,d])=>`<button class="row tap" data-act="rsortSet" data-v="${v}"><span class="rl">${n}<div>${d}</div></span>${S.rs===v?`<span class="sok">${I.check}</span>`:''}</button>`).join('')}</div>`),
   rsortSet:a=>{S.rs=a.dataset.v;save();closeSheet();render(true)},
   recipe:(a,e)=>{if(e.target.closest('[data-act=like]'))return;RMEM=null;sheetRecipe(a.dataset.v,a.dataset.di,a.dataset.mi)},
-  like:a=>{const id=a.dataset.v;
+  like:a=>{const before=keyedBefore(document.querySelector('.rgrid'));const id=a.dataset.v;
     if(!S.likes.includes(id)&&excluded(RID[id])){toast('Это блюдо не подходит под ваши настройки. Сначала измените ограничения.');return}
     S.likes=toggleIn(S.likes,id);markDirty();
     if($('.sheet')&&a.dataset.keep){const s=SLOT;sheetRecipe(a.dataset.v,s?.di,s?.mi)}
-    if(WIZ!=null)rerenderBody();else render(true)},
+    if(WIZ!=null)rerenderBody();else render(true);keyedPlay(before)},
   swap:()=>{if(!SLOT)return;
     if(S.dirty){toast('Сначала обновите меню','gear');return}
     const many=(batchOf(SLOT.di,SLOT.mi)?.items.length||1)>1;const nr=swapMeal(SLOT.di,SLOT.mi);if(nr){sheetRecipe(nr.id,SLOT.di,SLOT.mi);render(true);toast('Заменили на «'+nr.n+'»'+(many?' во всех днях':''),RIMG[nr.id])}},
   closeSheet:(a,e)=>{if(e.target.closest('.pnl')&&!a.closest('.pnl'))return;closeSheet()},
-  bought:a=>{const id=a.dataset.v;S.bought[id]=!S.bought[id];if(!S.bought[id])delete S.paid[id];save();render(true)},
+  bought:a=>{const before=S.shopMode?keyedBefore(document.querySelector('.basket-screen')):null;const id=a.dataset.v;S.bought[id]=!S.bought[id];if(!S.bought[id])delete S.paid[id];save();render(true);keyedPlay(before)},
   /* поделиться списком: что ещё купить, по магазинам, простым текстом */
   share:()=>{const rec=shop().recommended,L=[];
     rec.set.filter(s=>rec.alloc[s]).forEach(s=>{const rest=rec.alloc[s].filter(i=>!S.bought[i.pid]);if(!rest.length)return;

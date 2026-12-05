@@ -1,11 +1,35 @@
-/* Плавность интерфейса.
-   1) morph — вместо полной перерисовки экрана меняем только то, что изменилось: кнопки, переключатели и галочки
-      остаются теми же элементами, поэтому их CSS-переходы (цвет, сдвиг, масштаб) успевают проиграться.
-   2) Раскрывающиеся блоки (<details>) открываются и закрываются по высоте, а не рывком.
-   3) Длинные списки показывают первые пункты и кнопку «Показать все»; раскрытие плавное, состояние запоминается.
-   4) Переход между вкладками и шагами настройки — через View Transitions (где браузер умеет), иначе как раньше. */
+/* #MOTION_SYSTEM — быстрые переходы без покадровой перерисовки размеров.
+   FLIP измеряет раскладку до/после один раз; дальше движутся transform/opacity/clip-path. */
 const CALM=matchMedia('(prefers-reduced-motion: reduce)');
-const EASE='cubic-bezier(.2,0,0,1)';
+const EASE='cubic-bezier(.2,.8,.2,1)';
+const MOTION={press:140,enter:220,exit:180,slide:240};
+const LIVE_MOTION=new Set(),LAYOUT_MOTION=new WeakMap();
+function animateUI(el,frames,options={}){
+ if(CALM.matches||!el?.isConnected)return null;
+ const a=el.animate(frames,{duration:MOTION.enter,easing:EASE,...options});LIVE_MOTION.add(a);
+ a.finished.then(()=>LIVE_MOTION.delete(a),()=>LIVE_MOTION.delete(a));return a;
+}
+CALM.addEventListener('change',()=>{if(CALM.matches)for(const a of LIVE_MOTION)a.cancel()});
+function visibleMotionNode(el){const r=el.getBoundingClientRect();return r.width>0&&r.height>0&&r.bottom>-80&&r.top<innerHeight+80}
+// #LAYOUT_FLIP — пакетные чтения, затем пакетная анимация; в кадрах нет измерений/изменения height.
+function layoutBefore(el){const rows=new Map();let node=el;
+ while(node&&rows.size<24){for(const next of [...(node.parentElement?.children||[])].slice([...node.parentElement.children].indexOf(node)+1)){
+  if(rows.size>=24)break;if(visibleMotionNode(next))rows.set(next,next.getBoundingClientRect());
+ }if(node.matches('.screen,.pnl'))break;node=node.parentElement;if(!node||node.matches('#app,#layer,body'))break}
+ return rows;
+}
+function playLayout(before,duration=MOTION.enter){
+ const live=[...before].filter(([el])=>el.isConnected);live.forEach(([el])=>LAYOUT_MOTION.get(el)?.cancel());
+ const changes=live.map(([el,r])=>({el,dy:r.top-el.getBoundingClientRect().top}));
+ for(const {el,dy} of changes){if(Math.abs(dy)<.5)continue;if(Math.abs(dy)>innerHeight*.6){if(visibleMotionNode(el))animateUI(el,{opacity:[.5,1]},{duration});continue;}
+  const a=animateUI(el,{transform:[`translateY(${dy}px)`,'translateY(0px)']},{duration});if(a)LAYOUT_MOTION.set(el,a);
+ }
+}
+
+
+// #ROW_REORDER — сохраняем визуальное положение товаров и избранного при смене порядка.
+function keyedBefore(root){if(!root||CALM.matches)return null;const rows=new Map();for(const el of root.querySelectorAll('[data-motion-key]')){if(visibleMotionNode(el))rows.set(el.dataset.motionKey,el.getBoundingClientRect());if(rows.size>=24)break}return rows}
+function keyedPlay(before){if(!before||CALM.matches)return;const layout=new Map();for(const el of document.querySelectorAll('#app [data-motion-key]')){const old=before.get(el.dataset.motionKey);if(old&&visibleMotionNode(el))layout.set(el,old)}playLayout(layout,200)}
 
 /* ---------- 1. точечное обновление DOM ---------- */
 function morph(live,html){
@@ -36,33 +60,33 @@ function patch(x,y){
 /* ---------- 2. плавные <details> ---------- */
 const DK={}; // открыт ли блок с data-k (переживает перерисовку)
 const dOpen=(k,def)=>k in DK?DK[k]:def;
-function heightAnim(el,from,to,done){
-  if(CALM.matches){done&&done();return}
-  el.style.overflow='hidden';
-  const a=el.animate({height:[from+'px',to+'px']},{duration:Math.min(420,240+Math.abs(to-from)*.12),easing:EASE});
-  a.onfinish=a.oncancel=()=>{el.style.overflow='';done&&done()};
-  return a;
+function fadeIn(nodes,shift=4){
+ if(CALM.matches)return;
+ nodes.filter(n=>n.isConnected&&visibleMotionNode(n)).slice(0,8).forEach(n=>animateUI(n,{opacity:[.5,1],transform:[`translateY(${shift}px)`,'translateY(0px)']}));
 }
-function fadeIn(nodes,shift=6){
-  if(CALM.matches)return;
-  nodes.forEach((n,i)=>n.animate({opacity:[0,1],transform:[`translateY(${shift}px)`,'none']},{duration:260,delay:Math.min(i,8)*18,easing:EASE,fill:'backwards'}));
-}
+// #DISCLOSURE_FLIP — раскрытие не анимирует высоту; закрытие до конца сохраняет текущую раскладку.
 document.addEventListener('click',e=>{
-  const sm=e.target.closest('summary');if(!sm)return;
-  const d=sm.parentElement;if(d.tagName!=='DETAILS'||d._busy)return;
-  e.preventDefault();
-  const h0=d.offsetHeight,opening=!d.open;d._busy=true;
-  if(d.dataset.k)DK[d.dataset.k]=opening;
-  if(opening){
-    d.open=true;const h1=d.offsetHeight;
-    fadeIn([...d.children].filter(c=>c!==sm));
-    heightAnim(d,h0,h1,()=>{d._busy=false;d.dispatchEvent(new Event('opened'))});
-  }else{
-    const h1=sm.offsetHeight+(parseFloat(getComputedStyle(d).paddingTop)||0)+(parseFloat(getComputedStyle(d).paddingBottom)||0);
-    heightAnim(d,h0,h1,()=>{d.open=false;d._busy=false});
-  }
+ const sm=e.target.closest('summary');if(!sm)return;const d=sm.parentElement;if(d.tagName!=='DETAILS')return;e.preventDefault();
+ const before=layoutBefore(d),oldHeight=d.getBoundingClientRect().height,clip=getComputedStyle(d).clipPath;
+ const opening=!(d._motionTarget??d.open),seq=(d._motionSeq||0)+1;d._motionSeq=seq;d._motionTarget=opening;
+ d._motionAnimations?.forEach(a=>a.cancel());d._motionAnimations=[];
+ if(d.dataset.k)DK[d.dataset.k]=opening;
+ const finish=()=>{if(d._motionSeq!==seq)return;d.open=opening;delete d._motionTarget;d._motionAnimations.forEach(a=>a.cancel());d._motionAnimations=[];if(opening)d.dispatchEvent(new Event('opened'))};
+ if(CALM.matches){finish();return}
+ if(opening){
+  d.open=true;const full=d.getBoundingClientRect().height;
+  playLayout(before);const a=animateUI(d,{clipPath:[clip!=='none'?clip:`inset(0px 0px ${Math.max(0,full-oldHeight)}px 0px)`,'inset(0px 0px 0px 0px)']});
+  fadeIn([...d.children].filter(c=>c!==sm));if(a){d._motionAnimations.push(a);a.finished.then(finish,finish)}else finish();
+ }else{
+  d.open=false;const closed=d.getBoundingClientRect().height;
+  const after=[...before].map(([el,r])=>({el,dy:el.getBoundingClientRect().top-r.top}));d.open=true;
+  for(const {el,dy} of after){LAYOUT_MOTION.get(el)?.cancel();if(Math.abs(dy)<.5)continue;const a=animateUI(el,{transform:['translateY(0px)',`translateY(${dy}px)`]},{duration:MOTION.exit,fill:'forwards'});if(a){d._motionAnimations.push(a);LAYOUT_MOTION.set(el,a)}}
+  const a=animateUI(d,{clipPath:[clip!=='none'?clip:'inset(0px 0px 0px 0px)',`inset(0px 0px ${Math.max(0,oldHeight-closed)}px 0px)`]},{duration:MOTION.exit,fill:'forwards'});
+  if(a){d._motionAnimations.push(a);a.finished.then(finish,finish)}else finish();
+ }
 });
-document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.k)DK[d.dataset.k]=d.open},true);
+
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.k)DK[d.dataset.k]=d._motionTarget??d.open},true);
 
 /* ---------- 3. длинные списки ---------- */
 const EXP=new Set();
@@ -85,17 +109,10 @@ function clampAll(root){
   });
 }
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-more]');if(!b)return;
-  e.stopPropagation();
-  const el=b.parentElement,key=b.dataset.more,h0=el.offsetHeight;
-  if(!EXP.has(key)){
-    EXP.add(key);const was=[...el.querySelectorAll(':scope>.cx')];clampAll(el.parentElement);
-    heightAnim(el,h0,el.offsetHeight);fadeIn(was.slice(0,24));
-  }else{
-    EXP.delete(key);const top=el.getBoundingClientRect().top;clampAll(el.parentElement);const h1=el.offsetHeight;
-    heightAnim(el,h0,h1);
-    if(top<0)scrollBy({top:top-90,behavior:CALM.matches?'auto':'smooth'}); // вернуть начало списка в поле зрения
-  }
+ const b=e.target.closest('[data-more]');if(!b)return;e.stopPropagation();
+ const el=b.parentElement,key=b.dataset.more,before=layoutBefore(el),top=el.getBoundingClientRect().top;
+ if(!EXP.has(key)){EXP.add(key);const was=[...el.querySelectorAll(':scope>.cx')];clampAll(el.parentElement);playLayout(before);fadeIn(was)}
+ else{EXP.delete(key);clampAll(el.parentElement);playLayout(before);if(top<0)scrollBy({top:top-90,behavior:CALM.matches?'auto':'smooth'})}
 },true);
 
 /* ---------- 4. переходы экранов ---------- */
@@ -113,71 +130,41 @@ function transition(fn,dir){
   t.updateCallbackDone.catch(()=>{}).finally(run);           // пропущена — всё равно переключаем
   t.finished.catch(()=>{}).finally(()=>{if(VT===t){VT=null;delete document.documentElement.dataset.vt}});
   t.ready.catch(()=>{});
-  setTimeout(run,400);                                        // страховка: браузер завис с анимацией
+  setTimeout(run,240);                                        // страховка: браузер завис с анимацией
 }
 
 /* закрытие шторки: фон гаснет, панель уезжает вниз */
 function sheetOut(done){
-  const sh=$('#layer .sheet');if(!sh||CALM.matches){done();return}
-  if(sh._out)return;sh._out=true;
-  const p=sh.querySelector('.pnl');
-  sh.animate({opacity:[1,0]},{duration:260,easing:EASE,fill:'forwards'});
-  const from=getComputedStyle(p).transform;const a=p.animate({transform:[from==='none'?'none':from,'translateY(100%)']},{duration:300,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});
-  a.onfinish=done;
+ const sh=$('#layer .sheet');if(!sh||CALM.matches){done();return}if(sh._out)return;sh._out=true;
+ const p=sh.querySelector('.pnl'),from=getComputedStyle(p).transform;
+ animateUI(sh,{opacity:[getComputedStyle(sh).opacity,0]},{duration:MOTION.exit,fill:'forwards'});
+ const a=animateUI(p,{opacity:[1,0],transform:[from==='none'?'translateY(0px)':from,'translateY(18px)']},{duration:MOTION.exit,fill:'forwards'});
+ if(a)a.finished.then(done,done);else done();
 }
-
-/* смена дня: блюда уезжают в сторону, новые въезжают с той стороны, куда листаем */
-let DSEQ=0;
-function daySwap(dir){
-  const old=[...document.querySelectorAll('.dayx')],seq=++DSEQ;
-  if(CALM.matches||!old.length){render(true);return}
-  const outs=old.map(el=>el.animate({opacity:[1,0],transform:['none',`translateX(${-dir*20}px)`]},{duration:140,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'}));
-  Promise.all(outs.map(a=>a.finished)).catch(()=>{}).then(()=>{
-    if(seq!==DSEQ)return; // успели нажать другой день — рисует последний
-    outs.forEach(a=>a.cancel());render(true);
-    document.querySelectorAll('.dayx').forEach(el=>el.animate({opacity:[0,1],transform:[`translateX(${dir*20}px)`,'none']},{duration:300,easing:EASE}));
-  });
-}
+// #DAY_RESPONSE — состояние меняется сразу; двигается только содержимое текущего дня.
+function daySwap(dir){render(true);document.querySelectorAll('.dayx').forEach(el=>animateUI(el,{opacity:[.65,1],transform:[`translateX(${dir*8}px)`,'translateX(0px)']},{duration:200}))}
 
 /* шторка закрывается свайпом вниз (как на iPhone): тянем, пока содержимое прокручено до верха */
 (function(){
-  let p=null,y0=0,dy=0,t0=0;
-  document.addEventListener('touchstart',e=>{
-    const pn=e.target.closest('.sheet .pnl');if(!pn||pn.scrollTop>0||e.touches.length>1)return;
-    p=pn;y0=e.touches[0].clientY;dy=0;t0=Date.now();
-  },{passive:true});
-  document.addEventListener('touchmove',e=>{
-    if(!p)return;dy=e.touches[0].clientY-y0;
-    if(dy<=0||p.scrollTop>0){p.style.transform='';if(dy<0)p=null;return}
-    e.preventDefault();p.style.transition='none';p.style.transform=`translateY(${dy}px)`;
-    p.parentElement.style.opacity=String(Math.max(.4,1-dy/600));
-  },{passive:false});
-  document.addEventListener('touchend',()=>{
-    if(!p)return;const pn=p;p=null;const fast=dy>60&&Date.now()-t0<250;
-    if(dy>120||fast){pn.style.transition='';closeSheet();return}
-    pn.style.transition='transform .3s cubic-bezier(.2,0,0,1)';pn.style.transform='';pn.parentElement.style.opacity='';
-    setTimeout(()=>{pn.style.transition=''},320);
-  });
+ let p=null,y0=0,dy=0,t0=0,frame=0;
+ function paint(){frame=0;if(!p)return;p.style.transform=`translateY(${Math.max(0,dy)}px)`;p.parentElement.style.opacity=String(Math.max(.5,1-Math.max(0,dy)/700))}
+ function reset(){if(frame)cancelAnimationFrame(frame);frame=0;if(p){p.style.transform='';p.style.transition='';p.parentElement.style.opacity=''}p=null}
+ document.addEventListener('touchstart',e=>{const pn=e.target.closest('.sheet .pnl');if(!pn||pn.scrollTop>0||e.touches.length>1||e.target.closest('input,textarea,select,button,a'))return;p=pn;y0=e.touches[0].clientY;dy=0;t0=Date.now()},{passive:true});
+ document.addEventListener('touchmove',e=>{if(!p)return;dy=e.touches[0].clientY-y0;if(dy<=0||p.scrollTop>0){reset();return}e.preventDefault();if(!frame)frame=requestAnimationFrame(paint)},{passive:false});
+ document.addEventListener('touchend',()=>{if(!p)return;if(frame)cancelAnimationFrame(frame);frame=0;paint();const pn=p;p=null;
+  if(dy>120||(dy>60&&Date.now()-t0<250)){closeSheet();return}
+  const from=pn.style.transform;pn.style.transform='';pn.parentElement.style.opacity='';animateUI(pn,{transform:[from||'translateY(0px)','translateY(0px)']},{duration:MOTION.exit});
+ });
+ document.addEventListener('touchcancel',reset,{passive:true});
 })();
 
 /* ---------- 5. после каждой отрисовки: цифры, переключатели, картинки ---------- */
 let RENDER_AT=0;
-const CNT={};               // последнее показанное значение счётчика по ключу
-const easeOut=x=>1-Math.pow(1-x,3);
-/* <span class="cn" data-ck="ключ" data-n="число"> — число плавно «докручивается» от прошлого значения */
-function countUp(root){
-  root.querySelectorAll('.cn[data-ck]').forEach(el=>{
-    const k=el.dataset.ck,to=+el.dataset.n,fin=el.textContent,from=CNT[k];
-    if(el._raf){cancelAnimationFrame(el._raf);el._raf=0}
-    CNT[k]=to;
-    if(from==null||from===to||!isFinite(from)||CALM.matches)return;
-    const t0=performance.now(),dur=Math.min(900,420+Math.abs(to-from)/Math.max(1,Math.abs(to))*900);
-    const step=now=>{const p=Math.min(1,(now-t0)/dur),v=from+(to-from)*easeOut(p);
-      if(p<1){el.textContent=Math.round(v).toLocaleString('ru-RU');el._cur=v;el._raf=requestAnimationFrame(step)}
-      else{el.textContent=fin;el._raf=0}};
-    el._raf=requestAnimationFrame(step);
-  });
-}
+const CNT={};
+/* #FINAL_NUMBERS — сразу показываем точную сумму; вместо сотен промежуточных цифр — короткое проявление. */
+function countUp(root){root.querySelectorAll('.cn[data-ck]').forEach(el=>{const k=el.dataset.ck,to=+el.dataset.n,from=CNT[k];CNT[k]=to;if(from!=null&&from!==to)animateUI(el,{opacity:[.6,1],transform:['translateY(2px)','translateY(0px)']},{duration:160})})}
+const BAR_VALUES=new WeakMap();
+function animateBars(root){root.querySelectorAll('.bar>i,.kb2>i,.mb>i,.sbb>i,.health-macros i>s').forEach(el=>{const value=parseFloat(el.style.width),old=BAR_VALUES.get(el);BAR_VALUES.set(el,value);if(Number.isFinite(old)&&Number.isFinite(value)&&old!==value&&value>0)animateUI(el,{transform:[`scaleX(${Math.max(0,old/value)})`,'scaleX(1)']},{duration:180})})}
 /* сегменты (1 магазин / 2 магазина …): тёмная плашка переезжает к выбранной кнопке */
 let SEGW=null;
 document.addEventListener('pointerdown',e=>{
@@ -197,19 +184,32 @@ function segSlide(){
   const g=document.createElement('i');g.className='sgi';
   Object.assign(g.style,{left:(r1.left-rs.left)+'px',top:(r1.top-rs.top)+'px',width:r1.width+'px',height:r1.height+'px'});
   sg.classList.add('sliding');sg.prepend(g);
-  const a=g.animate({transform:[`translateX(${w.r.left-r1.left}px) scaleX(${w.r.width/r1.width})`,'none']},{duration:420,easing:'cubic-bezier(.32,.72,0,1)'});
-  a.onfinish=a.oncancel=()=>{g.remove();if(!sg.querySelector('.sgi'))sg.classList.remove('sliding')};
+  const a=animateUI(g,{transform:[`translateX(${w.r.left-r1.left}px) scaleX(${w.r.width/r1.width})`,'none']},{duration:MOTION.slide,easing:EASE});
+  const finish=()=>{g.remove();if(!sg.querySelector('.sgi'))sg.classList.remove('sliding')};if(a)a.finished.then(finish,finish);else finish();
 }
-/* картинки, догрузившиеся позже отрисовки (прокрутка, медленная сеть), проявляются, а не «выпрыгивают» */
-document.addEventListener('load',e=>{
-  const im=e.target;if(im.tagName!=='IMG'||CALM.matches||performance.now()-RENDER_AT<120)return;
-  im.animate({opacity:[0,1]},{duration:380,easing:EASE});
-},true);
-function afterRender(root){RENDER_AT=performance.now();countUp(root||document);segSlide()}
+/* #SCREEN_ENTER — одно движение экрана вместо каскада анимаций каждой карточки. */
+let LAST_SCREEN=null;
+function afterRender(root){const area=root||document;RENDER_AT=performance.now();countUp(area);animateBars(area);segSlide();
+ const screen=document.querySelector('#app>.screen');if(screen&&screen!==LAST_SCREEN){LAST_SCREEN=screen;if(!document.documentElement.dataset.vt)animateUI(screen,{opacity:[.65,1],transform:['translateY(5px)','translateY(0px)']})}
+}
+// #DOCK_FLIP — размеры меняются один раз; плашка и иконки скользят композитными transform.
+function dockCapture(){const dock=document.getElementById('tabbar');if(!dock||CALM.matches)return null;return {rows:[...dock.querySelectorAll('.tab')].map(el=>({key:el.dataset.v,rect:el.getBoundingClientRect()})),active:(dock.querySelector('.dock-glide')||dock.querySelector('.tab.on'))?.getBoundingClientRect()}}
+function dockPlay(before){if(!before||CALM.matches)return;const dock=document.getElementById('tabbar'),tw=dock?.querySelector('.tw'),on=tw?.querySelector('.tab.on');if(!on||!before.active)return;
+ tw.querySelectorAll('.tab').forEach(el=>el.getAnimations().forEach(a=>a.cancel()));
+ const rows=[...tw.querySelectorAll('.tab')].map(el=>({el,now:el.getBoundingClientRect(),old:before.rows.find(x=>x.key===el.dataset.v)?.rect})),r=on.getBoundingClientRect(),parent=tw.getBoundingClientRect();
+ if(Math.abs(r.left-before.active.left)<.5&&Math.abs(r.width-before.active.width)<.5)return;
+ tw.querySelectorAll('.dock-glide').forEach(el=>el.remove());const marker=document.createElement('i');marker.className='dock-glide';marker.setAttribute('aria-hidden','true');
+ const material=getComputedStyle(on);Object.assign(marker.style,{left:(r.left-parent.left)+'px',top:(r.top-parent.top)+'px',width:r.width+'px',height:r.height+'px',background:material.background,boxShadow:material.boxShadow});
+ tw.prepend(marker);dock.classList.add('dock-sliding');
+ for(const {el,now,old} of rows)if(old&&Math.abs(old.left-now.left)>.5)animateUI(el,{transform:[`translateX(${old.left-now.left}px)`,'translateX(0px)']},{duration:MOTION.slide});
+ const a=animateUI(marker,{transform:[`translateX(${before.active.left-r.left}px) scaleX(${before.active.width/r.width})`,'translateX(0px) scaleX(1)']},{duration:MOTION.slide});
+ const finish=()=>{marker.remove();if(!tw.querySelector('.dock-glide'))dock.classList.remove('dock-sliding')};if(a)a.finished.then(finish,finish);else finish();
+ animateUI(on.querySelector('.tl'),{opacity:[.4,1]},{duration:160});
+}
 
 /* ---------- 6. всплывающая подсказка уходит плавно ---------- */
 function toastOut(el){
   if(CALM.matches||!el.isConnected){el.remove();return}
-  const a=el.animate({opacity:[1,0],transform:['none','translateY(-10px) scale(.96)']},{duration:220,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});
-  a.onfinish=()=>el.remove();
+  const a=animateUI(el,{opacity:[1,0],transform:['translateY(0px)','translateY(-5px)']},{duration:160,fill:'forwards'});
+  if(a)a.finished.then(()=>el.remove(),()=>el.remove());else el.remove();
 }
