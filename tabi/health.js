@@ -58,7 +58,7 @@ function vHealth(){
  ${hHistory(t)}
  <!-- #NUTRITION_ADVICE — короткие ориентиры, один уровень карточки и спокойная подача. -->
  <details class="health-advice"><summary><span class="health-advice-heading"><b>Советы по питанию</b><small>Два простых ориентира</small></span><span class="health-advice-chevron" aria-hidden="true">${I.chev}</span></summary>
- <div class="health-tips"><article><span class="health-tip-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-9-1-15 2-15 8a6 6 0 0 0 6 6c6 0 9-6 9-14Z"/><path d="M4 21 15 10"/></svg></span><div><h3>Разнообразие на тарелке</h3><p>Чередуйте овощи, фрукты, крупы и источники белка с учётом ваших ограничений.</p></div></article>
+ <div class="health-tips"><article><span class="health-tip-icon" aria-hidden="true">${I.leaf}</span><div><h3>Разнообразие на тарелке</h3><p>Чередуйте овощи, фрукты, крупы и источники белка с учётом ваших ограничений.</p></div></article>
  <article><span class="health-tip-icon" aria-hidden="true">${I.book}</span><div><h3>Продолжайте в своём темпе</h3><p>Пропустили запись — начните со следующего приёма пищи. Дневник помогает замечать привычки.</p></div></article></div>
  <div class="health-source"><a href="https://www.who.int/news-room/fact-sheets/detail/healthy-diet" target="_blank" rel="noopener">Принципы питания · ВОЗ <span aria-hidden="true">↗</span></a><p>Общие советы, без учёта заболеваний и индивидуальных назначений.</p></div></details></div></div></div>`;
 }

@@ -6,36 +6,8 @@
    ===================================================================== */
 
 const IMG=n=>`img/${n}_3d.png`;
-const I={
-  pen:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 4 5 5M4 20l5-1L21 7a2 2 0 0 0-5-5L4 14z"/></svg>',
-  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
-  sort:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3.5 16.5L7 20l3.5-3.5M14 6h7M14 12h5M14 18h3"/></svg>',
-  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
-  pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
-  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 4l8.5 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-3.5v-6h-7v6H5A1.5 1.5 0 0 1 3.5 19z"/></svg>',
-  cart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.2l2.3 11h10.8l2.2-8H6.3"/><circle cx="9.5" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>',
-  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5zM12 6.5v13"/></svg>',
-  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.2-3.6 4-5.2 7.5-5.2s6.3 1.6 7.5 5.2"/></svg>',
-  spark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4.5h-4.5"/></svg>',
-  chev:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3l5 5-5 5"/></svg>',
-  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
-  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
-  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  arrows:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l6 6-6 6M13 6l6 6-6 6"/></svg>',
-  star:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>',
-  swap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/></svg>',
-  copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
-  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
-  /* заливные значки для категорий (как в Health) */
-  flame:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5c.6 3-1.2 4.7-2.7 6.3C7.7 10.5 6 12.3 6 15a6 6 0 0 0 12 0c0-2.3-1-4.2-2.4-5.6-.3 1.4-1 2.4-2.1 2.9.4-3.6-.6-7-1.5-9.8z"/></svg>',
-  bag:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 7V6a4 4 0 0 1 8 0v1h2.2a1 1 0 0 1 1 .9l1 12A2 2 0 0 1 18.2 22H5.8a2 2 0 0 1-2-2.1l1-12a1 1 0 0 1 1-.9zm2 0h4V6a2 2 0 0 0-4 0z"/></svg>',
-  people:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.8"/><path d="M2.5 19.5c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5zM16 19.5c-.2-1.9-.9-3.4-2-4.5 3.6-.8 6.6.8 7.3 4.5z"/></svg>',
-  fork:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2.5a1 1 0 0 1 1 1V8h1V3.5a1 1 0 0 1 2 0V9a3 3 0 0 1-2 2.8V20.5a1 1 0 0 1-2 0v-8.7A3 3 0 0 1 5 9V3.5a1 1 0 0 1 2 0V8zM17.5 2.5c1.7 0 3 2.4 3 6 0 2.4-1 3.8-2.5 4.2v7.8a1 1 0 0 1-2 0v-17a1 1 0 0 1 1.5-1z"/></svg>',
-  tag:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 4.5A1.5 1.5 0 0 1 4.5 3h6.4a2 2 0 0 1 1.4.6l8.6 8.6a2 2 0 0 1 0 2.8l-6.4 6.4a2 2 0 0 1-2.8 0L3.6 12.8a2 2 0 0 1-.6-1.4zM8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z"/></svg>',
-  ok:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4.3-4.3 1.4-1.4 2.9 2.9 5.9-5.9 1.4 1.4z"/></svg>',
-  bolt:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 4 13.5h6.5L9.5 22 20 9.5h-6.5z"/></svg>',
-  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>'
-};
+// #TOBI_ICONS — одна библиотека для всех экранов и тем.
+const I={...window.TobiIcons};
 
 /* ------------------------------ состояние ------------------------------ */
 const DEF={budget:5000,days:7,city:'Москва',maxStores:2,snack:true,cook:'shared',prep:1,prepB:false,home:null,near:null,cityPresence:null,storeMode:'price',storeOrder:[],stores:{magnit:true,dixy:true,pyat:true,chizhik:true,svetofor:true,perek:true,vkusvill:true,azbuka:true,samokat:true,lavka:true,ozon:true,lenta:true,auchan:true,metro:true},tiers:{eco:true,mid:true,dlv:true,prem:false},
@@ -840,11 +812,11 @@ function vBasket(){
   const all=sh.toBuy.length,done=sh.toBuy.filter(i=>S.bought[i.pid]).length;
   const basketStores=rec.set.filter(id=>rec.alloc[id]?.length),deliveryBasket=basketStores.length>0&&basketStores.every(id=>ST(id)==='dlv');
   const finishShopping=deliveryBasket?'Закончить сборку':'Закончить покупки';
-  let h=`<div class="screen basket-screen" role="region" aria-label="Корзина"><div class="top"><div class="who"></div><button class="rb tap" data-act="basketMore" aria-label="Ещё действия с корзиной" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
+  let h=`<div class="screen basket-screen" role="region" aria-label="Корзина">
 
   ${S.shopMode&&all?`<div class="smode">${I.bag}<span>${deliveryBasket?'Сборка корзины: отмеченное уходит вниз':'Режим магазина: купленное уходит вниз'}</span></div>`:''}
   <div class="hero dark"><div class="basket-hero-head"><div class="k">${!all?'Покупки не нужны':rec.missing.length?'Доступные покупки':'Выгоднее всего'}</div>
-    ${save_>0?`<span class="badge basket-saving" title="По сравнению с самым дорогим магазином">Экономия ${rub(save_)}</span>`:''}</div>
+    ${save_>0?`<span class="badge basket-saving" title="По сравнению с самым дорогим магазином">Экономия ${rub(save_)}</span>`:''}<button class="rb tap basket-hero-more" data-act="basketMore" aria-label="Ещё действия с корзиной" aria-haspopup="dialog">${I.more}</button></div>
     <div class="big"><span class="cn" data-ck="sumB" data-n="${tot}">${rubN(tot)}</span><small>₽</small></div>
     <div class="sub" style="color:rgba(255,255,255,.7)">${rec.missing.length?'Сумма за доступные товары':tot<=S.budget?`в бюджете ${rub(S.budget)} · останется ${rub(S.budget-tot)}`:`выше бюджета на ${rub(tot-S.budget)}`}</div>
     <div class="bar"><i style="width:${all?done/all*100:0}%"></i></div>
@@ -1161,13 +1133,13 @@ function pPantry(){
 
 function vProfile(){
   /* разделы сворачиваются; при входе в профиль все свёрнуты — сводка видна в шапке раздела */
-  const settingsIcon={family:I.people,money:'<span class="settings-ruble">₽</span>',cart:I.cart,plate:I.fork,heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 5.5c-2-2-5.3-1.6-8.5 1.8C8.8 3.9 5.5 3.5 3.5 5.5c-3 3 .3 7.6 8.5 14 8.2-6.4 11.5-11 8.5-14z"/></svg>',house:I.home};
+  const settingsIcon={family:I.people,money:I.money,cart:I.cart,plate:I.fork,heart:I.heart,house:I.pantry};
   const sec=(title,body,k,def,hint,ic)=>k?`<details class="sec settings-section" data-k="p:${k}" ${dOpen('p:'+k,def)?'open':''}><summary class="h2 settings-row"><span class="settings-icon" aria-hidden="true">${settingsIcon[ic]||I.user}</span><span class="settings-title">${title}</span><small>${hint||''}</small><span class="chev" aria-hidden="true">${I.chev}</span></summary><div class="secb settings-body">${body}</div></details>`:`<div class="h2 settings-group-title">${title}</div>${body}`;
   const ri=(cls,ic)=>`<span class="ri ${cls}">${ic}</span>`;
   return `<div class="screen profile-screen" role="region" aria-label="Профиль"><div class="top"><div class="who"></div><span class="brand-lockup"><img class="brand-mascot" src="brand/tobi-logo-transparent.webp" width="40" height="40" alt=""><img class="brand-signature" src="brand/tobi-wordmark.svg" alt="TOBI"></span></div>
   ${TabiPersonal.profileCard(S.family[0])}
   ${TabiPlans.card()}
-  <div class="list"><button class="row" data-plus="open"><span class="ri">${I.cart}</span><span class="rl">Мои покупки<div>Любимые товары, повтор закупки и цены</div></span><span class="chev">${I.chev}</span></button></div>
+  <div class="list"><button class="row" data-plus="open"><span class="ri">${I.bag}</span><span class="rl">Мои покупки<div>Любимые товары, повтор закупки и цены</div></span><span class="chev">${I.chev}</span></button></div>
   ${TabiPlans.shopping().length?'<button class="btn soft" data-plan="basic-list">Мой список продуктов</button>':''}
   <section class="settings-group" aria-labelledby="settings-main-title"><h2 class="settings-group-title" id="settings-main-title">Основное</h2><div class="settings-list">
   ${sec('Семья',pFamily(),'fam',false,S.family.length+' '+plural(S.family.length,'человек','человека','человек'),'family')}
@@ -1180,10 +1152,10 @@ function vProfile(){
   ${sec('Кухня и запасы',pPantry(),'pan',false,[PREP()>1&&'готовка раз в '+PREP()+' дня',!kit().oven&&'без духовки',!kit().stove&&'без плиты',kit().mc&&'мультиварка',Object.keys(S.pantry).length&&Object.keys(S.pantry).length+' дома'].filter(Boolean).join(' · '),'house')}
   </div></section>
   ${sec('Ещё',`<div class="list">
-    <button class="row tap" data-personal="appearance-open">${ri('lime',I.spark)}<span class="rl">Оформление<div data-appearance-hint>${esc(TabiPersonal.appearanceHint())}</div></span><span class="chev">${I.chev}</span></button>
-    <button class="row tap" data-quick="widgets">${ri('lime',I.plus)}<span class="rl">Виджеты и команды для iPhone<div>Обед, дневник и бюджет — одним нажатием</div></span><span class="chev">${I.chev}</span></button>
-    ${standalone()?'':`<button class="row tap" data-act="install">${ri('lime',I.plus)}<span class="rl">Поставить на экран телефона<div>Со значком, работает без интернета</div></span><span class="chev">${I.chev}</span></button>`}
-    <button class="row tap" data-act="wizard">${ri('dark',I.spark)}<span class="rl">Пройти настройку заново</span><span class="chev">${I.chev}</span></button>
+    <button class="row tap" data-personal="appearance-open">${ri('lime',I.appearance)}<span class="rl">Оформление<div data-appearance-hint>${esc(TabiPersonal.appearanceHint())}</div></span><span class="chev">${I.chev}</span></button>
+    <button class="row tap" data-quick="widgets">${ri('lime',I.widgets)}<span class="rl">Виджеты и команды для iPhone<div>Обед, дневник и бюджет — одним нажатием</div></span><span class="chev">${I.chev}</span></button>
+    ${standalone()?'':`<button class="row tap" data-act="install">${ri('lime',I.install)}<span class="rl">Поставить на экран телефона<div>Со значком, работает без интернета</div></span><span class="chev">${I.chev}</span></button>`}
+    <button class="row tap" data-act="wizard">${ri('lime',I.restart)}<span class="rl">Пройти настройку заново</span><span class="chev">${I.chev}</span></button>
     </div>`)}
   </div>`;
 }
@@ -1222,7 +1194,7 @@ function sheetRecipe(rid,di,mi){
   openSheet(`<div class="rhero">${r.photoGenerated===false?`<div class="recipe-photo-placeholder" aria-hidden="true">${I.fork}</div>`:`<img src="img2/dish/${r.id}.jpg" alt="${esc(r.n)}">`}<button class="x" data-act="closeSheet" aria-label="Закрыть">${I.x}</button><button class="lk ${S.likes.includes(r.id)?'on':''}" data-act="like" data-v="${r.id}" data-keep="1" aria-label="В любимые">${I.star}</button></div>
    <div class="rbody">${r.approxNutrition?'<p class="foot recipe-estimate">КБЖУ примерные, по составу и весу продуктов.</p>':''}<span class="badge">${r.m.map(m=>MEAL[m]).join(' · ')}</span><span class="cap2" hidden>${r.m.map(m=>MEAL[m]).join(' · ')}</span>
    <h2 class="lt" style="font-size:28px;margin:10px 0 6px">${esc(r.n)}</h2>
-   <div class="cap">${I.clock.replace('<svg','<svg class="ic"')} ${fmtTime(rTime(r))} · ${recipePriceLabel(r,rCost(r)*fs)} ${x?((fam>1&&RMEM==null?'на всех':'за порцию')+(bt&&bn>1?' на '+bn+' '+plural(bn,'день','дня','дней'):'')):'за порцию'}${recipeSettingNote(r)?` · <b style="color:var(--ink2)">${recipeSettingNote(r)}</b>`:''}</div>
+   <div class="cap">${I.clock.replace('class="tobi-icon"','class="tobi-icon ic"')} ${fmtTime(rTime(r))} · ${recipePriceLabel(r,rCost(r)*fs)} ${x?((fam>1&&RMEM==null?'на всех':'за порцию')+(bt&&bn>1?' на '+bn+' '+plural(bn,'день','дня','дней'):'')):'за порцию'}${recipeSettingNote(r)?` · <b style="color:var(--ink2)">${recipeSettingNote(r)}</b>`:''}</div>
    ${prepNote}
    ${r.preparationNote?`<p class="foot">${esc(r.preparationNote)}</p>`:''}
    ${kitNote(r)?`<div class="subs">${I.fork}<span>${kitNote(r)}</span></div>`:''}
@@ -1343,6 +1315,7 @@ function sheetPrices(){
 }
 
 /* ------------------------------ онбординг и мастер ------------------------------ */
+let REPLAY_INTRO=false; // #REPLAY_INTRO — повторное приветствие не очищает профиль.
 function vOnb(){
  // #TOBI_FIRST_VISIT — приветствие по ролику, без имитации системных панелей iPhone.
  const logos=['magnit','pyat','lenta','perek','vkusvill','samokat'];
@@ -1399,8 +1372,6 @@ function bindSlide(){
 }
 
 /* ------------------------------ отрисовка ------------------------------ */
-I.health='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/><path d="M3 12h4l2-4 3 8 2-4h7"/></svg>';
-I.camera='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h4l2-3h4l2 3h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>';
 const TABS=[['home','Сегодня',I.home],['basket','Корзина',I.cart],['recipes','Рецепты',I.book],['health','КБЖУ',I.camera],['profile','Профиль',I.user]];
 // #MENU_UPDATE_NOTIFICATION — одна верхняя карточка на изменение, без сдвига страницы.
 let menuNoticeKey='',menuNoticeDismissed='',menuNoticeTimer=null;
@@ -1420,7 +1391,7 @@ function dismissMenuNotice(){menuNoticeDismissed=menuNoticeKey;clearTimeout(menu
 function render(keepScroll){ resub();
   const dockBefore=dockCapture(),y=scrollY,innerY=$('#app').scrollTop;
   const app=$('#app'),tb=$('#tabbar');
-  if(!S.onb&&WIZ==null){app.innerHTML='';tb.style.display='none';$('#layer').innerHTML=vOnb();bindSlide();return}
+  if((!S.onb||REPLAY_INTRO)&&WIZ==null){app.innerHTML='';tb.style.display='none';$('#layer').innerHTML=vOnb();bindSlide();return}
   if(WIZ!=null){app.innerHTML='';tb.style.display='none';$('#layer').innerHTML=vWiz();bindInputs();afterRender($('#layer'));return}
   if($('#layer .onb,#layer .wiz'))$('#layer').innerHTML='';
   tb.style.display='';
@@ -1651,7 +1622,7 @@ const A={
   importPrices:()=>$('#priceFile').click(),
   pasteOpen:async()=>{const box=$('#pasteBox');box.style.display='block';try{const t=await navigator.clipboard.readText();if(t&&t.includes('"prices"'))$('#pasteTxt').value=t}catch(e){}$('#pasteTxt').focus()},
   pasteApply:()=>{const t=$('#pasteTxt').value.trim();if(!t){toast('Вставьте текст из закладки','gear');return}try{applyPrices(JSON.parse(t))}catch(e){toast('Это не похоже на цены из закладки','gear')}},
-  wizard:()=>{WIZ=0;WPV=false;closeSheet();transition(render,'fwd')},
+  wizard:()=>{REPLAY_INTRO=true;WIZ=null;WPV=false;closeSheet();transition(render,'fwd')},
   start:()=>{save();WIZ=0;transition(render,'fwd')},
   wizBack:()=>transition(()=>{if(WPV){WPV=false;render();$('.wiz').scrollTop=0;return}if(WIZ>0){WIZ--;render();$('.wiz').scrollTop=0}else{WIZ=null;if(!S.plan)S.onb=false;save();render()}},'back'),
   wizNext:()=>{
@@ -1668,7 +1639,7 @@ const A={
   /* закончить мастер сейчас: меню пересобираем, только если на шагах что-то поменяли */
   wizDone:()=>{if(!S.home||!activeStores().length){WPV=false;WIZ=WSTEPS.findIndex(s=>s.id==='stores');render();toast('Выберите адрес и хотя бы один магазин','shopping_cart');return}
     if((!S.plan||S.dirty)&&!generate(false))return;
-    transition(()=>{WIZ=null;WPV=false;S.onb=true;S.tab='home';save();render();scrollTo(0,0)},'fade');toast('Готово! Меню и корзина собраны','sparkles')},
+    transition(()=>{REPLAY_INTRO=false;WIZ=null;WPV=false;S.onb=true;S.tab='home';save();render();scrollTo(0,0)},'fade');toast('Готово! Меню и корзина собраны','sparkles')},
   reset:()=>{if(confirm('Удалить все данные приложения и начать заново?')){localStorage.removeItem(KEY);localStorage.removeItem(HKEY);location.reload()}}
 };
 A.dismissMenuNotice=dismissMenuNotice;
