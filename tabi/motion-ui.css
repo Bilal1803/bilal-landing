@@ -80,3 +80,14 @@ html[data-theme] #layer .sheet .pnl{border-radius:var(--tobi-radius) var(--tobi-
 .menu-update-notice button{min-height:44px;touch-action:manipulation}.notice-action{padding:8px 12px;border-radius:24px;background:var(--lime);color:var(--limeInk);font-size:12px;font-weight:650}.notice-close{width:32px;flex:none;display:grid;place-items:center;color:var(--ink2)}.notice-close svg{width:16px;height:16px}
 @keyframes menu-notice-in{from{transform:translateY(-8px);opacity:0}to{transform:translateY(0);opacity:1}}
 @media(prefers-reduced-motion:reduce){.menu-update-notice{animation:none}}
+
+/* #COMPACT_SCANNER — без декоративного блока, основные действия остаются под рукой. */
+html[data-theme] #app .scanner-hero{padding:18px;margin:8px 0 16px}
+html[data-theme] #app .scanner-hero h1{font-size:25px;line-height:1.15;letter-spacing:-.6px;margin:0 0 6px}
+html[data-theme] #app .scanner-hero>p{font-size:13px;line-height:1.4;margin:0 0 4px;max-width:none}
+html[data-theme] #app .scanner-hero .scan-plan-access{margin:2px 0 8px;min-height:44px;font-size:12px}
+html[data-theme] #app .scanner-hero .scan-plan-access button{min-height:44px;padding:0 4px}
+html[data-theme] #app .scanner-hero .scanner-primary{min-height:48px;padding:10px 14px;font-size:14px}
+html[data-theme] #app .scanner-hero .scanner-gallery{min-height:44px;margin-top:4px;font-size:12px}
+/* #CAPSULE_CONTROLS — соседние кнопки совпадают по силуэту при разной высоте. */
+html[data-theme] :is(#app,#layer) :is(.basket-settings-entry,.btn,.scanner-primary,.scanner-gallery){border-radius:999px!important}
