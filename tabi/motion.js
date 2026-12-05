@@ -190,7 +190,7 @@ function segSlide(){
 /* #SCREEN_ENTER — одно движение экрана вместо каскада анимаций каждой карточки. */
 let LAST_SCREEN=null;
 function afterRender(root){const area=root||document;RENDER_AT=performance.now();countUp(area);animateBars(area);segSlide();
- const screen=document.querySelector('#app>.screen');if(screen&&screen!==LAST_SCREEN){LAST_SCREEN=screen;if(!document.documentElement.dataset.vt)animateUI(screen,{opacity:[.65,1],transform:['translateY(5px)','translateY(0px)']})}
+ const screen=document.querySelector('#app>.screen');if(screen&&screen!==LAST_SCREEN){LAST_SCREEN=screen;if(!document.documentElement.dataset.vt)animateUI(screen,{opacity:[.65,1]},{duration:160})}
 }
 // #DOCK_FLIP — размеры меняются один раз; плашка и иконки скользят композитными transform.
 function dockCapture(){const dock=document.getElementById('tabbar');if(!dock)return null;const before=CALM.matches?null:{rows:[...dock.querySelectorAll('.tab')].map(el=>({key:el.dataset.v,rect:el.getBoundingClientRect()})),active:(dock.querySelector('.dock-glide')||dock.querySelector('.tab.on'))?.getBoundingClientRect()};
@@ -204,7 +204,7 @@ function dockPlay(before){if(!before||CALM.matches)return;const dock=document.ge
  tw.querySelectorAll('.dock-glide').forEach(el=>el.remove());const marker=document.createElement('i');marker.className='dock-glide';marker.setAttribute('aria-hidden','true');
  const material=getComputedStyle(on);Object.assign(marker.style,{left:(r.left-parent.left)+'px',top:(r.top-parent.top)+'px',width:r.width+'px',height:r.height+'px',background:material.background,boxShadow:material.boxShadow});
  tw.prepend(marker);dock.classList.add('dock-sliding');
- for(const {el,now,old} of rows)if(old&&Math.abs(old.left-now.left)>.5)for(const visual of el.children)animateUI(visual,{transform:[`translateX(${old.left-now.left}px)`,'translateX(0px)']},{duration:MOTION.slide});
+
  const a=animateUI(marker,{transform:[`translateX(${before.active.left-r.left}px) scaleX(${before.active.width/r.width})`,'translateX(0px) scaleX(1)']},{duration:MOTION.slide});
  const finish=()=>{marker.remove();if(!tw.querySelector('.dock-glide'))dock.classList.remove('dock-sliding')};if(a)a.finished.then(finish,finish);else finish();
  animateUI(on.querySelector('.tl'),{opacity:[.4,1]},{duration:160});
@@ -217,25 +217,30 @@ function toastOut(el){
   if(a)a.finished.then(()=>el.remove(),()=>el.remove());else el.remove();
 }
 
-/* #DOCK_INPUT_ISOLATION — раздел выбирается по началу жеста; совместимый click не проходит в контент. */
+/* #DOCK_INPUT_ISOLATION — вся видимая площадь дока принадлежит навигации,
+   даже если браузер направил совместимый click в новый контент под ним. */
 (function(){
  const dock=document.getElementById('tabbar');if(!dock)return;let gesture=null,ghost=null;
+ const hit=(x,y)=>{if(document.body.classList.contains('sheet-on')||dock.style.display==='none')return false;const r=dock.getBoundingClientRect();return r.width>0&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom};
+ const tabAt=(x,y)=>[...dock.querySelectorAll('.tab')].find(b=>{const r=b.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom})?.dataset.v;
  const activate=tab=>{const b=[...dock.querySelectorAll('.tab')].find(el=>el.dataset.v===tab);if(b)A.tab(b)};
- document.addEventListener('pointerdown',e=>{
-  ghost=null;if(!dock.contains(e.target)||e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0))return;
-  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,tab:e.target.closest('.tab')?.dataset.v};
+ window.addEventListener('pointerdown',e=>{
+  ghost=null;if(!hit(e.clientX,e.clientY)||e.isPrimary===false||(e.pointerType==='mouse'&&e.button!==0))return;
+  gesture={id:e.pointerId,x:e.clientX,y:e.clientY,tab:tabAt(e.clientX,e.clientY)};
+  e.preventDefault();e.stopImmediatePropagation();
   try{dock.setPointerCapture(e.pointerId)}catch(err){}
- },true);
- document.addEventListener('pointerup',e=>{
+ },{capture:true,passive:false});
+ window.addEventListener('pointerup',e=>{
   if(!gesture||gesture.id!==e.pointerId)return;const g=gesture;gesture=null;
   ghost={x:e.clientX,y:e.clientY,at:performance.now()};e.preventDefault();e.stopImmediatePropagation();
   try{dock.releasePointerCapture(e.pointerId)}catch(err){}
-  if(g.tab&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<10)activate(g.tab);
- },true);
- document.addEventListener('pointercancel',e=>{if(gesture?.id===e.pointerId){gesture=null;ghost=null}},true);
- document.addEventListener('click',e=>{
-  const inside=dock.contains(e.target),compat=ghost&&e.detail!==0&&performance.now()-ghost.at<600&&Math.hypot(e.clientX-ghost.x,e.clientY-ghost.y)<24;
-  if(!inside&&!compat)return;e.preventDefault();e.stopImmediatePropagation();
+  if(g.tab&&hit(e.clientX,e.clientY)&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<10)activate(g.tab);
+ },{capture:true,passive:false});
+ window.addEventListener('pointercancel',e=>{if(gesture?.id===e.pointerId){gesture=null;ghost=null}},true);
+ window.addEventListener('click',e=>{
+  const inside=dock.contains(e.target),area=e.detail!==0&&hit(e.clientX,e.clientY),compat=ghost&&e.detail!==0&&performance.now()-ghost.at<700&&Math.hypot(e.clientX-ghost.x,e.clientY-ghost.y)<24;
+  if(!inside&&!area&&!compat)return;e.preventDefault();e.stopImmediatePropagation();
   if(inside&&e.detail===0)activate(e.target.closest('.tab')?.dataset.v);
+  else if(area&&!compat)activate(tabAt(e.clientX,e.clientY));
  },true);
 })();

@@ -799,7 +799,7 @@ function vBasket(){
   const all=sh.toBuy.length,done=sh.toBuy.filter(i=>S.bought[i.pid]).length;
   const basketStores=rec.set.filter(id=>rec.alloc[id]?.length),deliveryBasket=basketStores.length>0&&basketStores.every(id=>ST(id)==='dlv');
   const finishShopping=deliveryBasket?'Закончить сборку':'Закончить покупки';
-  let h=`<div class="screen basket-screen"><div class="top"><div class="who"><b class="lt">Корзина</b></div><button class="rb tap" data-act="basketMore" aria-label="Ещё действия с корзиной" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
+  let h=`<div class="screen basket-screen" role="region" aria-label="Корзина"><div class="top"><div class="who"></div><button class="rb tap" data-act="basketMore" aria-label="Ещё действия с корзиной" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
   ${S.dirty?`<div class="banner"><div class="t">Настройки изменились. Пересобрать меню?</div><button data-act="regen">Обновить</button></div>`:''}
   ${S.shopMode&&all?`<div class="smode">${I.bag}<span>${deliveryBasket?'Сборка корзины: отмеченное уходит вниз':'Режим магазина: купленное уходит вниз'}</span></div>`:''}
   <div class="hero dark"><div class="basket-hero-head"><div class="k">${!all?'Покупки не нужны':rec.missing.length?'Доступные покупки':'Выгоднее всего'}</div>
@@ -924,7 +924,7 @@ const rHead=()=>{const n=rList().length,so=RSORT.find(x=>x[0]===S.rs)||RSORT[0];
 function vRecipes(){
   const F=[['all','Все'],['fav',`Избранное${S.likes.length?' · '+S.likes.length:''}`],['b','Завтраки'],['l','Обеды'],['d','Ужины'],['s','Перекусы']];
   const so=RSORT.find(x=>x[0]===S.rs)||RSORT[0];
-  return `<div class="screen recipes-screen"><div class="top"><div class="who"><span id="rcount">${rHead()}</span><b class="lt">Рецепты</b></div>
+  return `<div class="screen recipes-screen" role="region" aria-label="Рецепты"><div class="top"><div class="who"><span id="rcount">${rHead()}</span></div>
     <button class="rb tap sortb ${S.rs!=='def'?'on':''}" data-act="rsort" aria-label="Сортировка: ${so[1]}">${I.sort}</button></div>
   <label class="rsearch">${I.search}<input id="rq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Блюдо или продукт" value="${esc(RQ)}" aria-label="Поиск рецептов"><button type="button" class="rqx tap" data-act="rqClear" aria-label="Очистить поиск" ${RQ?'':'hidden'}>${I.x}</button></label>
   <div class="pills ctl recipe-filters" role="group" aria-label="Категории рецептов">${F.map(([v,n])=>`<button class="pill tap ${S.rf===v?'on':''}" data-act="rf" data-v="${v}" aria-pressed="${S.rf===v}">${v==='fav'?I.star:''}${n}</button>`).join('')}</div>
@@ -1123,7 +1123,7 @@ function vProfile(){
   const settingsIcon={family:I.people,money:'<span class="settings-ruble">₽</span>',cart:I.cart,plate:I.fork,heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 5.5c-2-2-5.3-1.6-8.5 1.8C8.8 3.9 5.5 3.5 3.5 5.5c-3 3 .3 7.6 8.5 14 8.2-6.4 11.5-11 8.5-14z"/></svg>',house:I.home};
   const sec=(title,body,k,def,hint,ic)=>k?`<details class="sec settings-section" data-k="p:${k}" ${dOpen('p:'+k,def)?'open':''}><summary class="h2 settings-row"><span class="settings-icon" aria-hidden="true">${settingsIcon[ic]||I.user}</span><span class="settings-title">${title}</span><small>${hint||''}</small><span class="chev" aria-hidden="true">${I.chev}</span></summary><div class="secb settings-body">${body}</div></details>`:`<div class="h2 settings-group-title">${title}</div>${body}`;
   const ri=(cls,ic)=>`<span class="ri ${cls}">${ic}</span>`;
-  return `<div class="screen profile-screen"><div class="top"><div class="who"><span>Семья, бюджет, магазины</span><b class="lt">Профиль</b></div><img class="brand-signature" src="brand/tobi-wordmark.svg" alt="TOBI"></div>
+  return `<div class="screen profile-screen" role="region" aria-label="Профиль"><div class="top"><div class="who"></div><img class="brand-signature" src="brand/tobi-wordmark.svg" alt="TOBI"></div>
   ${TabiPersonal.profileCard(S.family[0])}
   ${TabiPlans.card()}
   <div class="list"><button class="row" data-plus="open"><span class="ri">${I.cart}</span><span class="rl">Мои покупки<div>Любимые товары, повтор закупки и цены</div></span><span class="chev">${I.chev}</span></button></div>
@@ -1143,7 +1143,7 @@ function vProfile(){
     <button class="row tap" data-quick="widgets">${ri('lime',I.plus)}<span class="rl">Виджеты и команды для iPhone<div>Обед, дневник и бюджет — одним нажатием</div></span><span class="chev">${I.chev}</span></button>
     ${standalone()?'':`<button class="row tap" data-act="install">${ri('lime',I.plus)}<span class="rl">Поставить на экран телефона<div>Со значком, работает без интернета</div></span><span class="chev">${I.chev}</span></button>`}
     <button class="row tap" data-act="wizard">${ri('dark',I.spark)}<span class="rl">Пройти настройку заново</span><span class="chev">${I.chev}</span></button>
-    <button class="row tap" data-act="reset">${ri('red',I.trash)}<span class="rl" style="color:var(--red)">Сбросить все данные</span></button></div>`)}
+    </div>`)}
   </div>`;
 }
 
@@ -1381,7 +1381,8 @@ function render(keepScroll){ resub();
   if(keepScroll&&app.dataset.tab===S.tab&&app.firstElementChild){morph(app,html.replace('class="screen','class="screen still'))}
   else{app.innerHTML=html;app.dataset.tab=S.tab;if(keepScroll)app.firstElementChild?.classList.add('still')}
   const tabs=`<div class="tw">${TABS.map(t=>`<button class="tab ${S.tab===t[0]?'on':''}" data-act="tab" data-v="${t[0]}" aria-label="${t[1]}" ${S.tab===t[0]?'aria-current="page"':''}>${t[2]}<span class="tl">${t[1]}</span></button>`).join('')}</div>`;
-  if(tb.firstElementChild)morph(tb,tabs);else tb.innerHTML=tabs;
+  // #DOCK_PERSISTENT_BUTTONS — фоновые обновления не заменяют кнопки под пальцем.
+  if(tb.querySelectorAll('.tab').length===TABS.length){for(const b of tb.querySelectorAll('.tab')){const on=b.dataset.v===S.tab;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}}else tb.innerHTML=tabs;
   dockPlay(dockBefore);
   clampAll(app);
   bindInputs();

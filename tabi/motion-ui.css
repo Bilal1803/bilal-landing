@@ -54,3 +54,15 @@ body.sheet-on .tabbar{scale:1;opacity:0;transition:opacity var(--motion-fast) va
 /* #DOCK_HIT_SURFACE — панель перехватывает всю область; анимация касается только графики. */
 #tabbar{pointer-events:auto;isolation:isolate;touch-action:manipulation;z-index:30}
 #tabbar .tab>*{pointer-events:none}
+
+/* #DOCK_FIXED_SLOTS — пять постоянных областей нажатия, без изменения flex при выборе. */
+html[data-theme] #tabbar{width:auto;view-transition-name:none}
+html[data-theme] #tabbar .tw{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;width:min(380px,calc(100vw - 32px))}
+html[data-theme] #tabbar .tab,html[data-theme] #tabbar .tab.on{width:100%;min-width:0;padding:5px 0;flex:none;flex-direction:column;gap:3px;height:54px;scale:1;transition:color 140ms var(--motion-ease);border:0}
+html[data-theme] #tabbar .tab .tl{display:block;max-width:none;opacity:1;font-size:10px;line-height:13px;font-weight:600;white-space:nowrap}
+html[data-theme] #tabbar .tab svg{position:static;translate:none;width:22px;height:22px;padding:0;border:0;background:none;color:inherit}
+html[data-theme] #tabbar .tab:active{scale:1}
+::view-transition{pointer-events:none}
+/* #SCREEN_HEADERS — только полезные действия и счётчик, без повторения названия вкладки. */
+.screen>.top>.who:empty{display:none}
+.screen>.top:has(>.who:empty){justify-content:flex-end}
