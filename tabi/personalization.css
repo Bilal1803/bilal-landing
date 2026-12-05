@@ -18,7 +18,7 @@
 :root[data-theme="dark"][data-accent="blue"]{--limeBg:#1B304B;--accentText:#9CC8FF}
 :root[data-theme="dark"][data-accent="pink"]{--limeBg:#3D2635;--accentText:#FFB3D9}
 .theme-changing *,.theme-changing *::before,.theme-changing *::after{transition:none!important}
-:root[data-theme="dark"] .brand-signature,:root[data-theme="dark"] .logo .tabi-wordmark{content:url('brand/tabi-wordmark-white.svg')}
+:root[data-theme="dark"] .brand-signature,:root[data-theme="dark"] .logo .tabi-wordmark{content:url('brand/tobi-wordmark-white.svg')}
 .note.ok,.tier.t-eco{color:var(--accentText)}
 :root[data-theme="dark"] .subs{color:var(--accentText)}
 :root[data-theme="dark"] .add{border-color:rgba(255,255,255,.22)}
@@ -78,3 +78,8 @@
 .avatar-status{font-size:13px;color:var(--ink2);line-height:1.45;min-height:18px;margin:8px 0}.avatar-remove{display:block;min-height:44px;padding:8px 12px;margin:0 auto;color:var(--ink2);font-size:14px;text-decoration:underline;text-underline-offset:3px}
 .avatar-button:focus-visible,.avatar-link:focus-visible,.theme-choice:focus-visible,.accent-choice:focus-visible,.avatar-preset:focus-visible,.avatar-upload:focus-visible,.avatar-remove:focus-visible{outline:3px solid var(--lime2);outline-offset:4px}
 @media(max-width:350px){.theme-choices{gap:6px}.theme-choice{padding:7px 6px;font-size:11px}.accent-choice{font-size:11px;gap:4px;padding:5px}.accent-swatch{width:20px;height:20px}.avatar-grid{gap:7px}}
+
+/* #TOBI_BRAND — исходные цвета персонажа сохраняются во всех темах. */
+.tobi-welcome{display:flex;justify-content:center;margin:16px 0 24px}
+.tobi-welcome img{width:min(220px,58vw);height:auto;aspect-ratio:1;border-radius:32px;object-fit:contain}
+.logo .tabi-mark{border-radius:11px;object-fit:cover}

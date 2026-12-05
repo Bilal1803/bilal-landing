@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   tabi — продукты по бюджету, меню и КБЖУ
+   TOBI — продукты по бюджету, меню и КБЖУ
    data.js: магазины, продукты, цены, рецепты, картинки
    app.js : расчёты + интерфейс
    ===================================================================== */
@@ -465,7 +465,7 @@ const pname=id=>PROD[id].n+(isHalalItem(id)?' · халяль':'');
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let INSTALL=null; // событие установки (Android, Chrome) — показываем системное окно по кнопке
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL=e});
-addEventListener('appinstalled',()=>{INSTALL=null;toast('tabi на экране телефона','sparkles')});
+addEventListener('appinstalled',()=>{INSTALL=null;toast('TOBI на экране телефона','sparkles')});
 if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('load',()=>{
   navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});
   /* картинки блюд текущего меню заранее сохраняем — без интернета меню будет с фото */
@@ -1123,7 +1123,7 @@ function vProfile(){
   const settingsIcon={family:I.people,money:'<span class="settings-ruble">₽</span>',cart:I.cart,plate:I.fork,heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 5.5c-2-2-5.3-1.6-8.5 1.8C8.8 3.9 5.5 3.5 3.5 5.5c-3 3 .3 7.6 8.5 14 8.2-6.4 11.5-11 8.5-14z"/></svg>',house:I.home};
   const sec=(title,body,k,def,hint,ic)=>k?`<details class="sec settings-section" data-k="p:${k}" ${dOpen('p:'+k,def)?'open':''}><summary class="h2 settings-row"><span class="settings-icon" aria-hidden="true">${settingsIcon[ic]||I.user}</span><span class="settings-title">${title}</span><small>${hint||''}</small><span class="chev" aria-hidden="true">${I.chev}</span></summary><div class="secb settings-body">${body}</div></details>`:`<div class="h2 settings-group-title">${title}</div>${body}`;
   const ri=(cls,ic)=>`<span class="ri ${cls}">${ic}</span>`;
-  return `<div class="screen profile-screen"><div class="top"><div class="who"><span>Семья, бюджет, магазины</span><b class="lt">Профиль</b></div><img class="brand-signature" src="brand/tabi-wordmark.svg" alt="tabi"></div>
+  return `<div class="screen profile-screen"><div class="top"><div class="who"><span>Семья, бюджет, магазины</span><b class="lt">Профиль</b></div><img class="brand-signature" src="brand/tobi-wordmark.svg" alt="TOBI"></div>
   ${TabiPersonal.profileCard(S.family[0])}
   ${TabiPlans.card()}
   <div class="list"><button class="row" data-plus="open"><span class="ri">${I.cart}</span><span class="rl">Мои покупки<div>Любимые товары, повтор закупки и цены</div></span><span class="chev">${I.chev}</span></button></div>
@@ -1242,7 +1242,7 @@ function readPrices(src){
   }
   return result;
 }
-/* цены из расширения «tabi — сборщик цен» (папка extension): оно присылает их через postMessage */
+/* цены из расширения «TOBI — сборщик цен» (папка extension): оно присылает их через postMessage */
 function extPrices(d){
   const prices=readPrices(d.prices);
   const sig=JSON.stringify([prices,d.images||{},d.names||{},d.dates||{}]);
@@ -1291,7 +1291,7 @@ function sheetPrices(){
    <span class="lbl">Откуда цены</span><div class="pills wrapc" style="margin-bottom:16px">${srcLine()}</div>
    ${collectionStatus()}
    <button class="btn lime tap" style="margin-bottom:10px" data-act="pasteOpen">Вставить цены из закладки</button>
-   <div id="pasteBox" style="display:none;margin-bottom:12px"><textarea id="pasteTxt" class="field" rows="4" placeholder="Вставьте сюда текст, скопированный закладкой «tabi: собрать цены»" style="resize:vertical;font-size:13px"></textarea>
+   <div id="pasteBox" style="display:none;margin-bottom:12px"><textarea id="pasteTxt" class="field" rows="4" placeholder="Вставьте сюда текст, скопированный закладкой «TOBI: собрать цены»" style="resize:vertical;font-size:13px"></textarea>
      <button class="btn tap" style="margin-top:8px;height:48px" data-act="pasteApply">Применить</button></div>
    ${document.documentElement.dataset.korzinkaExt?'<div class="note ok" style="margin-bottom:10px">Расширение подключено. Цены, которые оно собирает на сайтах магазинов, появляются здесь сами.</div>':''}
    <a class="btn soft tap" style="margin-bottom:10px;text-decoration:none" href="collector.html">Как обновлять цены: расширение, закладка, скрипты</a>
@@ -1306,16 +1306,11 @@ function vOnb(){
   /* Лента сетей листается вручную, без постоянного движения. */
   const ids=['magnit','pyat','chizhik','svetofor','perek','dixy','vkusvill','azbuka','samokat','lavka','ozon','lenta','auchan','metro'];
   const row=ids.map(s=>`<span class="ml"><img src="img2/store/${s}.webp" alt="${esc(SN(s))}" loading="eager"></span>`).join('');
-  const r=RID.b1,kc=Math.round(r.kcal),pr=Math.round(r.p);
   return `<div class="onb onb2"><div class="in">
-    <div class="logo" aria-label="tabi — таби"><img class="tabi-mark" src="brand/tabi-app-icon.svg" alt=""><img class="tabi-wordmark" src="brand/tabi-wordmark.svg" alt="tabi"></div>
+    <div class="logo" aria-label="TOBI"><img class="tabi-mark" src="icons/tobi-192.png" alt=""><img class="tabi-wordmark" src="brand/tobi-wordmark.svg" alt="TOBI"></div>
     <div class="marq" aria-hidden="true"><div class="mtrack">${row}</div></div>
-    <div class="ohero" aria-hidden="true"><div class="gstack">
-      <div class="gcard gmain"><span class="gk">Корзина на неделю</span><b class="gsum">3 850 <small>₽</small></b><span class="gsave">−1 420 ₽</span>
-        <div class="gbar"><i></i></div><span class="gmeta">1 поход · 7 дней · 21 блюдо</span></div>
-      <div class="gcard gdish"><img src="img2/dish/b1.jpg" alt=""><div><b>${esc(r.n)}</b><span>${kc} ккал · Б ${pr} г</span></div></div>
-      <div class="gcard gchip"><img src="img2/store/magnit.webp" alt=""><img src="img2/store/pyat.webp" alt="">Магнит + Пятёрочка</div>
-    </div></div>
+    <!-- #TOBI_BRAND — фирменный персонаж из утверждённого изображения. -->
+    <div class="tobi-welcome"><img src="brand/tobi-mascot.webp" width="640" height="640" alt="Персонаж TOBI" decoding="async"></div>
     <h1>Закупились раз, <em>и готовите всю неделю</em></h1>
     <p class="sub">Соберём выгодную корзину под ваш бюджет и срок, без ежедневных походов и лишних трат.</p>
     <div class="ostats"><div><b>1 поход</b><span>в неделю</span></div><div><b>−20%</b><span>на чеке</span></div><div><b>КБЖУ</b><span>на семью</span></div></div>
@@ -1507,9 +1502,9 @@ const A={
     if(INSTALL){INSTALL.prompt();INSTALL.userChoice.finally(()=>{INSTALL=null});return}
     const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
     openSheet(`<div class="shead"><h2 class="lt" style="font-size:26px">На экран телефона</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div>
-    <div class="list">${(ios?[['1','Откройте tabi в Safari'],['2','Нажмите «Поделиться», это квадрат со стрелкой вверх внизу экрана'],['3','Выберите «На экран „Домой“» и нажмите «Добавить»']]
-      :[['1','Откройте tabi в Chrome'],['2','Нажмите ⋮ в правом верхнем углу'],['3','Выберите «Добавить на главный экран» или «Установить приложение»']]).map(([n,t])=>`<div class="row"><span class="ri lime">${n}</span><span class="rl">${t}</span></div>`).join('')}</div>
-    <p class="foot">Появится значок tabi. Открывается без строки браузера, а меню, корзина и рецепты работают без интернета. Он нужен только для обновления цен.</p>`)},
+    <div class="list">${(ios?[['1','Откройте TOBI в Safari'],['2','Нажмите «Поделиться», это квадрат со стрелкой вверх внизу экрана'],['3','Выберите «На экран „Домой“» и нажмите «Добавить»']]
+      :[['1','Откройте TOBI в Chrome'],['2','Нажмите ⋮ в правом верхнем углу'],['3','Выберите «Добавить на главный экран» или «Установить приложение»']]).map(([n,t])=>`<div class="row"><span class="ri lime">${n}</span><span class="rl">${t}</span></div>`).join('')}</div>
+    <p class="foot">Появится значок TOBI. Открывается без строки браузера, а меню, корзина и рецепты работают без интернета. Он нужен только для обновления цен.</p>`)},
   shopMode:()=>{S.shopMode=!S.shopMode;save();render(true);},
   paid:a=>{const id=a.dataset.v,it=Object.values(shop().recommended.alloc).flat().find(i=>i.pid===id);if(!it)return;const plan=it.price*it.packs;
     openSheet(`<div class="shead"><h2 class="lt" style="font-size:24px">${PROD[id].n}</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div>

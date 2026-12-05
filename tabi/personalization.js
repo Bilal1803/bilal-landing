@@ -1,7 +1,7 @@
 /* Profile appearance and family avatars. Uploaded photos stay on this device. */
 (function(){
   'use strict';
-  const PRESETS=[['lime','Лайм'],['blue','Блю'],['pink','Пинки'],['mint','Мята'],['violet','Вайолет'],['peach','Персик']];
+  const PRESETS=[['tobi','TOBI'],['lime','Лайм'],['blue','Блю'],['pink','Пинки'],['mint','Мята'],['violet','Вайолет'],['peach','Персик']];
   const THEMES=[['light','Светлая'],['dark','Тёмная'],['system','Как на устройстве']];
   const ACCENTS=[['green','Зелёный'],['blue','Синий'],['pink','Розовый']];
   const text=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -23,7 +23,7 @@
       <p class="setting-label" id="accent-label">Акцентный цвет</p><div class="accent-choices" role="group" aria-labelledby="accent-label">${ACCENTS.map(([id,label])=>`<button type="button" class="accent-choice tap ${state.accent===id?'selected':''}" data-personal="accent" data-value="${id}" aria-pressed="${state.accent===id}"><span class="accent-swatch swatch-${id}" aria-hidden="true">${state.accent===id?'✓':''}</span><span>${label}</span></button>`).join('')}</div>
       <p class="setting-help">Ваш выбор сохраняется на этом устройстве.</p></div>`;
   }
-  function profileCard(member){return `<section class="identity-card" aria-label="Ваш профиль"><button type="button" class="profile-avatar avatar-button tap" data-personal="avatar-open" data-member="0" aria-label="Изменить аватар ${text(member?.name||'профиля')}">${avatar(member)}<span class="avatar-edit-dot" aria-hidden="true">+</span></button><div class="identity-copy"><strong>${text(member?.name||'Мой профиль')}</strong><button type="button" class="avatar-link" data-personal="avatar-open" data-member="0">Изменить аватар</button><span>Фото или персонаж tabi</span></div></section>`}
+  function profileCard(member){return `<section class="identity-card" aria-label="Ваш профиль"><button type="button" class="profile-avatar avatar-button tap" data-personal="avatar-open" data-member="0" aria-label="Изменить аватар ${text(member?.name||'профиля')}">${avatar(member)}<span class="avatar-edit-dot" aria-hidden="true">+</span></button><div class="identity-copy"><strong>${text(member?.name||'Мой профиль')}</strong><button type="button" class="avatar-link" data-personal="avatar-open" data-member="0">Изменить аватар</button><span>Фото или персонаж TOBI</span></div></section>`}
   let selectedMember=null,session=0,trigger=null,busy=false;
   function setError(message){const error=document.getElementById('avatar-status');if(error)error.textContent=message}
   function closeAvatar(){session++;selectedMember=null;busy=false;closeSheet();const previous=trigger,index=+previous?.dataset.member;if(WIZ!=null)render();setTimeout(()=>{const target=previous?.isConnected?previous:document.querySelector(`[data-personal="avatar-open"][data-member="${index}"]`);target?.focus()},220)}
@@ -33,7 +33,7 @@
     openSheet(`<section class="avatar-editor" id="avatar-dialog" role="dialog" aria-modal="true" aria-labelledby="avatar-title"><div class="shead"><h2 class="lt" id="avatar-title" style="font-size:26px">Ваш аватар</h2><button class="rb" type="button" data-personal="avatar-close" aria-label="Закрыть выбор аватара">${I.x}</button></div>
       <p class="avatar-subtitle">Для ${text(member.name||'участника семьи')}. Выберите персонажа или своё фото.</p>
       <div class="avatar-current" aria-label="Текущий аватар">${avatar(member)}</div>
-      <div class="avatar-grid" role="group" aria-label="Персонажи tabi">${PRESETS.map(([id,name])=>`<button type="button" class="avatar-preset tap ${member.avatar===id?'selected':''}" data-personal="avatar-preset" data-value="${id}" aria-label="Выбрать аватар ${name}" aria-pressed="${member.avatar===id}"><img src="avatars/${id}.webp" alt="" decoding="async"><span>${name}</span><i class="preset-tick" aria-hidden="true">✓</i></button>`).join('')}</div>
+      <div class="avatar-grid" role="group" aria-label="Персонажи TOBI">${PRESETS.map(([id,name])=>`<button type="button" class="avatar-preset tap ${member.avatar===id?'selected':''}" data-personal="avatar-preset" data-value="${id}" aria-label="Выбрать аватар ${name}" aria-pressed="${member.avatar===id}"><img src="avatars/${id}.webp" alt="" decoding="async"><span>${name}</span><i class="preset-tick" aria-hidden="true">✓</i></button>`).join('')}</div>
       <input type="file" id="avatar-file" accept="image/jpeg,image/png,image/webp" hidden>
       <button type="button" class="btn avatar-upload tap" data-personal="avatar-upload">${I.plus} Загрузить своё фото</button>
       <p class="setting-help">JPG, PNG или WebP до 10 МБ. Фото останется только на этом устройстве.</p>
