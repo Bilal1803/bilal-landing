@@ -43,6 +43,25 @@
 .health-advice>summary span.health-advice-chevron{display:grid;place-items:center;rotate:90deg;width:32px;height:32px;transition:rotate .15s cubic-bezier(.2,0,0,1)}
 .health-advice-chevron svg{width:16px;height:16px}.health-advice[open]>summary span.health-advice-chevron{rotate:-90deg}
 .health-source{font-size:12px;line-height:1.6;color:var(--ink2);border-top:1px solid var(--line);margin:0;padding:16px 0 20px}.health-source a{display:block;margin-bottom:6px}
+/* #NUTRITION_ADVICE_PRESENTATION — компактный раскрываемый блок без вложенных плашек. */
+.health-advice{padding:0 16px}
+.health-advice>summary{min-height:72px;gap:12px}
+.health-advice>summary .health-advice-heading{display:flex;flex-direction:column;gap:4px;min-width:0;rotate:0deg;color:var(--ink);font-size:15px}
+.health-advice[open]>summary .health-advice-heading{rotate:0deg}
+.health-advice-heading b{font-weight:600;line-height:1.3;letter-spacing:-.02em}
+.health-advice-heading small{font-size:12px;font-weight:400;color:var(--ink2);line-height:1.4}
+.health-advice .health-tips{gap:0}
+.health-advice .health-tips article{display:flex;align-items:flex-start;gap:12px;background:transparent;padding:16px 0;border-top:1px solid var(--line);border-radius:0}
+.health-advice .health-tip-icon{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:11px;background:var(--limeBg);color:var(--accentText,var(--ink))}
+.health-tip-icon svg{width:18px;height:18px}
+.health-advice .health-tips article>div{flex:1;min-width:0}
+.health-advice .health-tips h3{font-size:14px;font-weight:600;line-height:1.4;letter-spacing:-.015em;margin:0 0 6px}
+.health-advice .health-tips p{font-size:13px;line-height:1.55;margin:0;color:var(--ink2)}
+.health-advice .health-source{padding:12px 0 16px;font-size:11px;line-height:1.5}
+.health-advice .health-source a{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin:0 0 3px;color:var(--ink);font-size:12px;text-decoration:none}
+.health-advice .health-source a:hover{text-decoration:underline;text-underline-offset:3px}
+.health-advice .health-source p{margin:0;font-size:11px;line-height:1.5;color:var(--ink2)}
+.health-advice .health-source a:focus-visible{outline:2px solid var(--lime2);outline-offset:3px;border-radius:4px}
 /* A single status keeps the scanner focused on the photo and its result. */
 #health-scanner .scan-intro{margin:6px 0 12px}
 #health-scanner .health-upload{margin:12px 0;padding:12px}
