@@ -238,9 +238,9 @@ function toastOut(el){
  },{capture:true,passive:false});
  window.addEventListener('pointercancel',e=>{if(gesture?.id===e.pointerId){gesture=null;ghost=null}},true);
  window.addEventListener('click',e=>{
-  const inside=dock.contains(e.target),area=e.detail!==0&&hit(e.clientX,e.clientY),compat=ghost&&e.detail!==0&&performance.now()-ghost.at<700&&Math.hypot(e.clientX-ghost.x,e.clientY-ghost.y)<24;
+  const located=e.clientX!==0||e.clientY!==0,inside=dock.contains(e.target),area=located&&hit(e.clientX,e.clientY),compat=ghost&&(e.detail!==0||located)&&performance.now()-ghost.at<700&&Math.hypot(e.clientX-ghost.x,e.clientY-ghost.y)<24;
   if(!inside&&!area&&!compat)return;e.preventDefault();e.stopImmediatePropagation();
-  if(inside&&e.detail===0)activate(e.target.closest('.tab')?.dataset.v);
+  if(inside&&e.detail===0&&!located)activate(e.target.closest('.tab')?.dataset.v);
   else if(area&&!compat)activate(tabAt(e.clientX,e.clientY));
  },true);
 })();

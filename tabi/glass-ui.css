@@ -240,6 +240,7 @@ html[data-theme] #app .days .dchip:not(.on){
 .basket-settings-entry>span:last-child{display:flex;align-items:center;gap:5px;color:var(--ink);font-weight:600;white-space:nowrap}
 .basket-settings-entry svg{width:12px;height:12px}
 /* #BASKET_COVERAGE_NOTICE — пояснение и действие относятся к сумме в этой же карточке. */
+.plan-period-caption{font-size:11px;line-height:1.4;margin-bottom:8px;opacity:.72}
 .basket-coverage-note{display:flex;align-items:center;gap:12px;border-top:1px solid rgba(255,255,255,.15);margin-top:14px;padding-top:12px;text-align:left;color:inherit}
 .basket-coverage-note>span{flex:1;min-width:0}.basket-coverage-note b{display:block;font-size:12px;font-weight:600;line-height:1.4}.basket-coverage-note small{display:block;font-size:11px;opacity:.75;margin-top:3px;line-height:1.4}
 .basket-coverage-note button{flex:none;min-height:44px;max-width:100px;border-radius:13px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:inherit;padding:8px 10px;font-size:12px;font-weight:600;line-height:1.3}

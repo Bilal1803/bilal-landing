@@ -475,8 +475,48 @@ addEventListener('offline',()=>toast('Нет интернета, показыв�
 const copyTxt=t=>{if(!navigator.clipboard){toast('В этом браузере копирование недоступно','gear');return}
   navigator.clipboard.writeText(t).then(()=>toast('Список скопирован, вставьте его в мессенджер','shopping_cart'),()=>toast('Не удалось скопировать','gear'))};
 
+/* #PLAN_CONSISTENCY — период, оставшиеся дни и причина неполного меню — разные состояния. */
+const calendarDay=d=>{const x=new Date(d);return Date.UTC(x.getFullYear(),x.getMonth(),x.getDate())/864e5};
+const elapsedPlanDays=(plan,now=new Date())=>plan?.start?Math.max(0,calendarDay(now)-calendarDay(plan.start)):0;
+function planInputSignature(){return JSON.stringify([S.days,S.family.map(target),S.snack,S.cook,S.prep,S.prepB,S.prefs,S.dislikes,S.nodish,S.eatOff,S.kit,S.halalMode])}
+function planPriceSignature(){return JSON.stringify([priceContext(),S.stores,S.tiers,S.maxStores,S.storeMode,S.storeOrder,S.productChoice,S.productBrands,S.prices,S.ext,S.pantry,S.baseOut,S.bought,S.paid,FEED?.prices||null])}
+function completeMeals(plan){return !!plan?.days?.length&&plan.days.every(d=>d.meals.length&&d.meals.every(x=>!!x.rid))}
+function planCompatible(plan){
+ if(!plan?.days?.length||plan.partial)return false;
+ if(plan.meta?.inputs)return plan.meta.inputs===planInputSignature();
+ const sig=a=>JSON.stringify((a||[]).map(t=>t&&[t.kcal,t.p,t.f,t.c]));
+ return sig(plan.targets)===sig(S.family.map(target))&&(plan.short?.want??plan.days.length)===S.days&&plan.days.every(d=>d.meals.some(x=>x.meal==='s')===!!S.snack&&d.meals.every(x=>{const r=plannedRecipe(plan,x.rid);return x.rid&&r&&!r.blocked&&kitOk(r)&&!(S.nodish||[]).includes(r.id)&&!Object.keys(r.ing).some(badProd)}));
+}
+function stampPlan(plan,cheapest){
+ plan.meta={version:1,requestedDays:S.days,budget:S.budget,inputs:planInputSignature(),prices:planPriceSignature(),generatedAt:Date.now()};
+ if(plan.short){plan.short.reason=Number.isFinite(cheapest)&&cheapest>S.budget?'budget':'constraints';plan.short.budget=S.budget}
+ return plan;
+}
+function changeBudget(value){S.budget=Math.max(0,Math.round(Number(value)||0));SH=null;S.budgetDirty=!!S.plan;save()}
+// Добавляем только недостающие дни. Начало периода, существующие блюда, покупки и дневник не сбрасываются.
+function reconcileBudgetPlan(){
+ const old=S.plan,want=old?.meta?.requestedDays||old?.short?.want||old?.days?.length;
+ if(!old||S.repeatPurchase||!planCompatible(old)||elapsedPlanDays(old)>=want)return false;
+ if(old.days.length>=want){S.budgetDirty=false;save();return true}
+ let best=null,cheapest=Infinity;
+ for(const weight of [1,2,4,8,16,32,64,128,256]){
+  const template=buildPlan(weight,S.seed),candidate={...old,days:[...old.days,...template.days.slice(old.days.length,want)]};
+  const rec=shopping(candidate).recommended;
+  if(completeMeals(candidate)&&!rec.missing.length)cheapest=Math.min(cheapest,effTotal(rec));
+  if(completeMeals(candidate)&&!rec.missing.length&&Math.round(effTotal(rec)*100)<=Math.round(S.budget*100)){best=candidate;break}
+ }
+ if(best){delete best.short;delete best.partial;const ids=new Set(best.days.flatMap(d=>d.meals.map(x=>x.rid).filter(Boolean)));best.recipes={...old.recipes,...Object.fromEntries([...ids].filter(id=>!old.recipes?.[id]).map(id=>[id,structuredClone(RID[id])]))};S.plan=stampPlan(best,cheapest)}
+ else{old.short={want,full:Number.isFinite(cheapest)?cheapest:null};stampPlan(old,cheapest)}
+ S.budgetDirty=false;S.dirty=S.menuDirty=false;SH=null;save();return true;
+}
+function planCoverage(){
+ const p=S.plan,sh=p?.short;if(!sh||S.repeatPurchase||S.dirty||S.menuDirty||elapsedPlanDays(p)>=sh.want)return null;
+ const fresh=p.meta?.budget===S.budget&&p.meta.inputs===planInputSignature()&&p.meta.prices===planPriceSignature()&&!S.budgetDirty;
+ return {partial:!!p.partial,saved:p.days.length,requested:sh.want,remaining:Math.max(0,p.days.length-elapsedPlanDays(p)),reason:fresh?sh.reason:'stale'};
+}
+
 function fitsBudget(rec){
-  return !rec.missing.length&&rec.total<=S.budget;
+  return !rec.missing.length&&Number.isFinite(rec.total)&&Math.round(rec.total*100)<=Math.round(S.budget*100);
 }
 function partialDay(template){
   const day={meals:template.days[0].meals.map(({meal,who})=>({meal,who,rid:null,limited:true})),extra:[]};
@@ -501,7 +541,7 @@ function longestAffordablePrefix(plan,minDays){
   // With the same recipes and portions, adding days cannot reduce the checkout total.
   while(lo<=hi){
     const n=Math.floor((lo+hi)/2),prefix={...plan,days:plan.days.slice(0,n)};
-    if(fitsBudget(shopping(prefix).recommended)){best=prefix;lo=n+1}
+    if(completeMeals(prefix)&&fitsBudget(shopping(prefix).recommended)){best=prefix;lo=n+1}
     else hi=n-1;
   }
   return best;
@@ -514,7 +554,7 @@ function longestAffordablePrefix(plan,minDays){
    день ничего не добавит: отметки «куплено» сбрасываются, начало нового плана — сегодня. База на кухне не учитывается. */
 function settlePantry(old){
   if(!old?.days?.length||!old.start)return[];
-  const N=old.days.length,E=clamp(Math.floor((new Date().setHours(0,0,0,0)-old.start)/864e5),0,N);
+  const N=old.days.length,E=clamp(elapsedPlanDays(old),0,N);
   const ate={};
   old.days.slice(0,E).forEach(d=>{d.meals.forEach(x=>{if(!x.rid)return;const r=plannedRecipe(old,x.rid),f=(x.fac||[1]).reduce((a,b)=>a+b,0);
     for(const[id,g] of Object.entries(r.ing))ate[id]=(ate[id]||0)+g*f});(d.extra||[]).forEach(e=>ate[e.pid]=(ate[e.pid]||0)+e.g)});
@@ -556,7 +596,7 @@ function generate(reseed){
     for(const candidate of options){
       const rec=shopping(candidate).recommended;
       if(!rec.missing.length&&candidate.days.every(d=>d.meals.every(x=>x.rid)))cheapest=Math.min(cheapest,rec.total);
-      if(fitsBudget(rec)){p=candidate;break}
+      if(completeMeals(candidate)&&fitsBudget(rec)){p=candidate;break}
       p=longestAffordablePrefix(candidate,(p?.days.length||0)+1)||p;
     }
     if(p?.days.length===S.days)break;
@@ -567,8 +607,8 @@ function generate(reseed){
   }
   const recipeIds=new Set(p.days.flatMap(d=>d.meals.map(x=>x.rid).filter(Boolean)));
   p.recipes=Object.fromEntries([...recipeIds].map(id=>[id,structuredClone(RID[id])]));
-  p.start=new Date().setHours(0,0,0,0);
-  delete S.repeatPurchase;S.plan=p;S.bought={};S.paid={};S.day=0;S.dayAt=new Date().toDateString();S.dirty=false;S.menuDirty=false;SH=null;save();return true;
+  p.start=new Date().setHours(0,0,0,0);S.budgetDirty=false;
+  delete S.repeatPurchase;S.plan=p;S.bought={};S.paid={};stampPlan(p,cheapest);S.day=0;S.dayAt=new Date().toDateString();S.dirty=false;S.menuDirty=false;SH=null;save();return true;
 }
 function swapMeal(di,mi){
   const d=S.plan.days[di],x=d.meals[mi],bt=batchOf(di,mi);
@@ -625,7 +665,7 @@ const greet=()=>{const h=new Date().getHours();return h<5?'Доброй ночи
 const WD=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
 const WDF=['воскресенье','понедельник','вторник','среду','четверг','пятницу','субботу'];
 /* какой день плана сегодня (может быть за пределами плана: неделя кончилась) */
-const todayIdx=()=>S.plan?.start?Math.floor((new Date().setHours(0,0,0,0)-S.plan.start)/864e5):0;
+const todayIdx=()=>elapsedPlanDays(S.plan);
 const planOver=()=>!!S.plan&&todayIdx()>=S.plan.days.length;
 /* при открытии приложения (и каждый новый день) лента дней встаёт на сегодня; выбор внутри дня запоминаем */
 function syncToday(){if(!S.plan)return;const k=new Date().toDateString();if(S.dayAt===k)return;
@@ -633,18 +673,18 @@ function syncToday(){if(!S.plan)return;const k=new Date().toDateString();if(S.da
 /* выбранный день — в центр ленты (только сама лента, страница не прокручивается) */
 function centerDay(smooth){const d=$('.days'),c=d?.querySelector('.dchip.on');if(!d||!c)return;
   d.scrollTo({left:c.offsetLeft-(d.clientWidth-c.offsetWidth)/2,behavior:smooth&&!CALM.matches?'smooth':'auto'})}
-const dayDate=i=>new Date((S.plan?.start||Date.now())+i*864e5);
+const dayDate=i=>{const d=new Date(S.plan?.start||Date.now());d.setDate(d.getDate()+i);return d};
+function planPeriodCaption(){if(!S.plan?.days?.length)return '';const n=S.plan.days.length,left=Math.max(0,n-elapsedPlanDays(S.plan)),fmt=d=>d.toLocaleDateString('ru-RU',{day:'numeric',month:'short'});return `<div class="plan-period-caption">${fmt(dayDate(0))} — ${fmt(dayDate(n-1))} · осталось ${left} ${plural(left,'день','дня','дней')}</div>`}
 
 /* ------------------------------ экраны ------------------------------ */
 /* #PLAN_COVERAGE — сумма вверху относится к собранным дням; старую оценку полного периода не показываем. */
 function shortNote(total,compact=false){
-  const sh=S.plan&&S.plan.short;if(!sh||S.repeatPurchase)return '';
-  const n=S.plan.days.length;
-  const t=S.plan.partial
-    ?(S.plan.days[0].meals.some(x=>x.rid)?'Подобрали часть блюд на один день.':'При этих настройках не удалось подобрать блюдо в пределах бюджета.')
-    :`На ${sh.want} ${plural(sh.want,'день','дня','дней')} бюджета не хватило.`;
-  if(compact)return `<div class="basket-coverage-note" role="note"><span><b>${t}</b>${!S.plan.partial?`<small>Меню составлено на ${n} ${plural(n,'день','дня','дней')}.</small>`:''}</span><button class="tap" data-act="editBudget">Изменить бюджет</button></div>`;
-  return `<div class="short"><b>${t}</b>${!S.plan.partial?`<span>Меню составлено на ${n} ${plural(n,'день','дня','дней')}.</span>`:''}<button class="tap" data-act="editBudget">Изменить бюджет</button></div>`;
+ const c=planCoverage();if(!c)return '';
+ const budget=c.reason==='budget',title=c.partial?'Пока удалось подобрать только часть блюд.':budget?`При сборке бюджета хватило на ${c.saved} ${plural(c.saved,'день','дня','дней')}.`:`Меню пока на ${c.saved} ${plural(c.saved,'день','дня','дней')} из ${c.requested}.`;
+ const text=c.partial?'Проверьте бюджет и ограничения в настройках.':budget?'Можно изменить бюджет и дополнить меню.':'Можно дополнить меню до выбранного срока.';
+ const act=c.partial||budget?'editBudget':'completeMenu',label=c.partial?'Настройки меню':budget?'Изменить бюджет':'Дополнить меню';
+ if(compact)return `<div class="basket-coverage-note" role="note"><span><b>${title}</b><small>${text}</small></span><button class="tap" data-act="${act}">${label}</button></div>`;
+ return `<div class="short"><b>${title}</b><span>${text}</span><button class="tap" data-act="${act}">${label}</button></div>`;
 }
 const missingNote=rec=>rec.missing.length?`<div class="warn">В сумму не входят недоступные товары: ${rec.missing.map(id=>PROD[id].n).join(', ')}</div>`:'';
 /* день готовки: что варим впрок, сколько порций и контейнеров */
@@ -713,9 +753,9 @@ function vHome(){
   let h=`<div class="screen home-screen">
   <div class="top"><button class="ava tap" data-act="tab" data-v="profile" aria-label="Профиль">${TabiPersonal.avatar(me)}</button>
     <div class="who"><span>${greet()}${me.name&&me.name!=='Я'?', '+esc(me.name):''}</span><b>${todayLabel()}</b></div>
-    ${S.dirty||planOver()?'':`<button class="rb tap" data-act="fab" aria-label="Другой вариант меню" title="Другой вариант меню">${I.spark}</button>`}</div>
+    ${planOver()?'':`<button class="rb tap" data-act="${S.dirty?'regen':'fab'}" aria-label="${S.dirty?'Обновить меню':'Другой вариант меню'}" title="${S.dirty?'Обновить меню':'Другой вариант меню'}">${I.spark}</button>`}</div>
   ${planOver()?`<div class="banner"><div class="t">Меню закончилось ${dayDate(S.plan.days.length-1).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}. Собрать на ${per}?</div><button data-act="fab">Собрать</button></div>`
-   :S.dirty?`<div class="banner"><div class="t">Настройки изменились. Пересобрать меню?</div><button data-act="regen">Обновить</button></div>`:''}
+   :''}
   <button class="hero tap" data-act="tab" data-v="basket">
     <div class="k">${S.repeatPurchase?'Повтор: '+esc(S.repeatPurchase.name):'Корзина на '+per}</div>
     ${S.budget?`<span class="badge dark corner">${Math.round(pct*100)}% бюджета</span>`:''}
@@ -725,6 +765,7 @@ function vHome(){
     <div class="chips">${rec.set.filter(s=>rec.alloc[s]).map(s=>`<span class="tap" data-act="toStore" data-v="${s}" role="link" aria-label="${SN(s)} в корзине">${smark(s)}${SN(s)}</span>`).join('')}</div>
     <img class="fig" src="img2/ui/middle.webp" alt="" onerror="this.remove()">
   </button>
+  ${S.repeatPurchase?'':planPeriodCaption()}
   ${shortNote(rec.total)}
   ${missingNote(rec)}
   ${BasketUpdates.banner()}
@@ -800,7 +841,7 @@ function vBasket(){
   const basketStores=rec.set.filter(id=>rec.alloc[id]?.length),deliveryBasket=basketStores.length>0&&basketStores.every(id=>ST(id)==='dlv');
   const finishShopping=deliveryBasket?'Закончить сборку':'Закончить покупки';
   let h=`<div class="screen basket-screen" role="region" aria-label="Корзина"><div class="top"><div class="who"></div><button class="rb tap" data-act="basketMore" aria-label="Ещё действия с корзиной" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
-  ${S.dirty?`<div class="banner"><div class="t">Настройки изменились. Пересобрать меню?</div><button data-act="regen">Обновить</button></div>`:''}
+
   ${S.shopMode&&all?`<div class="smode">${I.bag}<span>${deliveryBasket?'Сборка корзины: отмеченное уходит вниз':'Режим магазина: купленное уходит вниз'}</span></div>`:''}
   <div class="hero dark"><div class="basket-hero-head"><div class="k">${!all?'Покупки не нужны':rec.missing.length?'Доступные покупки':'Выгоднее всего'}</div>
     ${save_>0?`<span class="badge basket-saving" title="По сравнению с самым дорогим магазином">Экономия ${rub(save_)}</span>`:''}</div>
@@ -828,12 +869,12 @@ function vBasket(){
   if(dlv.length)h+=`<div class="h2">Доставка<small>без стоимости доставки</small></div><div class="list">${dlv.map(o=>srow(o).replace('</span><span class="rp">',`</span><button class="dlvs tap" data-act="dlvList" data-v="${o.set[0]}" data-all="1">Заказать</button><span class="rp">`)).join('')}</div>`;
   h+=`<details class="glass"><summary>Цены по каждому товару <span class="chev">${I.chev}</span></summary><div class="tsc"><table><tr><th>Товар</th>${st.map(s=>`<th>${smark(s)}</th>`).join('')}</tr>
     ${sh.toBuy.map(i=>{const os=st.map(s=>sh.offers[i.pid]?.[s]),mn=Math.min(...os.filter(Boolean).map(o=>o.cost)),bs=Object.keys(rec.alloc).find(x=>rec.alloc[x].some(y=>y.pid===i.pid));
-      return `<tr><td>${PROD[i.pid].n}<div class="cap">нужно ${fmtQty(i.pid,i.buy)}</div></td>${os.map((o,k)=>!o?'<td class="muted">нет</td>':`<td class="num ${o.cost===mn?'best':''} ${st[k]===bs?'pick':''}">${rub(o.cost)}<div class="cap">${o.packs} × ${o.pl}</div>${st[k]===bs?'<div class="cap in">в списке</div>':''}</td>`).join('')}</tr>`}).join('')}</table></div></details><p class="foot">В каждой клетке цена нужного количества в фасовке этого магазина. Рамкой отмечен магазин, где товар стоит в вашем списке.</p>`;
+      return `<tr><td>${PROD[i.pid].n}<div class="cap">нужно ${fmtQty(i.pid,i.buy)}</div></td>${os.map((o,k)=>!o?'<td class="muted">нет</td>':`<td class="num ${o.cost===mn?'best':''} ${st[k]===bs?'pick':''}">${rub(o.cost)}<div class="cap">${o.packs} × ${o.pl}</div>${st[k]===bs?'<div class="cap in">в списке</div>':''}</td>`).join('')}</tr>`}).join('')}</table></div></details>`;
   const home=sh.items.filter(i=>i.have>0&&i.need>0&&!i.base),base=sh.items.filter(i=>i.base),left=Object.values(rec.alloc).flat().filter(i=>i.left>PROD[i.pid].pack*.15);
   const plist=arr=>`<div class="list">${arr.map(([id,q])=>`<div class="row">${pic(id)}<span class="rl">${PROD[id].n}</span><span class="rv">${q}</span></div>`).join('')}</div>`;
   if(home.length)h+=`<div class="h2">Берём из дома</div>${plist(home.map(i=>[i.pid,fmtQty(i.pid,Math.min(i.have,i.need))]))}`;
   if(base.length)h+=`<div class="h2">База на кухне<small>не входит в сумму</small></div><div class="list">${base.map(i=>`<div class="row">${pic(i.pid)}<span class="rl">${PROD[i.pid].n}<div>нужно ${fmtQty(i.pid,i.need)}</div></span><button class="addb tap" data-act="baseOut" data-v="${i.pid}" aria-label="Купить: ${PROD[i.pid].n}">${I.plus}</button></div>`).join('')}</div><p class="foot">Считаем, что это у вас есть. Если закончилось, нажмите «+», и продукт попадёт в покупки.</p>`;
-  if(left.length)h+=`<div class="h2">Останется на потом</div>${plist(left.map(i=>[i.pid,'~'+fmtQty(i.pid,i.left)]))}<p class="foot">Упаковки продаются целиком. Отмеченное купленным само попадёт в «Что есть дома», когда соберёте меню на следующую неделю. Второй раз покупать не придётся.</p>`;
+  if(left.length)h+=`<div class="h2">Останется на потом</div>${plist(left.map(i=>[i.pid,'~'+fmtQty(i.pid,i.left)]))}`;
   return h+'</div>';
 }
 
@@ -846,6 +887,7 @@ function sheetBasketSettings(){openSheet(`<div id="basket-settings"><div class="
 function refreshBasketSettings(){const body=document.getElementById('basket-settings-body');if(body){morph(body,basketSettingsBody());afterRender(body)}}
 function sheetBasketMore(){openSheet(`<div id="basket-more"><div class="shead"><h2 class="lt" style="font-size:26px">Корзина</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div>
  ${typeof ShoppingPlus!=='undefined'?ShoppingPlus.toolbar():''}
+ ${S.dirty?`<button class="btn tap" data-act="regen">Обновить меню</button>`:''}
  <div class="list"><button class="row tap" data-act="share">${I.copy}<span class="rl">Поделиться списком</span><span class="chev">${I.chev}</span></button><button class="row tap" data-act="basketSettings">${I.cart}<span class="rl">Подбор корзины</span><span class="chev">${I.chev}</span></button></div></div>`)}
 
 /* ---- время готовки: считаем из шагов рецепта ----
@@ -998,7 +1040,7 @@ function pBudget(){
     <div class="money"><input id="budgetIn" class="num" type="text" inputmode="numeric" autocomplete="off" aria-label="Бюджет, рублей" value="${bfmt(S.budget)}"><span>₽</span></div>
     <input id="budgetRange" type="range" min="1000" max="${BMAX()}" step="500" value="${clamp(S.budget,1000,BMAX())}" style="--p:${p}%" aria-label="Бюджет">
     <div class="pills fill">${BPRE().map(v=>`<button class="pill tap ${S.budget===v?'on':''}" data-act="budget" data-v="${v}">${bk(v)}</button>`).join('')}</div></div>
-  <span class="lbl ico" style="margin-left:4px"><img src="img2/ui/calendar.webp" alt="">На какой срок</span>${seg('days',S.days,[[3,'3 дня'],[5,'5 дней'],[7,'Неделя'],[14,'2 нед.'],[30,'Месяц']])}
+  <span class="lbl ico" style="margin-left:4px"><img src="img2/ui/calendar.webp" alt="">Срок от дня сборки</span>${seg('days',S.days,[[3,'3 дня'],[5,'5 дней'],[7,'7 дней'],[14,'14 дней'],[30,'30 дней']])}
   <span class="lbl" style="margin-left:4px">Сколько магазинов обходить</span>${seg('maxStores',S.maxStores>2?9:S.maxStores,[[1,'Один'],[2,'Два'],[9,'Сколько угодно']])}
   ${productChoicePanel()}
   <div class="list" style="margin-top:20px"><label class="row"><span class="ri">${I.fork}</span><span class="rl">Перекус<div>Четвёртый приём пищи</div></span><input type="checkbox" class="sw" data-act="snack" ${S.snack?'checked':''}></label></div>`;
@@ -1368,6 +1410,21 @@ function bindSlide(){
 I.health='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/><path d="M3 12h4l2-4 3 8 2-4h7"/></svg>';
 I.camera='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h4l2-3h4l2 3h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>';
 const TABS=[['home','Сегодня',I.home],['basket','Корзина',I.cart],['recipes','Рецепты',I.book],['health','КБЖУ',I.camera],['profile','Профиль',I.user]];
+// #MENU_UPDATE_NOTIFICATION — одна верхняя карточка на изменение, без сдвига страницы.
+let menuNoticeKey='',menuNoticeDismissed='',menuNoticeTimer=null;
+function syncMenuNotice(){
+ let el=document.getElementById('menu-update-notice');
+ const pending=S.onb&&WIZ==null&&S.plan&&S.dirty;
+ if(!pending){if(el)el.remove();clearTimeout(menuNoticeTimer);menuNoticeKey=menuNoticeDismissed='';return}
+ if(!['home','basket'].includes(S.tab)){if(el)el.hidden=true;return}
+ const key=planInputSignature();if(key===menuNoticeDismissed)return;
+ if(!el){el=document.createElement('aside');el.id='menu-update-notice';el.className='menu-update-notice';el.setAttribute('role','status');el.setAttribute('aria-live','polite');document.body.appendChild(el)}
+ if(menuNoticeKey===key){return}
+ menuNoticeKey=key;el.hidden=false;
+ el.innerHTML=`<img src="icons/tobi-192.png" width="36" height="36" alt=""><span><b>Настройки сохранены</b><small>Обновить меню с учётом изменений?</small></span><button class="notice-action" data-act="regen">Обновить</button><button class="notice-close" data-act="dismissMenuNotice" aria-label="Скрыть уведомление">${I.x}</button>`;
+ clearTimeout(menuNoticeTimer);menuNoticeTimer=setTimeout(dismissMenuNotice,8000);
+}
+function dismissMenuNotice(){menuNoticeDismissed=menuNoticeKey;clearTimeout(menuNoticeTimer);document.getElementById('menu-update-notice')?.remove()}
 function render(keepScroll){ resub();
   const dockBefore=dockCapture(),y=scrollY,innerY=$('#app').scrollTop;
   const app=$('#app'),tb=$('#tabbar');
@@ -1389,7 +1446,7 @@ function render(keepScroll){ resub();
   if(keepScroll){scrollTo(0,y);app.scrollTop=innerY}else app.scrollTop=0;
   if(S.tab==='home')centerDay(false);
   afterRender(app);
-  TabiPlans.updateLabels();
+  TabiPlans.updateLabels();syncMenuNotice();
   if(typeof ShoppingPlus!=='undefined')ShoppingPlus.checkPrices();
 }
 function rerenderBody(){ // перерисовать текущий экран/шаг без прыжка прокрутки
@@ -1419,18 +1476,19 @@ function bindInputs(){
   geoBind();
   document.querySelectorAll('[data-f]').forEach(el=>{
     el.oninput=el.onchange=()=>{const i=+el.dataset.f,k=el.dataset.k,m=S.family[i];
-      m[k]=['age','weight','height','act'].includes(k)?+el.value:el.value;markDirty();
+      m[k]=['age','weight','height','act'].includes(k)?+el.value:el.value;if(k==='name')save();else markDirty();
       const kc=$('#kc'+i);if(kc)kc.innerHTML=kcLine(m,target(m));
       if(k==='name'){const av=el.parentNode.querySelector('.mava');if(av&&!TabiPersonal.avatarSrc(m.avatar))av.textContent=(el.value.trim().charAt(0)||'?').toUpperCase()}};
   });
   const bi=$('#budgetIn'),br=$('#budgetRange');
-  const setB=(v,src)=>{S.budget=Math.max(0,Math.round(+v||0));markDirty();
+  const setB=(v,src)=>{changeBudget(v);
     if(src!=='in'&&bi)bi.value=bfmt(S.budget);
     if(br){if(src!=='range')br.value=clamp(S.budget,1000,BMAX());br.style.setProperty('--p',clamp((S.budget-1000)/(BMAX()-1000),0,1)*100+'%')}
     document.querySelectorAll('[data-act=budget]').forEach(b=>b.classList.toggle('on',+b.dataset.v===S.budget))};
   /* поле с пробелами между разрядами: «20 000» — берём только цифры и сразу форматируем */
   if(bi)bi.oninput=()=>{const d=bi.value.replace(/\D/g,'').slice(0,7);setB(d,'in');bi.value=d?bfmt(+d):''};
-  if(br)br.oninput=()=>setB(br.value,'range');
+  if(br){br.oninput=()=>setB(br.value,'range');br.onchange=()=>reconcileBudgetPlan()}
+  if(bi)bi.onchange=()=>reconcileBudgetPlan();
   const fi=$('#favoriteIn');if(fi)fi.oninput=()=>{FQ=fi.value;FAV_EXPANDED=false;$('#favoriteChoices').innerHTML=favoriteChoices()};
   const wi=$('#wishIn');if(wi)wi.oninput=()=>{WQ=wi.value;$('#wishRes').innerHTML=wishRes()};
   const pp=$('#panP');if(pp)pp.onchange=()=>{$('#panU').textContent=pp.value==='yaytsa'?'Сколько, шт':LIQ.has(pp.value)?'Сколько, мл':'Сколько, г'};
@@ -1452,6 +1510,7 @@ const A={
   favoriteMore:()=>{FAV_EXPANDED=!FAV_EXPANDED;$('#favoriteChoices').innerHTML=favoriteChoices()},
   // #BUDGET_SHORTCUT — сразу открываем нужную настройку, без поиска в профиле.
   editBudget:()=>{S.tab='profile';Object.keys(DK).forEach(k=>{if(k.startsWith('p:'))delete DK[k]});DK['p:bud']=true;save();render();requestAnimationFrame(()=>document.querySelector('[data-k="p:bud"]')?.scrollIntoView({block:'start',behavior:CALM.matches?'instant':'smooth'}))},
+  completeMenu:()=>{if(!reconcileBudgetPlan())toast('Изменились параметры меню. Проверьте настройки перед пересборкой.');render(true)},
   basketMore:()=>sheetBasketMore(),
   basketSettings:()=>sheetBasketSettings(),
   basketMaxStores:a=>{A.maxStores(a);refreshBasketSettings()},
@@ -1460,7 +1519,7 @@ const A={
   productChoice:a=>{if(!PRODUCT_CHOICES.some(x=>x[0]===a.dataset.v))return;const modal=!!a.closest('.sheet');S.productChoice=a.dataset.v;applyProductChoice();if(modal)sheetProductChoices()},
   productBrandsSave:a=>{S.productBrands=(a.closest('.product-choice').querySelector('[data-product-brands]')?.value||'').trim().slice(0,200);applyProductChoice();toast('Бренды сохранены','shopping_cart')},
   tab:a=>{const was=S.tab;if(was===a.dataset.v){scrollTo({top:0,behavior:CALM.matches?'auto':'smooth'});return}
-    S.tab=a.dataset.v;save();if(was==='profile'&&S.dirty&&S.plan)autoRegen();
+    S.tab=a.dataset.v;save();if(was==='profile'&&S.budgetDirty)reconcileBudgetPlan();if(was==='profile'&&S.dirty&&S.plan)autoRegen();
     if(S.tab==='profile')Object.keys(DK).forEach(k=>{if(k.startsWith('p:'))delete DK[k]});
     scrollTo(0,0);render()},
   day:a=>{const n=+a.dataset.v;if(n===S.day)return;const dir=n>S.day?1:-1;S.day=n;save();
@@ -1475,7 +1534,7 @@ const A={
   recipe:(a,e)=>{if(e.target.closest('[data-act=like]'))return;RMEM=null;sheetRecipe(a.dataset.v,a.dataset.di,a.dataset.mi)},
   like:a=>{const before=keyedBefore(document.querySelector('.rgrid'));const id=a.dataset.v;
     if(!S.likes.includes(id)&&excluded(RID[id])){toast('Это блюдо не подходит под ваши настройки. Сначала измените ограничения.');return}
-    S.likes=toggleIn(S.likes,id);markDirty();
+    S.likes=toggleIn(S.likes,id);save();
     if($('.sheet')&&a.dataset.keep){const s=SLOT;sheetRecipe(a.dataset.v,s?.di,s?.mi)}
     if(WIZ!=null)rerenderBody();else render(true);keyedPlay(before)},
   swap:()=>{if(!SLOT)return;
@@ -1519,7 +1578,7 @@ const A={
     S.paid[a.dataset.v]=Math.round(v*100)/100;S.bought[a.dataset.v]=true;save();closeSheet();render(true);toast('Цена учтена, остаток пересчитан','shopping_cart')},
   paidClear:a=>{delete S.paid[a.dataset.v];save();closeSheet();render(true)},
   fab:a=>{a.classList.add('spin');if(!S.plan&&!S.onb)return;if(generate(true)){render();toast(movedNote()||'Новый вариант меню',movedNote()?'house':'sparkles')}},
-  regen:()=>{autoRegen();render(true)},
+  regen:a=>{if(a?.closest('.sheet'))closeSheet();autoRegen();render(true)},
   /* чипс магазина на карточке бюджета → корзина, раскрытая на этом магазине */
   toStore:(a,e)=>{e?.stopPropagation();const s=a.dataset.v;DK['b:'+s]=true;S.tab='basket';save();
     transition(()=>{render();const d=document.querySelector(`[data-k="b:${s}"]`);if(d)scrollTo(0,d.getBoundingClientRect().top+scrollY-12);else scrollTo(0,0)},'fwd')},
@@ -1551,7 +1610,7 @@ const A={
   maxStores:a=>{S.maxStores=+a.dataset.v;markBasketChanged();rerenderBody()},
   cook:a=>{S.cook=a.dataset.v;markDirty();rerenderBody()},
   days:a=>{const days=+a.dataset.v;if(!TabiPlans.canPlanDays(days)){TabiPlans.show('planning');return}S.days=days;markDirty();rerenderBody()},
-  budget:a=>{S.budget=+a.dataset.v;markDirty();rerenderBody()},
+  budget:a=>{changeBudget(a.dataset.v);reconcileBudgetPlan();rerenderBody()},
   snack:a=>{S.snack=a.checked;markDirty()},
   storeMode:a=>{S.storeMode=a.dataset.v;markBasketChanged();rerenderBody()},
   storeMove:a=>{const order=orderedStores(),enabled=order.filter(id=>S.stores[id]&&S.tiers[ST(id)]),i=enabled.indexOf(a.dataset.v),j=i+Number(a.dataset.dir);if(i<0||j<0||j>=enabled.length)return;const ai=order.indexOf(enabled[i]),bi=order.indexOf(enabled[j]);[order[ai],order[bi]]=[order[bi],order[ai]];S.storeOrder=order;markBasketChanged();rerenderBody()},
@@ -1620,6 +1679,7 @@ const A={
     transition(()=>{WIZ=null;WPV=false;S.onb=true;S.tab='home';save();render();scrollTo(0,0)},'fade');toast('Готово! Меню и корзина собраны','sparkles')},
   reset:()=>{if(confirm('Удалить все данные приложения и начать заново?')){localStorage.removeItem(KEY);localStorage.removeItem(HKEY);location.reload()}}
 };
+A.dismissMenuNotice=dismissMenuNotice;
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-act]');if(!a)return;
   if(a.type==='checkbox'||a.tagName==='LABEL')return; // переключатели обрабатываются в change
@@ -1671,6 +1731,10 @@ addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'
 setInterval(()=>{if(document.visibilityState==='visible')refreshPrices()},60000);
 refreshPrices();
 render();
+// #LEGACY_BUDGET_REPAIR — старое предупреждение не является доказательством текущего дефицита.
+if(S.plan&&!S.plan.meta&&S.plan.short&&Number.isFinite(S.plan.short.full)&&S.budget>=S.plan.short.full&&planCompatible(S.plan)){
+ queueMicrotask(()=>{if(reconcileBudgetPlan())render(true)});
+}
 
 // #PLAN_CHANGED — скрываем платные экраны без удаления меню и дневника.
 document.addEventListener('tabi:plan-change',event=>{if(event.detail.changed){SH=null;RLC=null;if(WIZ==null&&S.onb)render(true);if(!TabiPlans.has('menu')&&document.querySelector('.rhero'))closeSheet()}});
