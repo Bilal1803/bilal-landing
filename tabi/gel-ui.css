@@ -1,0 +1,38 @@
+/* #GEL_ACCENT — насыщенное цветное стекло по референсу: светлый кант, боковой блик и глубокий низ.
+   Эффект только на главных действиях и активных элементах. Цвета логотипов и фото не меняются. */
+:root{
+ --gel-top:#c3ef34;--gel-mid:#d8ff46;--gel-bottom:#a4d622;--gel-edge:#f5ffc4;--gel-side:#eeff9a;
+ --gel-ink:#1a2903;--gel-depth:rgba(54,88,0,.24);--gel-halo:rgba(164,210,35,.23);--gel-drop:rgba(37,60,0,.15);
+ --gel-rim:rgba(255,255,255,.82);
+ --gel-surface:radial-gradient(ellipse 9% 62% at 0% 57%,var(--gel-side) 0%,transparent 100%),radial-gradient(ellipse 14% 12% at 94% 3%,rgba(255,255,255,.88),transparent 90%),linear-gradient(180deg,var(--gel-edge) 0%,var(--gel-top) 4%,var(--gel-mid) 53%,var(--gel-bottom) 100%);
+ --gel-shadow:inset 0 1px 1px var(--gel-rim),inset 1px 0 2px rgba(255,255,255,.42),inset -1px 0 2px rgba(255,255,255,.35),inset 0 -4px 8px var(--gel-depth),0 3px 6px -4px var(--gel-drop),0 9px 22px -14px var(--gel-halo);
+}
+:root[data-accent="blue"]{--gel-top:#0b2cb1;--gel-mid:#1951fc;--gel-bottom:#1238ba;--gel-edge:#6799ff;--gel-side:#68caff;--gel-ink:#fff;--gel-depth:rgba(0,12,79,.4);--gel-halo:rgba(25,81,252,.38);--gel-drop:rgba(4,26,96,.28)}
+:root[data-accent="pink"]{--gel-top:#ed4598;--gel-mid:#ff74ba;--gel-bottom:#e84498;--gel-edge:#ffd0e9;--gel-side:#ffd0ee;--gel-ink:#35071e;--gel-depth:rgba(111,4,58,.23);--gel-halo:rgba(255,63,156,.25);--gel-drop:rgba(98,9,50,.19)}
+:root[data-theme="dark"]{--gel-rim:rgba(255,255,255,.9);--gel-drop:rgba(0,0,0,.45)}
+/* Same rounded geometry and touch areas; the highlights are backgrounds, not click-blocking overlays. */
+html[data-theme] :is(#app,#layer) .btn:not(.soft):not(.gray):not([style*="background"]),
+html[data-theme] .tabbar .tab.on,
+html[data-theme] #app .days .dchip.on,
+html[data-theme] #app .pill.on,
+html[data-theme] #app .scanner-primary{
+ background:var(--gel-surface);background-color:var(--gel-mid);color:var(--gel-ink);box-shadow:var(--gel-shadow);border-color:transparent;
+}
+html[data-theme] #app .days .dchip.on b,html[data-theme] #app .days .dchip.on span{color:inherit}
+html[data-theme] #app .days .dchip.on .pot{background:currentColor}
+/* Budget is the main visual anchor of tabi. A wider, softer highlight works on its larger surface. */
+html[data-theme] #app .hero:not(.dark),html[data-theme] #app .hero.dark{
+ background:radial-gradient(ellipse 8% 85% at 0% 54%,color-mix(in srgb,var(--gel-side) 65%,transparent),transparent),radial-gradient(ellipse 15% 11% at 95% 0%,rgba(255,255,255,.9),transparent 95%),linear-gradient(180deg,var(--gel-edge) 0%,var(--gel-top) 1.8%,var(--gel-mid) 54%,var(--gel-bottom) 100%);
+ color:var(--gel-ink);box-shadow:inset 0 1px 1px var(--gel-rim),inset 1px 0 2px rgba(255,255,255,.4),inset -1px 0 2px rgba(255,255,255,.3),inset 0 -8px 18px var(--gel-depth),0 12px 28px -20px var(--gel-halo);backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+html[data-theme] #app .hero .big,html[data-theme] #app .hero .k{color:var(--gel-ink)}
+html[data-theme] #app .hero .k{opacity:1}
+html[data-theme] #app .hero .sub{color:var(--gel-ink)!important}
+html[data-theme] #app .hero .big small{color:inherit;opacity:.85}
+html[data-theme] #app .hero .bar{background:color-mix(in srgb,var(--gel-ink) 15%,transparent)}
+html[data-theme] #app .hero .bar i{background:var(--gel-ink)}
+html[data-theme] #app .hero .chips>span{background:color-mix(in srgb,var(--gel-ink) 9%,transparent);color:var(--gel-ink)}
+html[data-theme] #app .hero .badge.basket-saving{background:color-mix(in srgb,var(--gel-ink) 11%,var(--gel-mid));color:var(--gel-ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+/* Primary actions keep a clearly separate focus ring and their existing pressed/reduced-motion behaviour. */
+html[data-theme] :is(.tab.on,.btn,.scanner-primary,.dchip.on,.pill.on):focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+@media(prefers-reduced-transparency:reduce){html[data-theme] :is(#app,#layer) .btn:not(.soft):not(.gray):not([style*="background"]),html[data-theme] .tabbar .tab.on,html[data-theme] #app .days .dchip.on,html[data-theme] #app .pill.on,html[data-theme] #app .scanner-primary{background:var(--gel-mid);box-shadow:inset 0 1px 0 var(--gel-rim)}}
