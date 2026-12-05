@@ -37,7 +37,7 @@ function morph(live,html){
   morphKids(live,t);
 }
 function morphKids(a,b){
-  const an=[...a.childNodes],bn=[...b.childNodes];
+  const an=[...a.childNodes].filter(x=>!x.classList?.contains('member-glide')),bn=[...b.childNodes];
   bn.forEach((y,i)=>{if(i<an.length)patch(an[i],y);else a.appendChild(y)});
   for(let i=bn.length;i<an.length;i++)an[i].remove();
 }
@@ -175,6 +175,7 @@ document.addEventListener('pointerdown',e=>{
   SEGW={act:b.dataset.act,r:(moving||on).getBoundingClientRect(),t:performance.now()};
 },true);
 function segSlide(){
+  if(SEGW?.act==='member'){SEGW=null;return}
   if(!SEGW||performance.now()-SEGW.t>1500||CALM.matches){SEGW=null;return}
   const w=SEGW;SEGW=null;
   const b=document.querySelector(`.seg button.on[data-act="${w.act}"]`);if(!b)return;
@@ -187,9 +188,24 @@ function segSlide(){
   const a=animateUI(g,{transform:[`translateX(${w.r.left-r1.left}px) scaleX(${w.r.width/r1.width})`,'none']},{duration:MOTION.slide,easing:EASE});
   const finish=()=>{g.remove();if(!sg.querySelector('.sgi'))sg.classList.remove('sliding')};if(a)a.finished.then(finish,finish);else finish();
 }
+/* #MEMBER_PERSISTENT_GLIDE — слой выбора живёт постоянно: при morph он не удаляется,
+   кнопки не заменяются, а заливка доезжает до нового имени без мигания в конце. */
+const MEMBER_MOTION=new WeakMap();
+function memberGlide(){
+ for(const sg of document.querySelectorAll('.seg:has(button[data-act="member"])')){
+  const on=sg.querySelector('button.on');if(!on)continue;
+  let g=sg.querySelector('.member-glide'),previous=g?.getBoundingClientRect();
+  if(!g){g=document.createElement('i');g.className='member-glide';g.setAttribute('aria-hidden','true');sg.prepend(g)}
+  const r=on.getBoundingClientRect(),rs=sg.getBoundingClientRect();
+  MEMBER_MOTION.get(g)?.cancel();
+  Object.assign(g.style,{left:(r.left-rs.left-sg.clientLeft)+'px',top:(r.top-rs.top-sg.clientTop)+'px',width:r.width+'px',height:r.height+'px'});
+  sg.classList.add('member-gliding');
+  if(previous&&Math.abs(previous.left-r.left)>.5){const a=animateUI(g,{transform:[`translateX(${previous.left-r.left}px) scaleX(${previous.width/r.width})`,'translateX(0px) scaleX(1)']},{duration:200});if(a)MEMBER_MOTION.set(g,a)}
+ }
+}
 /* #SCREEN_ENTER — одно движение экрана вместо каскада анимаций каждой карточки. */
 let LAST_SCREEN=null;
-function afterRender(root){const area=root||document;RENDER_AT=performance.now();countUp(area);animateBars(area);segSlide();
+function afterRender(root){const area=root||document;RENDER_AT=performance.now();countUp(area);animateBars(area);memberGlide();segSlide();
  const screen=document.querySelector('#app>.screen');if(screen&&screen!==LAST_SCREEN){LAST_SCREEN=screen;if(!document.documentElement.dataset.vt)animateUI(screen,{opacity:[.65,1]},{duration:160})}
 }
 // #DOCK_FLIP — размеры меняются один раз; плашка и иконки скользят композитными transform.

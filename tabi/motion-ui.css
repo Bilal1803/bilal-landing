@@ -91,3 +91,69 @@ html[data-theme] #app .scanner-hero .scanner-primary{min-height:48px;padding:10p
 html[data-theme] #app .scanner-hero .scanner-gallery{min-height:44px;margin-top:4px;font-size:12px}
 /* #CAPSULE_CONTROLS — соседние кнопки совпадают по силуэту при разной высоте. */
 html[data-theme] :is(#app,#layer) :is(.basket-settings-entry,.btn,.scanner-primary,.scanner-gallery){border-radius:999px!important}
+
+/* #BASKET_ACTION_SPACING — отдельные действия имеют собственный интервал. */
+#basket-more .plus-tools{display:grid;grid-template-columns:1fr;gap:12px;overflow:visible;margin:8px 0 16px;background:none;border:0}
+html[data-theme] #layer #basket-more .plus-tools button{border:1px solid var(--line);border-radius:24px!important;padding:14px 18px;gap:10px}
+#basket-more>.list{margin:0}
+/* #RECIPE_SEARCH_TOOLBAR — сортировка в одной строке с поиском, без пустого верхнего ряда. */
+.recipe-count{font-size:12px;color:var(--ink2);margin:0 2px 10px}
+.recipe-search-row{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+html[data-theme] #app .recipe-search-row .rsearch{flex:1;min-width:0;margin:0;height:48px}
+.recipe-search-row .rsearch input{min-width:0;width:100%}
+.recipe-search-row .sortb{width:48px;height:48px;min-width:48px;flex:none;margin:0}
+/* #TOBI_PROFILE_LOCKUP — прозрачный персонаж рядом с названием, исходные цвета. */
+.brand-lockup{display:flex;align-items:center;gap:8px;flex:none}.brand-mascot{width:40px;height:40px;object-fit:contain;filter:none;background:none}
+/* #BASKET_SETTINGS_CONTRAST — светлая тема: заметная поверхность и отдельное действие. */
+html[data-theme="light"] #app .basket-settings-entry{background:#E3E8EF;border:1px solid #C2CAD6;box-shadow:0 2px 6px -4px rgba(20,30,45,.22);color:#18202C}
+html[data-theme="light"] #app .basket-settings-entry small{color:#515C6D}
+/* #MEMBER_SOLID_SELECTION — одинаковая заливка во время и после переключения. */
+.seg .member-glide{position:absolute;z-index:0;border-radius:99px;background:#14161B;transform-origin:0 50%;pointer-events:none;box-shadow:0 2px 5px rgba(0,0,0,.12)}
+html[data-theme] #app .seg.member-gliding button[data-act="member"].on{background:transparent!important;outline:0!important;box-shadow:none!important;border-color:transparent!important;color:#fff;transition-property:color}
+html[data-theme="dark"] #app .seg .member-glide{background:var(--lime)}
+html[data-theme="dark"] #app .seg.member-gliding button[data-act="member"].on{color:var(--limeInk)}
+html[data-theme] #app .seg:has(button[data-act="member"]) button{scale:1}
+
+/* #TOBI_FIRST_VISIT — фон, композиция и появление по трёхсекундному референсу. */
+.onb.tobi-intro{position:fixed;inset:0;overflow:auto;background:#111315;color:#F5F6F4;padding:0;min-height:100svh}
+.onb.tobi-intro>.in{box-sizing:border-box;width:min(100%,440px);min-height:100svh;margin:0 auto;padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 28px);display:flex;flex-direction:column;justify-content:center;gap:26px}
+.intro-scene{position:relative;height:clamp(260px,48svh,440px);flex:1;min-height:260px;isolation:isolate}
+.intro-mascot{position:absolute;z-index:2;left:50%;bottom:6%;width:68%;height:auto;max-height:70%;object-fit:contain;translate:-50% 0;animation:tobi-arrive 900ms cubic-bezier(.2,.8,.2,1) both}
+.intro-store{position:absolute;width:52px;height:52px;object-fit:contain;border-radius:14px;opacity:.76;animation:store-arrive 1000ms cubic-bezier(.2,.8,.2,1) both}
+.intro-store-0{left:1%;top:19%;rotate:-10deg;--intro-x:-12px;--intro-y:12px}.intro-store-1{right:1%;top:23%;rotate:9deg;--intro-x:12px;--intro-y:14px}.intro-store-2{left:25%;top:43%;width:46px;height:46px;rotate:-8deg;--intro-x:-8px;--intro-y:16px}.intro-store-3{right:21%;top:39%;rotate:10deg;--intro-x:8px;--intro-y:16px}.intro-store-4{left:12%;top:65%;rotate:11deg;opacity:.48;--intro-x:-8px;--intro-y:10px}.intro-store-5{right:6%;top:62%;rotate:-9deg;opacity:.5;--intro-x:8px;--intro-y:12px}
+.intro-copy{text-align:center;animation:intro-copy-in 500ms 450ms cubic-bezier(.2,.8,.2,1) both}
+.intro-name{display:block;color:#BED59E;font-size:10px;font-weight:650;letter-spacing:1px;margin-bottom:10px}
+.onb.tobi-intro h1{padding-top:0;font-size:clamp(26px,7vw,34px);line-height:1.15;letter-spacing:-.7px;margin:0 0 10px;color:#F5F6F4}
+.onb.tobi-intro p{font-size:14px;line-height:1.5;margin:0;color:#A8ADA8;font-weight:400}
+.intro-actions{margin-top:16px;display:grid;gap:12px;text-align:center;animation:intro-copy-in 500ms 750ms cubic-bezier(.2,.8,.2,1) both}
+.intro-start{width:100%;min-height:52px;padding:14px 20px;border-radius:999px;background:#B1E87D;color:#17220F;font-weight:700;font-size:15px;touch-action:manipulation;transition:scale 140ms var(--motion-ease)}
+.intro-start:active{scale:.98}.intro-start:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.intro-actions>small{font-size:11px;line-height:1.4;color:#858B84}
+@keyframes tobi-arrive{from{transform:translateY(14px) scale(.93);opacity:.2}to{transform:translateY(0) scale(1);opacity:1}}
+@keyframes store-arrive{from{transform:translate(var(--intro-x),var(--intro-y));opacity:0}to{transform:translate(0,0)}}
+@keyframes intro-copy-in{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}
+@media(max-height:680px){.onb.tobi-intro>.in{gap:16px;padding-top:12px;padding-bottom:16px}.intro-scene{min-height:200px;height:34svh}.intro-store{width:44px;height:44px}.intro-actions{margin-top:0}}
+@media(prefers-reduced-motion:reduce){.intro-store,.intro-mascot,.intro-copy,.intro-actions{animation:none}}
+
+/* #TOBI_PLAN_CAROUSEL — мобильная шторка и один ряд тарифов при любой ширине окна. */
+html[data-theme] #layer .sheet .pnl:has(#plan-sheet){width:100%;max-width:480px;max-height:calc(100dvh - 16px);margin:0;align-self:flex-end;padding:8px 18px calc(env(safe-area-inset-bottom) + 22px);background:var(--bg)}
+#plan-sheet .shead{margin-bottom:4px}#plan-sheet .shead h2{font-size:26px}
+#plan-sheet .plan-intro{font-size:13px;margin:0 0 16px;color:var(--ink2)}
+#plan-sheet .note,#plan-sheet .plan-limit-note{font-size:12px;line-height:1.45;margin:10px 0;padding:12px;border-radius:16px}
+html[data-theme] #layer #plan-sheet .plan-options{display:flex;grid-template-columns:none;gap:12px;overflow-x:auto;overflow-y:hidden;margin:16px -18px;padding:2px 18px 14px;scroll-snap-type:x mandatory;scroll-padding-inline:18px;scrollbar-width:none;overscroll-behavior-x:contain;align-items:flex-start}
+#plan-sheet .plan-options::-webkit-scrollbar{display:none}
+html[data-theme] #layer #plan-sheet .plan-option{flex:0 0 min(260px,76vw);min-width:0;min-height:352px;padding:18px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);box-shadow:0 5px 16px -12px rgba(0,0,0,.2)}
+html[data-theme] #layer #plan-sheet .plan-option.featured{background:linear-gradient(145deg,color-mix(in srgb,var(--lime) 8%,transparent),transparent 65%),var(--card);border-color:color-mix(in srgb,var(--lime) 35%,var(--line))}
+html[data-theme] #layer #plan-sheet .plan-option.current{border:2px solid var(--lime);padding:17px}
+#plan-sheet .plan-option-head{min-height:32px;gap:6px;flex-wrap:nowrap;align-items:center}#plan-sheet .plan-option-head h3{font-size:14px;line-height:1.2;font-weight:650;flex:1;min-width:0}
+#plan-sheet .plan-fit{padding:4px 7px;background:var(--lime);color:var(--limeInk);font-size:9px;letter-spacing:.03em}
+#plan-sheet .plan-price{margin:16px 0 8px;gap:8px}#plan-sheet .plan-price>b{font-size:38px}#plan-sheet .plan-price>b>span{font-size:23px}#plan-sheet .plan-price>small{font-size:11px}
+#plan-sheet .plan-description{min-height:32px;font-size:12px;line-height:1.35;margin-bottom:10px}
+#plan-sheet .plan-scan-count{font-size:12px;min-height:28px;line-height:1.4;margin-bottom:12px}
+html[data-theme] #layer #plan-sheet .plan-active{background:var(--limeBg);color:var(--accentText);border:0;border-radius:99px!important;min-height:44px;font-size:12px;font-weight:650}
+html[data-theme] #layer #plan-sheet .plan-option .btn{font-size:12px;background:var(--ink);color:var(--bg)}
+#plan-sheet .plan-option ul{margin:16px 0 0;padding:14px 0 0;font-size:12px;gap:9px;line-height:1.4}
+#plan-sheet .plan-option:not(.expanded) li:nth-child(n+4){display:none}
+#plan-sheet .plan-details{display:block;min-height:44px;text-align:left;font-size:12px;font-weight:600;color:var(--ink);padding:10px 0 0;margin-top:auto;text-decoration:none}
+#plan-sheet .plan-code{font-size:11px;padding:12px 4px;max-width:none}
+#plan-sheet>.btn{height:44px;max-width:none;font-size:12px}

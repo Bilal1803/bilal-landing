@@ -966,9 +966,8 @@ const rHead=()=>{const n=rList().length,so=RSORT.find(x=>x[0]===S.rs)||RSORT[0];
 function vRecipes(){
   const F=[['all','Все'],['fav',`Избранное${S.likes.length?' · '+S.likes.length:''}`],['b','Завтраки'],['l','Обеды'],['d','Ужины'],['s','Перекусы']];
   const so=RSORT.find(x=>x[0]===S.rs)||RSORT[0];
-  return `<div class="screen recipes-screen" role="region" aria-label="Рецепты"><div class="top"><div class="who"><span id="rcount">${rHead()}</span></div>
-    <button class="rb tap sortb ${S.rs!=='def'?'on':''}" data-act="rsort" aria-label="Сортировка: ${so[1]}">${I.sort}</button></div>
-  <label class="rsearch">${I.search}<input id="rq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Блюдо или продукт" value="${esc(RQ)}" aria-label="Поиск рецептов"><button type="button" class="rqx tap" data-act="rqClear" aria-label="Очистить поиск" ${RQ?'':'hidden'}>${I.x}</button></label>
+  return `<div class="screen recipes-screen" role="region" aria-label="Рецепты"><div class="recipe-count" id="rcount">${rHead()}</div>
+  <div class="recipe-search-row"><label class="rsearch">${I.search}<input id="rq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Блюдо или продукт" value="${esc(RQ)}" aria-label="Поиск рецептов"><button type="button" class="rqx tap" data-act="rqClear" aria-label="Очистить поиск" ${RQ?'':'hidden'}>${I.x}</button></label><button class="rb tap sortb ${S.rs!=='def'?'on':''}" data-act="rsort" aria-label="Сортировка: ${so[1]}">${I.sort}</button></div>
   <div class="pills ctl recipe-filters" role="group" aria-label="Категории рецептов">${F.map(([v,n])=>`<button class="pill tap ${S.rf===v?'on':''}" data-act="rf" data-v="${v}" aria-pressed="${S.rf===v}">${v==='fav'?I.star:''}${n}</button>`).join('')}</div>
   <div id="rbox">${rGrid()}</div>
   ${TabiPlans.snapshot().plan.recipeLimit!==null?TabiPlans.offer('catalog'):''}
@@ -1165,7 +1164,7 @@ function vProfile(){
   const settingsIcon={family:I.people,money:'<span class="settings-ruble">₽</span>',cart:I.cart,plate:I.fork,heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 5.5c-2-2-5.3-1.6-8.5 1.8C8.8 3.9 5.5 3.5 3.5 5.5c-3 3 .3 7.6 8.5 14 8.2-6.4 11.5-11 8.5-14z"/></svg>',house:I.home};
   const sec=(title,body,k,def,hint,ic)=>k?`<details class="sec settings-section" data-k="p:${k}" ${dOpen('p:'+k,def)?'open':''}><summary class="h2 settings-row"><span class="settings-icon" aria-hidden="true">${settingsIcon[ic]||I.user}</span><span class="settings-title">${title}</span><small>${hint||''}</small><span class="chev" aria-hidden="true">${I.chev}</span></summary><div class="secb settings-body">${body}</div></details>`:`<div class="h2 settings-group-title">${title}</div>${body}`;
   const ri=(cls,ic)=>`<span class="ri ${cls}">${ic}</span>`;
-  return `<div class="screen profile-screen" role="region" aria-label="Профиль"><div class="top"><div class="who"></div><img class="brand-signature" src="brand/tobi-wordmark.svg" alt="TOBI"></div>
+  return `<div class="screen profile-screen" role="region" aria-label="Профиль"><div class="top"><div class="who"></div><span class="brand-lockup"><img class="brand-mascot" src="brand/tobi-logo-transparent.webp" width="40" height="40" alt=""><img class="brand-signature" src="brand/tobi-wordmark.svg" alt="TOBI"></span></div>
   ${TabiPersonal.profileCard(S.family[0])}
   ${TabiPlans.card()}
   <div class="list"><button class="row" data-plus="open"><span class="ri">${I.cart}</span><span class="rl">Мои покупки<div>Любимые товары, повтор закупки и цены</div></span><span class="chev">${I.chev}</span></button></div>
@@ -1345,20 +1344,13 @@ function sheetPrices(){
 
 /* ------------------------------ онбординг и мастер ------------------------------ */
 function vOnb(){
-  /* Лента сетей листается вручную, без постоянного движения. */
-  const ids=['magnit','pyat','chizhik','svetofor','perek','dixy','vkusvill','azbuka','samokat','lavka','ozon','lenta','auchan','metro'];
-  const row=ids.map(s=>`<span class="ml"><img src="img2/store/${s}.webp" alt="${esc(SN(s))}" loading="eager"></span>`).join('');
-  return `<div class="onb onb2"><div class="in">
-    <div class="logo" aria-label="TOBI"><img class="tabi-mark" src="icons/tobi-192.png" alt=""><img class="tabi-wordmark" src="brand/tobi-wordmark.svg" alt="TOBI"></div>
-    <div class="marq" aria-hidden="true"><div class="mtrack">${row}</div></div>
-    <!-- #TOBI_BRAND — фирменный персонаж из утверждённого изображения. -->
-    <div class="tobi-welcome"><img src="brand/tobi-mascot.webp" width="640" height="640" alt="Персонаж TOBI" decoding="async"></div>
-    <h1>Закупились раз, <em>и готовите всю неделю</em></h1>
-    <p class="sub">Соберём выгодную корзину под ваш бюджет и срок, без ежедневных походов и лишних трат.</p>
-    <div class="ostats"><div><b>1 поход</b><span>в неделю</span></div><div><b>−20%</b><span>на чеке</span></div><div><b>КБЖУ</b><span>на семью</span></div></div>
-    <button class="btn go tap" data-act="start">Собрать моё меню<span class="arr">${I.arrows}</span></button>
-    <p class="fine">Около минуты. Данные хранятся только на этом телефоне.</p>
-  </div></div>`;
+ // #TOBI_FIRST_VISIT — приветствие по ролику, без имитации системных панелей iPhone.
+ const logos=['magnit','pyat','lenta','perek','vkusvill','samokat'];
+ return `<div class="onb tobi-intro"><div class="in">
+   <div class="intro-scene" aria-hidden="true">${logos.map((id,i)=>`<img class="intro-store intro-store-${i}" src="img2/store/${id}.webp" alt="" decoding="async" width="64" height="64">`).join('')}<img class="intro-mascot" src="brand/tobi-intro-mascot.webp" width="640" height="640" alt="" decoding="async"></div>
+   <div class="intro-copy"><span class="intro-name">TOBI</span><h1>Меню на неделю</h1><p>Тоби подберёт блюда и соберёт<br>список покупок под ваш бюджет.</p></div>
+   <div class="intro-actions"><button class="intro-start tap" data-act="start">Собрать меню</button><small>Займёт около минуты.</small></div>
+ </div></div>`;
 }
 // #ONBOARDING_ORDER — адрес и магазины выбираются последними, до сборки меню.
 const WSTEPS=[
