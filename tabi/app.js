@@ -1451,7 +1451,8 @@ const A={
   day:a=>{const n=+a.dataset.v;if(n===S.day)return;const dir=n>S.day?1:-1;S.day=n;save();
     daySwap(dir);centerDay(true)},
   member:a=>{S.member=+a.dataset.v;save();render(true)},
-  rf:a=>{S.rf=a.dataset.v;save();render(true)},
+  /* #RECIPE_FILTER_POSITION — после выбора категория остаётся видимой в своей строке. */
+  rf:a=>{const x=a.parentElement.scrollLeft;S.rf=a.dataset.v;save();render(true);const strip=document.querySelector('.recipe-filters');if(strip){strip.scrollLeft=x;const on=strip.querySelector('.on');if(on){const r=on.getBoundingClientRect(),p=strip.getBoundingClientRect();if(r.right>p.right-16)strip.scrollLeft+=r.right-p.right+16;else if(r.left<p.left+16)strip.scrollLeft-=p.left-r.left+16}}},
   rqClear:()=>{RQ='';const i=$('#rq');if(i){i.value='';i.focus()}rRefresh()},
   rsort:()=>openSheet(`<div class="shead"><h2 class="lt" style="font-size:26px">Сортировка</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div>
     <div class="list" data-noclamp>${RSORT.map(([v,n,d])=>`<button class="row tap" data-act="rsortSet" data-v="${v}"><span class="rl">${n}<div>${d}</div></span>${S.rs===v?`<span class="sok">${I.check}</span>`:''}</button>`).join('')}</div>`),
