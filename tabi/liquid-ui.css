@@ -1,0 +1,93 @@
+/* #LIQUID_SYSTEM — единый материал по двум референсам: прозрачная плоскость и объёмный светлый кант.
+   Нейтральное стекло — для карточек и вторичных действий, оттенок темы — для главного и выбранного. */
+:root{
+ --crystal-fill:rgba(255,255,255,.55);--crystal-top:rgba(255,255,255,.68);--crystal-low:rgba(255,255,255,.10);
+ --crystal-rim:rgba(255,255,255,.94);--crystal-border:rgba(255,255,255,.50);--crystal-bottom:rgba(72,90,116,.19);
+ --crystal-depth:rgba(27,44,66,.14);--crystal-button:rgba(255,255,255,.30);--crystal-button-low:rgba(106,125,151,.14);
+ --crystal-dock:rgba(241,245,249,.68);--crystal-inset:rgba(255,255,255,.24);--crystal-panel:rgba(241,245,249,.95);
+ --scene-a:rgba(165,196,86,.18);--scene-b:rgba(120,156,147,.14);--scene-neutral:rgba(172,187,209,.17);
+ --crystal-surface:linear-gradient(145deg,var(--crystal-top),transparent 38%,var(--crystal-low) 76%,rgba(255,255,255,.20)),var(--crystal-fill);
+ --crystal-shadow:inset 0 1px 1px var(--crystal-rim),inset 1px 0 1px rgba(255,255,255,.32),inset -1px 0 1px var(--crystal-border),inset 0 -1px 1px var(--crystal-bottom),inset 0 0 0 3px rgba(255,255,255,.035),0 3px 6px -4px var(--crystal-depth),0 15px 28px -22px var(--crystal-depth);
+ --crystal-control:radial-gradient(ellipse 66% 80% at 50% 110%,rgba(255,255,255,.20),transparent 72%),linear-gradient(170deg,rgba(255,255,255,.24),transparent 42%,var(--crystal-button-low)),var(--crystal-button);
+ --crystal-control-shadow:inset 0 1.5px 1px var(--crystal-rim),inset 1px 0 1px var(--crystal-border),inset -1px 0 1px var(--crystal-border),inset 0 -1.5px 1px rgba(255,255,255,.56),inset 0 7px 12px rgba(255,255,255,.045),inset 0 -5px 10px var(--crystal-button-low),0 1px 3px var(--crystal-depth),0 6px 12px -9px var(--crystal-depth);
+}
+:root[data-accent="blue"]{--scene-a:rgba(58,125,209,.22);--scene-b:rgba(92,161,185,.16)}
+:root[data-accent="pink"]{--scene-a:rgba(214,106,163,.17);--scene-b:rgba(155,127,185,.14)}
+:root[data-theme="dark"]{
+ --crystal-fill:rgba(25,34,48,.65);--crystal-top:rgba(164,189,216,.17);--crystal-low:rgba(178,199,223,.035);
+ --crystal-rim:rgba(238,247,255,.76);--crystal-border:rgba(207,227,245,.25);--crystal-bottom:rgba(214,234,255,.24);
+ --crystal-depth:rgba(0,0,0,.50);--crystal-button:rgba(58,72,93,.25);--crystal-button-low:rgba(7,15,28,.32);
+ --crystal-dock:rgba(21,29,41,.70);--crystal-inset:rgba(45,60,78,.25);--crystal-panel:rgba(21,29,41,.97);--scene-neutral:rgba(76,99,127,.15);
+ --scene-a:rgba(124,159,61,.16);--scene-b:rgba(48,103,103,.12);
+}
+:root[data-theme="dark"][data-accent="blue"]{--scene-a:rgba(42,112,191,.30);--scene-b:rgba(34,112,147,.19)}
+:root[data-theme="dark"][data-accent="pink"]{--scene-a:rgba(164,58,115,.23);--scene-b:rgba(104,67,156,.20)}
+body{
+ background-image:radial-gradient(ellipse 450px 540px at calc(50% - 180px) 180px,var(--scene-a),transparent 74%),radial-gradient(ellipse 380px 620px at calc(50% + 180px) 72vh,var(--scene-b),transparent 76%),radial-gradient(ellipse 570px 420px at 50% 15vh,var(--scene-neutral),transparent 78%);
+ background-attachment:fixed;
+}
+/* #GLASS_SURFACES — все пять экранов и контент окон используют одни токены. */
+html[data-theme] :is(#app,#layer) :is(.list,.card,.glass,.member,.identity-card,.settings-list,.sgroup,.rc,.rsearch,.kcard,.meal,.tile,.tcard,.scanner-hero,.health-summary,.health-macros>div,.health-week,.health-connections,.health-advice,.health-upload,.scan-progress,.plan-profile-card,.plan-options,.plan-current,.plan-offer,.price-update-note,.product-choice-entry,.health-result,.health-notice){
+ background:var(--crystal-surface);border:1px solid var(--crystal-border);box-shadow:var(--crystal-shadow);-webkit-backdrop-filter:blur(7px) saturate(115%);backdrop-filter:blur(7px) saturate(115%);
+}
+html[data-theme] :is(#app,#layer) :is(.list,.settings-list,.sgroup,.card) :is(.list,.card,.member){background:var(--crystal-inset);box-shadow:inset 0 1px 0 var(--crystal-border);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-theme] :is(#app,#layer) :is(.list,.settings-list,.sgroup) .row{background:transparent}
+html[data-theme] #layer .sheet .pnl{background:linear-gradient(145deg,var(--crystal-top),transparent 36%),var(--crystal-panel);box-shadow:inset 0 1px 1px var(--crystal-rim),inset 1px 0 0 var(--crystal-border),inset -1px 0 0 var(--crystal-border),0 -12px 40px rgba(0,0,0,.24);-webkit-backdrop-filter:blur(15px) saturate(115%);backdrop-filter:blur(15px) saturate(115%)}
+html[data-theme] #layer .rbody{background:var(--crystal-panel)}
+/* #GLASS_CONTROLS — capsule/round controls; content cards and list rows retain their structure. */
+html[data-theme] :is(#app,#layer) :is(.btn,.pill,.rb,.add,.addb,.more,.dlvgo,.dlvs,.product-choice-option,.scanner-gallery,.scanner-primary,.plan-code,.plus-tools button,.price-update-note button,.quick-link-actions a,.quick-main){
+ background:var(--crystal-control);box-shadow:var(--crystal-control-shadow);border:1px solid var(--crystal-border);color:var(--ink);-webkit-backdrop-filter:blur(5px) saturate(110%);backdrop-filter:blur(5px) saturate(110%);
+}
+html[data-theme] :is(#app,#layer) :is(.btn,.pill,.add,.addb,.more,.dlvgo,.dlvs,.scanner-primary,.scanner-gallery,.quick-main,.plan-code,.plus-tools button,.price-update-note button){border-radius:999px}
+html[data-theme] :is(#app,#layer) .rb{border-radius:50%}
+html[data-theme] :is(#app,#layer) :is(.product-choice-option,.product-choice-entry){border-radius:20px}
+html[data-theme] :is(#app,#layer) :is(.field,.nut-date select,.rsearch input){background-color:var(--crystal-inset);color:var(--ink);border:1px solid var(--line);box-shadow:inset 0 1px 2px var(--crystal-depth),0 1px 0 var(--crystal-border)}
+html[data-theme] :is(#app,#layer) .rsearch input{border:0;background:transparent;box-shadow:none}
+html[data-theme] :is(#app,#layer) .seg{background:var(--crystal-control);border:1px solid var(--crystal-border);box-shadow:inset 0 1px 2px var(--crystal-depth),0 1px 0 var(--crystal-border);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+html[data-theme] :is(#app,#layer) .seg button.on{background:var(--crystal-control);box-shadow:var(--crystal-control-shadow);color:var(--ink)}
+html[data-theme] :is(#app,#layer) .seg .sgi{background:var(--crystal-control);box-shadow:var(--crystal-control-shadow)}
+html[data-theme] :is(#app,#layer) .seg.sliding button.on{background:transparent;box-shadow:none}
+/* Main/selected buttons retain the theme hue inside the same bevel, rather than a different material. */
+html[data-theme] :is(#app,#layer) .btn:not(.soft):not(.gray):not([style*="background"]),
+html[data-theme] #app :is(.scanner-primary,.pill.on),
+html[data-theme] #app .days .dchip.on,
+html[data-theme] .tabbar .tab.on{
+ background:radial-gradient(ellipse 70% 55% at 50% 110%,rgba(255,255,255,.18),transparent 85%),linear-gradient(170deg,rgba(255,255,255,.16),transparent 45%,var(--gel-depth)),var(--gel-mid);
+ color:var(--gel-ink);border:1px solid color-mix(in srgb,var(--gel-edge) 70%,transparent);box-shadow:var(--crystal-control-shadow);-webkit-backdrop-filter:none;backdrop-filter:none;
+}
+html[data-theme] #app .days .dchip.on{border-radius:20px}
+html[data-theme] #app .days .dchip.on b{color:inherit}
+html[data-theme] :is(#app,#layer) .product-choice-option.on{background:linear-gradient(145deg,color-mix(in srgb,var(--lime) 13%,transparent),transparent),var(--crystal-surface);border-color:color-mix(in srgb,var(--lime) 55%,var(--crystal-border))}
+/* Frosted budget panels, with a restrained tint, keep the same material as other sections. */
+html[data-theme] #app :is(.hero:not(.dark),.hero.dark){background:linear-gradient(145deg,color-mix(in srgb,var(--gel-mid) 16%,var(--crystal-top)),transparent 55%,var(--crystal-low)),var(--crystal-fill);color:var(--ink);border:1px solid var(--crystal-border);box-shadow:var(--crystal-shadow);-webkit-backdrop-filter:blur(7px) saturate(120%);backdrop-filter:blur(7px) saturate(120%)}
+html[data-theme] #app .hero .k,html[data-theme] #app .hero .big{color:var(--ink)}
+html[data-theme] #app .hero .sub{color:var(--ink)!important}
+html[data-theme] #app .hero .big small{opacity:.72}
+html[data-theme] #app .hero .bar{background:var(--fill2)}
+html[data-theme] #app .hero .bar i{background:var(--lime)}
+html[data-theme] #app .hero .chips>span{background:var(--crystal-control);box-shadow:inset 0 1px 0 var(--crystal-border);color:var(--ink)}
+html[data-theme] #app .hero .badge.basket-saving{background:var(--crystal-inset);color:var(--ink);box-shadow:inset 0 1px 0 var(--crystal-border)}
+html[data-theme] .tabbar{background:linear-gradient(160deg,rgba(255,255,255,.18),transparent 48%),var(--crystal-dock);border:1px solid var(--crystal-border);box-shadow:var(--crystal-shadow),0 10px 24px -12px rgba(0,0,0,.32);-webkit-backdrop-filter:blur(12px) saturate(120%);backdrop-filter:blur(12px) saturate(120%)}
+html[data-theme] .tabbar .tab:not(.on){color:var(--ink2)}
+html[data-theme] :is(#app,#layer) :is(.btn,.pill,.rb,.scanner-primary):active:not(:disabled){scale:.96}
+html[data-theme] :is(#app,#layer) :is(.btn,.pill,.rb,.field,.scanner-primary):focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+html[data-theme] :is(#app,#layer) :is(.btn,.rb,.pill):disabled{cursor:default}
+html[data-theme] #layer .rhero .x{background:rgba(17,26,40,.72);color:#fff;box-shadow:var(--crystal-control-shadow)}
+/* Preserve destructive semantics, photos, store identities and readable opaque fallbacks. */
+html[data-theme] :is(#app,#layer) .btn[style*="background:var(--red)"]{background:var(--red)!important;color:#fff;box-shadow:var(--crystal-control-shadow)}
+html[data-theme] .smark.brand{filter:none!important;background:#fff}
+@media(prefers-reduced-transparency:reduce){html[data-theme] :is(#app,#layer) :is(.list,.card,.glass,.member,.identity-card,.settings-list,.sgroup,.rc,.rsearch,.kcard,.meal,.tile,.scanner-hero,.health-summary,.health-macros>div,.health-week,.health-connections,.health-advice,.health-upload,.plan-profile-card,.plan-options,.plan-current,.plan-offer,.price-update-note,.btn,.pill,.rb,.seg,.field),html[data-theme] #layer .sheet .pnl,html[data-theme] #app :is(.hero:not(.dark),.hero.dark),html[data-theme] .tabbar{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(forced-colors:active){html[data-theme] :is(#app,#layer) :is(.list,.card,.glass,.member,.identity-card,.settings-list,.sgroup,.rc,.rsearch,.kcard,.meal,.btn,.pill,.rb,.field,.seg,.hero,.scanner-hero,.plan-profile-card),html[data-theme] .tabbar{background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* #GLASS_INSETS — вторичные панели поддерживают общий материал без второго слоя размытия. */
+html[data-theme] :is(#app,#layer) :is(.plan-option.current,.price-review-total>span,.nut .split,.health-result .scan-ingredients){background:var(--crystal-inset);box-shadow:inset 0 1px 0 var(--crystal-border);-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* Empty search suggestions are not an ornamental glass strip. */
+html[data-theme] :is(#app,#layer) :is(.manual-food-choices,.food-choices):empty{display:none}
+
+/* Switches use the same inset rim; state and thumb motion are unchanged. */
+html[data-theme] :is(#app,#layer) .sw{box-shadow:inset 0 1px 3px var(--crystal-depth),inset 0 -1px 0 var(--crystal-border);border:1px solid var(--crystal-border)}
+html[data-theme] :is(#app,#layer) .sw:checked{background:color-mix(in srgb,var(--lime) 25%,var(--fill2))}
+html[data-theme] :is(#app,#layer) .sw::after{box-shadow:inset 0 1px 1px rgba(255,255,255,.85),0 1px 4px rgba(0,0,0,.24)}
+
+html[data-theme] :is(#app,#layer) :is(input,textarea)::placeholder{color:var(--ink2);opacity:1}
