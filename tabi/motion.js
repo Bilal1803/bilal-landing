@@ -183,7 +183,9 @@ let SEGW=null;
 document.addEventListener('pointerdown',e=>{
   const b=e.target.closest('.seg button');if(!b||b.classList.contains('on'))return;
   const sg=b.parentElement,on=sg.querySelector('button.on');if(!on)return;
-  SEGW={act:b.dataset.act,r:on.getBoundingClientRect(),t:performance.now()};
+  // #SEGMENT_CONTINUITY — быстрый следующий тап продолжает движение с текущей позиции.
+  const moving=sg.querySelector('.sgi');
+  SEGW={act:b.dataset.act,r:(moving||on).getBoundingClientRect(),t:performance.now()};
 },true);
 function segSlide(){
   if(!SEGW||performance.now()-SEGW.t>1500||CALM.matches){SEGW=null;return}
@@ -196,7 +198,7 @@ function segSlide(){
   Object.assign(g.style,{left:(r1.left-rs.left)+'px',top:(r1.top-rs.top)+'px',width:r1.width+'px',height:r1.height+'px'});
   sg.classList.add('sliding');sg.prepend(g);
   const a=g.animate({transform:[`translateX(${w.r.left-r1.left}px) scaleX(${w.r.width/r1.width})`,'none']},{duration:420,easing:'cubic-bezier(.32,.72,0,1)'});
-  a.onfinish=a.oncancel=()=>{g.remove();sg.classList.remove('sliding')};
+  a.onfinish=a.oncancel=()=>{g.remove();if(!sg.querySelector('.sgi'))sg.classList.remove('sliding')};
 }
 /* картинки, догрузившиеся позже отрисовки (прокрутка, медленная сеть), проявляются, а не «выпрыгивают» */
 document.addEventListener('load',e=>{

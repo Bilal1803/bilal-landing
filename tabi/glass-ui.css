@@ -220,6 +220,18 @@ html[data-theme] #app .seg button[data-act="member"].on{
  outline:1px solid color-mix(in srgb,var(--lime) 36%,var(--line));outline-offset:-1px;
  box-shadow:0 2px 6px rgba(0,0,0,.14),inset 0 1px 0 var(--surface-side);
 }
+/* #MEMBER_GLIDE — рамка и тень движутся вместе с плашкой, без скачка к новому имени. */
+html[data-theme] #app .seg:has(button[data-act="member"]).sliding button.on{outline-color:transparent;box-shadow:none}
+html[data-theme] #app .seg:has(button[data-act="member"]) .sgi{
+ outline:1px solid color-mix(in srgb,var(--lime) 36%,var(--line));outline-offset:-1px;
+ box-shadow:0 2px 6px rgba(0,0,0,.14),inset 0 1px 0 var(--surface-side);
+}
+/* #SOFT_DAY_GLASS — ослабленный блик только на невыбранных днях. */
+html[data-theme] #app .days .dchip:not(.on){
+ background:linear-gradient(150deg,rgba(255,255,255,.045),transparent 58%),color-mix(in srgb,var(--card) 90%,transparent);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 4px 12px -12px rgba(0,0,0,.25);
+ -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+}
 /* #RECIPE_FILTER_STRIP — одна строка, листается пальцем и клавиатурой. */
 html[data-theme] #app .recipes-screen .recipe-filters{
  flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:8px;margin:16px -16px 20px;padding:3px 16px 6px;
@@ -229,6 +241,16 @@ html[data-theme] #app .recipes-screen .recipe-filters::-webkit-scrollbar{display
 html[data-theme] #app .recipes-screen .recipe-filters .pill{flex:0 0 auto;white-space:nowrap;min-height:44px;scroll-snap-align:start}
 /* #CLEAN_SCREEN_HEADINGS — служебные подписи скрыты, приветствие на «Сегодня» сохранено. */
 #app .screen:not(.home-screen)>.top>.who>span{display:none}
+/* #SMOKED_CARD_REFERENCE — материал карточек из референса; без смены палитры и раскладки. */
+:root{--smoked-card:rgba(255,255,255,.52);--smoked-edge:rgba(255,255,255,.3);--smoked-light:rgba(255,255,255,.22);--smoked-rim:rgba(255,255,255,.58);--smoked-shadow:0 12px 28px -24px rgba(20,29,39,.32)}
+:root[data-theme="dark"]{--smoked-card:rgba(36,41,47,.58);--smoked-edge:rgba(255,255,255,.12);--smoked-light:rgba(255,255,255,.065);--smoked-rim:rgba(255,255,255,.23);--smoked-shadow:0 14px 30px -25px rgba(0,0,0,.5)}
+html[data-theme] :is(#app,#layer) :is(.list,.card,.glass,.member,.identity-card,.settings-list,.sgroup,.rc,.rsearch,.kcard,.meal,.tile,.tcard:not(.on),.scanner-hero,.health-summary,.health-macros>div,.health-week,.health-connections,.health-advice,.health-upload,.scan-progress,.plan-profile-card,.plan-current,.plan-offer,.price-update-note,.short,.product-choice-entry,.plus-tools button){
+ background:radial-gradient(ellipse at 0% 0%,var(--smoked-light),transparent 58%),var(--smoked-card);border:1px solid var(--smoked-edge);box-shadow:inset 0 1px 1px var(--smoked-rim),inset 1px 0 1px var(--smoked-light),inset 0 -1px 0 var(--smoked-light),var(--smoked-shadow);
+ -webkit-backdrop-filter:blur(16px) saturate(110%);backdrop-filter:blur(16px) saturate(110%);
+}
+html[data-theme] :is(#app,#layer) :is(.list,.card,.settings-list,.sgroup) :is(.list,.card,.member){background:rgba(127,137,147,.06);border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+@media(prefers-reduced-transparency:reduce){html[data-theme] :is(#app,#layer) :is(.list,.card,.glass,.member,.identity-card,.settings-list,.sgroup,.rc,.rsearch,.kcard,.meal,.tile,.tcard:not(.on),.scanner-hero,.health-summary,.health-macros>div,.health-week,.health-connections,.health-advice,.health-upload,.scan-progress,.plan-profile-card,.plan-current,.plan-offer,.price-update-note,.short,.product-choice-entry,.plus-tools button){background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(forced-colors:active){html[data-theme] :is(#app,#layer) :is(.list,.card,.glass,.member,.identity-card,.settings-list,.sgroup,.rc,.rsearch,.kcard,.meal,.tile,.tcard:not(.on),.scanner-hero,.health-summary,.health-macros>div,.health-week,.health-connections,.health-advice,.health-upload,.scan-progress,.plan-profile-card,.plan-current,.plan-offer,.price-update-note,.short,.product-choice-entry,.plus-tools button){background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(prefers-reduced-transparency:reduce){html[data-theme] #app :is(.price-update-note,.short,.product-choice-entry,.plus-tools button,.plan-profile-card){background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(forced-colors:active){html[data-theme] #app :is(.price-update-note,.short,.product-choice-entry,.plus-tools button,.plan-profile-card,.short button){background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}html[data-theme] #app .seg button[data-act="member"].on{outline:2px solid Highlight}}
 /* #STORE_MARKS — плоские фирменные знаки вместо 3D-иконок. */

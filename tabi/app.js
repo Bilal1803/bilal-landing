@@ -636,14 +636,14 @@ function centerDay(smooth){const d=$('.days'),c=d?.querySelector('.dchip.on');if
 const dayDate=i=>new Date((S.plan?.start||Date.now())+i*864e5);
 
 /* ------------------------------ экраны ------------------------------ */
-/* пояснение, если на весь срок денег не хватило: сколько дней покрывает сумма и сколько стоит полный срок */
+/* #PLAN_COVERAGE — сумма вверху относится к собранным дням; старую оценку полного периода не показываем. */
 function shortNote(total){
   const sh=S.plan&&S.plan.short;if(!sh)return '';
-  const n=S.plan.days.length,want=sh.want===7?'неделю':sh.want===30?'месяц':sh.want+' '+plural(sh.want,'день','дня','дней');
+  const n=S.plan.days.length;
   const t=S.plan.partial
     ?(S.plan.days[0].meals.some(x=>x.rid)?'Подобрали часть блюд на один день.':'При этих настройках не удалось подобрать блюдо в пределах бюджета.')
     :`План на ${n} ${plural(n,'день','дня','дней')} из ${sh.want}.`;
-  return `<div class="short"><b>${t}</b>${Number.isFinite(sh.full)?`<span>Самый дешёвый из найденных полных планов на ${want} стоил ${rub(sh.full)}.</span>`:''}<button class="tap" data-act="tab" data-v="profile">Изменить сумму</button></div>`;
+  return `<div class="short"><b>${t}</b>${!S.plan.partial?`<span>Сумма выше — за ${n} ${plural(n,'день','дня','дней')}. На остальные дни бюджета не хватило.</span>`:''}<button class="tap" data-act="tab" data-v="profile">Изменить сумму</button></div>`;
 }
 const missingNote=rec=>rec.missing.length?`<div class="warn">В сумму не входят недоступные товары: ${rec.missing.map(id=>PROD[id].n).join(', ')}</div>`:'';
 /* день готовки: что варим впрок, сколько порций и контейнеров */
