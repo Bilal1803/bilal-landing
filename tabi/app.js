@@ -798,24 +798,21 @@ function vBasket(){
   const all=sh.toBuy.length,done=sh.toBuy.filter(i=>S.bought[i.pid]).length;
   const basketStores=rec.set.filter(id=>rec.alloc[id]?.length),deliveryBasket=basketStores.length>0&&basketStores.every(id=>ST(id)==='dlv');
   const finishShopping=deliveryBasket?'Закончить сборку':'Закончить покупки';
-  let h=`<div class="screen basket-screen"><div class="top"><div class="who"><span>${all} ${plural(all,'товар','товара','товаров')}</span><b class="lt">Корзина</b></div></div>
+  let h=`<div class="screen basket-screen"><div class="top"><div class="who"><b class="lt">Корзина</b></div><button class="rb tap" data-act="basketMore" aria-label="Ещё действия с корзиной" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
   ${S.dirty?`<div class="banner"><div class="t">Настройки изменились. Пересобрать меню?</div><button data-act="regen">Обновить</button></div>`:''}
   ${S.shopMode&&all?`<div class="smode">${I.bag}<span>${deliveryBasket?'Сборка корзины: отмеченное уходит вниз':'Режим магазина: купленное уходит вниз'}</span></div>`:''}
   <div class="hero dark"><div class="basket-hero-head"><div class="k">${!all?'Покупки не нужны':rec.missing.length?'Доступные покупки':'Выгоднее всего'}</div>
     ${save_>0?`<span class="badge basket-saving" title="По сравнению с самым дорогим магазином">Экономия ${rub(save_)}</span>`:''}</div>
     <div class="big"><span class="cn" data-ck="sumB" data-n="${tot}">${rubN(tot)}</span><small>₽</small></div>
-    <div class="sub" style="color:rgba(255,255,255,.7)">${rec.missing.length?'Сумма за доступные товары':tot<=S.budget?`в бюджете ${rub(S.budget)} · останется ${rub(S.budget-tot)}`:`выше бюджета на ${rub(tot-S.budget)}`}${save_>0?' · экономия против самого дорогого':''}</div>
+    <div class="sub" style="color:rgba(255,255,255,.7)">${rec.missing.length?'Сумма за доступные товары':tot<=S.budget?`в бюджете ${rub(S.budget)} · останется ${rub(S.budget-tot)}`:`выше бюджета на ${rub(tot-S.budget)}`}</div>
     <div class="bar"><i style="width:${all?done/all*100:0}%"></i></div>
     <div class="chips">${rec.set.filter(s=>rec.alloc[s]).map(s=>`<span>${smark(s)}${SN(s)}</span>`).join('')}<span style="padding-left:10px">Куплено ${done} из ${all}</span></div></div>
-  ${shortNote(rec.total)}
+  ${S.plan?.short?`<details class="basket-coverage"><summary>Меню на ${S.plan.days.length} из ${S.plan.short.want} дней<span class="chev">${I.chev}</span></summary>${shortNote(rec.total)}</details>`:''}
   ${missingNote(rec)}
   ${BasketUpdates.banner()}
-  ${typeof ShoppingPlus!=='undefined'?ShoppingPlus.toolbar():''}
-  <button class="product-choice-entry tap" data-act="productChoices"><span><b>Подбор продуктов · ${productChoiceLabel()}</b><small>${productChoiceMode()==='economy'?'Сейчас выбираем минимальную цену':productChoiceMode()==='balanced'?'Средняя цена среди найденных вариантов':'Сначала ваши бренды'} · изменить</small></span><span class="chev">${I.chev}</span></button>
-  ${all?`<div class="bact"><button class="btn ${S.shopMode?'lime':'soft'} tap" data-act="shopMode" aria-pressed="${!!S.shopMode}">${I.bag}${S.shopMode?finishShopping:deliveryBasket?'Собрать':'Я в магазине'}</button><button class="btn soft tap" data-act="share">${I.copy}Поделиться</button></div>
+  ${all?`<button class="btn ${S.shopMode?'lime':'soft'} tap basket-main-action" data-act="shopMode" aria-pressed="${!!S.shopMode}">${I.bag}${S.shopMode?finishShopping:deliveryBasket?'Собрать':'Я в магазине'}</button>
   ${S.shopMode?`<p class="foot">${deliveryBasket?'Добавляйте продукты в приложении сервиса доставки. Здесь отмечайте купленные товары; цену можно уточнить нажатием на неё.':'Положили в корзину, нажмите на товар. Если на ценнике другая цена, нажмите на цену и впишите свою. Остаток бюджета пересчитается.'}</p>`:''}`:''}
-  ${S.shopMode?'':`<div class="ctl">${seg('maxStores',S.maxStores>2?9:S.maxStores,[[1,'1 магазин'],[2,'2 магазина'],[9,'Где дешевле']])}</div>
-  <div class="ctl"><div class="pills fill">${TK.map(t=>`<button class="pill tap ${S.tiers[t]?'on':''}" data-act="tier" data-v="${t}">${TIERS[t].n}</button>`).join('')}</div></div>`}`;
+  ${S.shopMode?'':`<button class="basket-settings-entry tap" data-act="basketSettings" aria-haspopup="dialog"><span>${basketSetupLabel()}</span><span>Настроить ${I.chev}</span></button>`}`;
   if(S.shopMode&&all)h+=`<div class="shopbar" role="status"><div class="sbt"><span><b>${done}</b> из ${all} в корзине</span><span>осталось ≈ <b>${rub(Math.max(0,tot-spentNow(rec)))}</b></span></div><div class="sbb"><i style="width:${done/all*100}%"></i></div></div>`;
   rec.set.filter(s=>rec.alloc[s]).forEach(s=>{
     const list=S.shopMode?rec.alloc[s].slice().sort((a,b)=>!!S.bought[a.pid]-!!S.bought[b.pid]):rec.alloc[s],t=list.reduce((a,i)=>a+icost(i),0);
@@ -839,6 +836,17 @@ function vBasket(){
   if(left.length)h+=`<div class="h2">Останется на потом</div>${plist(left.map(i=>[i.pid,'~'+fmtQty(i.pid,i.left)]))}<p class="foot">Упаковки продаются целиком. Отмеченное купленным само попадёт в «Что есть дома», когда соберёте меню на следующую неделю. Второй раз покупать не придётся.</p>`;
   return h+'</div>';
 }
+
+/* #BASKET_SIMPLE_CONTROLS — на экране покупки; редкие действия и подбор — в отдельных шторках. */
+function basketSetupLabel(){return `${S.maxStores===1?'1 магазин':S.maxStores===2?'2 магазина':'Где дешевле'} · ${productChoiceLabel()}`}
+function basketSettingsBody(){return `<div class="lbl">Сколько магазинов</div>${seg('basketMaxStores',S.maxStores>2?9:S.maxStores,[[1,'1 магазин'],[2,'2 магазина'],[9,'Где дешевле']])}
+ <div class="lbl">Какие магазины учитывать</div><div class="pills fill">${TK.map(t=>`<button class="pill tap ${S.tiers[t]?'on':''}" data-act="basketTier" data-v="${t}" aria-pressed="${!!S.tiers[t]}">${TIERS[t].n}</button>`).join('')}</div>
+ <div class="lbl">Какие продукты выбирать</div><div class="list"><button class="row tap" data-act="productChoices"><span class="rl">${productChoiceLabel()}</span><span class="chev">${I.chev}</span></button></div>`}
+function sheetBasketSettings(){openSheet(`<div id="basket-settings"><div class="shead"><h2 class="lt" style="font-size:26px">Подбор корзины</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div><div id="basket-settings-body">${basketSettingsBody()}</div><button class="btn" data-act="closeSheet">Готово</button></div>`)}
+function refreshBasketSettings(){const body=document.getElementById('basket-settings-body');if(body){morph(body,basketSettingsBody());afterRender(body)}}
+function sheetBasketMore(){openSheet(`<div id="basket-more"><div class="shead"><h2 class="lt" style="font-size:26px">Корзина</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div>
+ ${typeof ShoppingPlus!=='undefined'?ShoppingPlus.toolbar():''}
+ <div class="list"><button class="row tap" data-act="share">${I.copy}<span class="rl">Поделиться списком</span><span class="chev">${I.chev}</span></button><button class="row tap" data-act="basketSettings">${I.cart}<span class="rl">Подбор корзины</span><span class="chev">${I.chev}</span></button></div></div>`)}
 
 /* ---- время готовки: считаем из шагов рецепта ----
    Есть в тексте «варить 20 минут», «1,5 часа» — берём (диапазон — верхнюю границу; «по 3 минуты с каждой стороны» ×4:
@@ -1441,6 +1449,10 @@ document.addEventListener('change',e=>{
 const toggleIn=(arr,v)=>arr.includes(v)?arr.filter(x=>x!==v):[...arr,v];
 const A={
   favoriteMore:()=>{FAV_EXPANDED=!FAV_EXPANDED;$('#favoriteChoices').innerHTML=favoriteChoices()},
+  basketMore:()=>sheetBasketMore(),
+  basketSettings:()=>sheetBasketSettings(),
+  basketMaxStores:a=>{A.maxStores(a);refreshBasketSettings()},
+  basketTier:a=>{A.tier(a);refreshBasketSettings()},
   productChoices:()=>sheetProductChoices(),
   productChoice:a=>{if(!PRODUCT_CHOICES.some(x=>x[0]===a.dataset.v))return;const modal=!!a.closest('.sheet');S.productChoice=a.dataset.v;applyProductChoice();if(modal)sheetProductChoices()},
   productBrandsSave:a=>{S.productBrands=(a.closest('.product-choice').querySelector('[data-product-brands]')?.value||'').trim().slice(0,200);applyProductChoice();toast('Бренды сохранены','shopping_cart')},

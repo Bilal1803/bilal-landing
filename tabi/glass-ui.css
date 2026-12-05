@@ -233,6 +233,22 @@ html[data-theme] #app .days .dchip:not(.on){
  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
 }
 /* #RECIPE_FILTER_STRIP — одна строка, листается пальцем и клавиатурой. */
+/* #BASKET_CLEAR_HIERARCHY — один ежедневный сценарий, остальные действия в меню. */
+.basket-screen .basket-main-action{height:48px;min-height:44px;margin:14px 0 4px;font-size:15px}
+.basket-settings-entry{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:10px 3px;margin:0 0 10px;text-align:left;color:var(--ink2);font-size:12px;background:transparent}
+.basket-settings-entry>span:last-child{display:flex;align-items:center;gap:5px;color:var(--ink);font-weight:600;white-space:nowrap}
+.basket-settings-entry svg{width:12px;height:12px}
+.basket-coverage{margin:0 0 10px}
+.basket-coverage>summary{display:flex;align-items:center;justify-content:space-between;min-height:38px;padding:7px 3px;cursor:pointer;font-size:13px;font-weight:500;color:var(--ink2);list-style:none}
+.basket-coverage>summary::-webkit-details-marker{display:none}
+.basket-coverage>summary .chev{rotate:90deg}.basket-coverage[open]>summary .chev{rotate:-90deg}
+.basket-coverage .short{margin-top:5px}
+#basket-settings .lbl{margin-top:20px}#basket-settings .pills{flex-wrap:wrap;overflow:visible}
+#basket-settings .pill{min-height:44px}#basket-settings .btn{margin-top:22px}
+#basket-more .plus-tools{display:block;border-radius:20px;overflow:hidden}
+#basket-more .plus-tools button{width:100%;justify-content:flex-start;min-height:54px;padding:14px 16px;border:0;border-radius:0;font-size:14px}
+#basket-more .plus-tools button+button{border-top:1px solid var(--line)}
+#basket-more .row{width:100%;text-align:left;min-height:54px}#basket-more .row>svg{width:18px;height:18px;flex:none}
 html[data-theme] #app .recipes-screen .recipe-filters{
  flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:8px;margin:16px -16px 20px;padding:3px 16px 6px;
  scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding-inline:16px;overscroll-behavior-x:contain;
