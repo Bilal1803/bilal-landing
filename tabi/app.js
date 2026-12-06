@@ -1320,8 +1320,9 @@ function vOnb(){
  // #TOBI_FIRST_VISIT — приветствие по ролику, без имитации системных панелей iPhone.
  const logos=['magnit','pyat','lenta','perek','vkusvill','samokat'];
  return `<div class="onb tobi-intro"><div class="in">
+   <div class="intro-brand"><img src="brand/tobi-wordmark-white.svg" width="116" height="40" alt="TOBI"></div>
    <div class="intro-scene" aria-hidden="true">${logos.map((id,i)=>`<img class="intro-store intro-store-${i}" src="img2/store/${id}.webp" alt="" decoding="async" width="64" height="64">`).join('')}<img class="intro-mascot" src="brand/tobi-intro-mascot.webp" width="640" height="640" alt="" decoding="async"></div>
-   <div class="intro-copy"><span class="intro-name">TOBI</span><h1>Меню на неделю</h1><p>Тоби подберёт блюда и соберёт<br>список покупок под ваш бюджет.</p></div>
+   <div class="intro-copy"><h1>Меню на неделю</h1><p>Тоби подберёт блюда и соберёт<br>список покупок под ваш бюджет.</p></div>
    <div class="intro-actions"><button class="intro-start tap" data-act="start">Собрать меню</button><small>Займёт около минуты.</small></div>
  </div></div>`;
 }

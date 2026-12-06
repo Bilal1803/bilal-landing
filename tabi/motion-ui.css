@@ -170,3 +170,12 @@ html[data-theme] #app .profile-screen .ri .tobi-icon{width:21px;height:21px}
 .basket-hero-head{display:flex;align-items:center;gap:8px}.basket-hero-head>.k{flex:1;min-width:0;margin:0}
 html[data-theme] #app .hero.dark .basket-hero-more{width:44px;height:44px;min-width:44px;flex:none;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.1);box-shadow:none;color:#fff}
 .basket-hero-more .tobi-icon{width:21px;height:21px}.basket-hero-head .basket-saving{flex:none;font-size:10px;white-space:nowrap}
+
+/* #INTRO_CLEAR_TYPE — белое фирменное название сверху и более выразительные подписи. */
+.intro-brand{display:flex;justify-content:center;flex:none;margin:0;padding:4px 0}
+.intro-brand img{width:116px;height:40px;object-fit:contain}
+.onb.tobi-intro h1{color:#FFFFFF;font-weight:800}
+.onb.tobi-intro p{color:#D8DED9;font-weight:500}
+.onb.tobi-intro .intro-start{background:#BCFF85;color:#15220D;font-weight:800}
+.intro-actions>small{color:#A4ADA3}
+@media(max-height:680px){.onb.tobi-intro>.in{gap:14px}.intro-brand{padding:0}.intro-brand img{width:104px;height:36px}}
