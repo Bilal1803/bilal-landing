@@ -176,6 +176,6 @@ html[data-theme] #app .hero.dark .basket-hero-more{width:44px;height:44px;min-wi
 .intro-brand img{width:116px;height:40px;object-fit:contain}
 .onb.tobi-intro h1{color:#FFFFFF;font-weight:800}
 .onb.tobi-intro p{color:#D8DED9;font-weight:500}
-.onb.tobi-intro .intro-start{background:#BCFF85;color:#15220D;font-weight:800}
+.onb.tobi-intro .intro-start{background:#9DF544;color:#15220D;font-weight:800}
 .intro-actions>small{color:#A4ADA3}
 @media(max-height:680px){.onb.tobi-intro>.in{gap:14px}.intro-brand{padding:0}.intro-brand img{width:104px;height:36px}}

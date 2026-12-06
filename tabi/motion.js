@@ -133,6 +133,26 @@ function transition(fn,dir){
   setTimeout(run,240);                                        // страховка: браузер завис с анимацией
 }
 
+/* #WELCOME_HANDOFF — реальный экран остаётся поверх настройки до конца короткого
+   проявления: фон не вспыхивает, переход работает и без View Transitions. */
+let WELCOME_LEAVING=false;
+function welcomeTransition(run){
+ if(WELCOME_LEAVING)return;
+ const intro=document.querySelector('#layer>.tobi-intro');
+ if(!intro||CALM.matches||document.visibilityState!=='visible'){run();return}
+ WELCOME_LEAVING=true;intro.querySelectorAll('button').forEach(b=>b.disabled=true);
+ intro.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()},true);
+ intro.remove();document.body.appendChild(intro);
+ let done=false;
+ const finish=()=>{if(done)return;done=true;intro.remove();WELCOME_LEAVING=false;const h=document.querySelector('.wiz h1');if(h&&document.activeElement===document.body){h.tabIndex=-1;h.focus({preventScroll:true})}};
+ try{run()}catch(error){finish();throw error}
+ const next=document.querySelector('#layer>.wiz');
+ if(next)animateUI(next,{opacity:[0,1],transform:['translateY(8px)','translateY(0px)']},{duration:240});
+ const out=animateUI(intro,{opacity:[1,0]},{duration:200,fill:'forwards'});
+ if(out)out.finished.then(finish,finish);else finish();
+ setTimeout(finish,320);
+}
+
 /* закрытие шторки: фон гаснет, панель уезжает вниз */
 function sheetOut(done){
  const sh=$('#layer .sheet');if(!sh||CALM.matches){done();return}if(sh._out)return;sh._out=true;

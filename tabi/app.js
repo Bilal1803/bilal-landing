@@ -1624,7 +1624,7 @@ const A={
   pasteOpen:async()=>{const box=$('#pasteBox');box.style.display='block';try{const t=await navigator.clipboard.readText();if(t&&t.includes('"prices"'))$('#pasteTxt').value=t}catch(e){}$('#pasteTxt').focus()},
   pasteApply:()=>{const t=$('#pasteTxt').value.trim();if(!t){toast('Вставьте текст из закладки','gear');return}try{applyPrices(JSON.parse(t))}catch(e){toast('Это не похоже на цены из закладки','gear')}},
   wizard:()=>{REPLAY_INTRO=true;WIZ=null;WPV=false;closeSheet();transition(render,'fwd')},
-  start:()=>{save();WIZ=0;transition(render,'fwd')},
+  start:()=>welcomeTransition(()=>{save();WIZ=0;render()}),
   wizBack:()=>transition(()=>{if(WPV){WPV=false;render();$('.wiz').scrollTop=0;return}if(WIZ>0){WIZ--;render();$('.wiz').scrollTop=0}else{WIZ=null;if(!S.plan)S.onb=false;save();render()}},'back'),
   wizNext:()=>{
     if(WSTEPS[WIZ]?.id==='family'&&!S.family.length){toast('Добавьте хотя бы одного человека','smiling_face');return}
