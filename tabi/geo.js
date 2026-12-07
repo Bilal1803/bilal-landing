@@ -118,7 +118,7 @@ async function suggest(q){
   }catch(e){/* try the free geocoder */}
   const h=S.home,bias=h&&Number.isFinite(h.lat)&&Number.isFinite(h.lon)?`&lat=${h.lat}&lon=${h.lon}`:'';
   try{
-    const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=12${bias}&lang=default&layer=city&layer=locality&layer=house&layer=street`);
+    const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=12${bias}&lang=default&layer=city&layer=locality&layer=house&layer=street`,{signal:AbortSignal.timeout(7000)});
     if(!r.ok)throw new Error('search');
     const j=await r.json(),seen=new Set(local.map(c=>geoNorm(c.title)));
     const items=local.slice();
@@ -137,18 +137,24 @@ async function setHome(lat,lon,props){
     if(!town)return;
     ++GNEAR;GBUSY=false;
     S.home={scope:'city',lat:Number.isFinite(lat)?lat:null,lon:Number.isFinite(lon)?lon:null,label:town,town,city:cityOf({...props,city:town}),region:props.region||props.state||''};
+    const input=$('#addrIn');if(input)input.value=S.home.label;const error=$('#wizError');if(error)error.hidden=true;
     S.city=S.home.city;S.near=null;S.cityPresence=null;S.dlvOn={};markBasketChanged();rerenderBody();refreshPrices();await findCityStores();return;
   }
   if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
   S.home={lat:+lat.toFixed(5),lon:+lon.toFixed(5),label:addrLabel(props),city:cityOf(props),
     town:props.city||props.town||props.village||'',region:props.region||props.state||''};
+  const input=$('#addrIn');if(input)input.value=S.home.label;const error=$('#wizError');if(error)error.hidden=true;
   S.city=S.home.city;S.near=null;S.cityPresence=null;S.dlvOn={};GBUSY=true;markBasketChanged();rerenderBody();refreshPrices();
   await findNear();
 }
 /* Unknown towns need positive map evidence; never substitute the nationwide list. */
 async function findCityStores(){
  const home=S.home;if(!home||home.scope!=='city')return;
- const town=home.town,request=++GNEAR;GBUSY=true;rerenderBody();
+ const town=home.town,request=++GNEAR;
+ const directory=(CITY[town]?.s||[]).filter(id=>ST(id)!=='dlv');
+ // Known cities already have a directory. Only query the map when it is needed.
+ if(directory.length){GBUSY=false;S.cityPresence={town,stores:directory,source:'directory'};markBasketChanged();rerenderBody();return}
+ GBUSY=true;rerenderBody();
  const re='Пят[её]рочка|Магнит|Перекр[её]сток|Дикси|ВкусВилл|Азбука вкуса|Чижик|Светофор|Лента|Lenta|Ашан|Auchan|METRO|Метро';
  const q=`[out:json][timeout:15];area["boundary"="administrative"]["name"=${JSON.stringify(town)}]["admin_level"~"^(4|6|8)$"]->.city;(.city;nwr(area.city)["shop"~"^(supermarket|convenience|grocery|food|general|wholesale)$"]["brand"~"${re}",i];nwr(area.city)["shop"~"^(supermarket|convenience|grocery|food|general|wholesale)$"]["name"~"${re}",i];);out tags;`;
  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),20000);

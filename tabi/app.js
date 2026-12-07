@@ -18,7 +18,9 @@ const KEY='korzinka_v2';
 let S;
 try{S=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=structuredClone(DEF)}
 S.stores=Object.assign({},DEF.stores,S.stores);S.tiers=Object.assign({},DEF.tiers,S.tiers);
-const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+let storageNotice=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}
+  catch(e){if(!storageNotice){storageNotice=true;setTimeout(()=>toast('Настройки не сохранятся после закрытия. Проверьте место в браузере или режим приватности.','gear'),0)}return false}};
 let WPV=false;      // мастер: показываем готовое меню после шага «Бюджет»
 let WIZ=null;      // шаг мастера настройки или null
 let SH=null;       // кеш расчёта корзины
@@ -961,8 +963,8 @@ function pFamily(){
     ${seg('sex:'+i,m.sex,[['m','Мужчина'],['f','Женщина']])}
     <div class="g3" style="margin-top:10px">
       <label><span class="mini">Возраст</span><input class="field num" data-f="${i}" data-k="age" type="number" min="1" max="100" inputmode="numeric" value="${m.age}"></label>
-      <label><span class="mini">Вес, кг</span><input class="field num" data-f="${i}" data-k="weight" type="number" min="5" inputmode="numeric" value="${m.weight}"></label>
-      <label><span class="mini">Рост, см</span><input class="field num" data-f="${i}" data-k="height" type="number" min="50" inputmode="numeric" value="${m.height}"></label></div>
+      <label><span class="mini">Вес, кг</span><input class="field num" data-f="${i}" data-k="weight" type="number" min="5" step="any" inputmode="numeric" value="${m.weight}"></label>
+      <label><span class="mini">Рост, см</span><input class="field num" data-f="${i}" data-k="height" type="number" min="50" step="any" inputmode="numeric" value="${m.height}"></label></div>
     <div class="g2" style="margin-top:10px">
       <label><span class="mini">Активность</span><select class="field" data-f="${i}" data-k="act">${o(m.act,[[1.2,'Сидячая'],[1.375,'Лёгкая'],[1.55,'Средняя'],[1.725,'Высокая']])}</select></label>
       <label><span class="mini">Цель</span><select class="field" data-f="${i}" data-k="goal">${o(m.goal,[['keep','Держать вес'],['lose','Похудеть'],['gain','Набрать']])}</select></label></div>
@@ -1315,6 +1317,18 @@ function sheetPrices(){
 }
 
 /* ------------------------------ онбординг и мастер ------------------------------ */
+let WIZ_MOVING=false;
+function wizMove(update,dir='fwd'){
+  if(WIZ_MOVING)return;
+  WIZ_MOVING=true;
+  transition(()=>{try{update();render();const pane=$('.wiz');if(pane){pane.scrollTop=0;pane.querySelector('h1')?.focus({preventScroll:true})}}finally{WIZ_MOVING=false}},dir);
+}
+function wizError(message,field){
+  const box=$('#wizError');
+  if(box){box.textContent=message;box.hidden=false}
+  if(field){field.focus({preventScroll:true});field.scrollIntoView({block:'center',behavior:'instant'})}
+  else if(box)box.scrollIntoView({block:'nearest',behavior:'instant'});
+}
 let REPLAY_INTRO=false; // #REPLAY_INTRO — повторное приветствие не очищает профиль.
 function vOnb(){
  // #TOBI_FIRST_VISIT — приветствие по ролику, без имитации системных панелей iPhone.
@@ -1322,14 +1336,14 @@ function vOnb(){
  return `<div class="onb tobi-intro"><div class="in">
    <div class="intro-brand"><img src="brand/tobi-wordmark-white.svg" width="116" height="40" alt="TOBI"></div>
    <div class="intro-scene" aria-hidden="true">${logos.map((id,i)=>`<span class="intro-store intro-store-${i}"><img src="img2/store/${id}.webp" alt="" decoding="async" width="64" height="64"></span>`).join('')}<img class="intro-mascot" src="brand/tobi-intro-mascot.webp" width="640" height="640" alt="" decoding="async"></div>
-   <div class="intro-copy"><h1>Меню на неделю</h1><p>Тоби подберёт блюда и соберёт<br>список покупок под ваш бюджет.</p></div>
-   <div class="intro-actions"><button class="intro-start tap" data-act="start">Собрать меню</button><small>Займёт около минуты.</small></div>
+   <div class="intro-copy"><h1>Меню на неделю</h1><p>Блюда и список покупок под ваш бюджет.</p></div>
+   <div class="intro-actions"><button class="intro-start tap" data-act="start">Собрать меню</button><small>6 шагов. Точный адрес не нужен.</small></div>
  </div></div>`;
 }
 // #ONBOARDING_ORDER — адрес и магазины выбираются последними, до сборки меню.
 const WSTEPS=[
- {id:'family',t:'Кто в семье?',s:'Посчитаем калории и БЖУ для каждого.',img:'smiling_face',ui:'family',b:pFamily},
- {id:'budget',t:'Какой бюджет?',s:'Сумма на продукты и срок покупки.',img:'money_bag',ui:'money',b:pBudget},
+ {id:'family',t:'Кто в семье?',s:'Ориентировочный расчёт калорий и БЖУ для каждого.',img:'smiling_face',ui:'family',b:pFamily},
+ {id:'budget',t:'Какой бюджет?',s:'Укажите сумму на продукты и на сколько дней составить меню.',img:'money_bag',ui:'money',b:pBudget},
  {id:'prefs',t:'Что вы любите?',s:'Учтём вкусы и ограничения.',img:'red_heart',ui:'heart',b:pPrefs},
  {id:'eat',t:'Что вы едите?',s:'Выберите привычные завтраки, обеды и ужины.',img:'fork_and_knife_with_plate',ui:'plate',b:pEat},
  {id:'pantry',t:'Что есть на кухне?',s:'Учтём технику и продукты дома.',img:'house',ui:'house',b:pPantry},
@@ -1338,15 +1352,18 @@ const WSTEPS=[
 /* Первое меню только после проверки ограничений и вкусов. */
 function vPreview(){
   const rec=shop().recommended,tot=effTotal(rec),d=S.plan.days[0],nd=S.plan.days.length,left=S.budget-tot;
-  const meals=d.meals.filter(x=>x.rid&&x.who==null).slice(0,4);
+  const meals=d.meals.filter(x=>x.rid).slice(0,4);
+  const partial=!!S.plan.partial,short=!!S.plan.short;
+  const title=partial?'Меню собрано частично':short?'Меню на часть периода':'Меню и покупки готовы';
+  const detail=partial?'Не все блюда удалось подобрать. Измените бюджет или настройки, чтобы попробовать снова.':short?`Удалось собрать меню на ${nd} из ${S.plan.short.want} дней. Можно открыть его или изменить настройки.`:`Меню на ${nd} ${plural(nd,'день','дня','дней')}. Цены ориентировочные и могут отличаться в магазине.`;
   return `<div class="wiz"><div class="in">
-    <div class="wbar"><button class="rb tap" data-act="wizBack" aria-label="Назад">${I.back}</button><div class="wprog">${WSTEPS.map(()=>'<i class="on"></i>').join('')}</div><span class="badge lime">Меню готово</span></div>
-    <div class="whead"><h1 class="lt">Меню уже собрано</h1><img class="wico" src="img2/ui/plate.webp" alt=""></div>
-    <p class="sub">На ${nd} ${plural(nd,'день','дня','дней')} для вашей семьи. Вкусы, бюджет и магазины учтены.</p>
+    <div class="wbar"><button class="rb tap" data-act="wizBack" aria-label="Назад">${I.back}</button><div class="wprog">${WSTEPS.map(()=>'<i class="on"></i>').join('')}</div><span class="badge ${short?'':'lime'}">${short?'Не весь период':'Готово'}</span></div>
+    <div class="whead"><h1 class="lt" tabindex="-1">${title}</h1><img class="wico" src="img2/ui/plate.webp" alt=""></div>
+    <p class="sub">${detail}</p>
     <div class="hero dark pv"><div class="k">Корзина на ${nd} ${plural(nd,'день','дня','дней')}</div>
       <div class="big"><span class="cn" data-ck="sumW" data-n="${tot}">${rubN(tot)}</span><small>₽</small></div>
       <div class="sub" style="color:rgba(255,255,255,.7)">${left>=0?`из ${rub(S.budget)} · останется <b style="color:var(--lime)">${rub(left)}</b>`:`<b>Не хватает ${rub(-left)}</b>`}</div></div>
-    <div class="h2">Так выглядит первый день</div>
+    ${meals.length?'<div class="h2">Так выглядит первый день</div>':'<p class="note">Подходящих блюд не найдено.</p>'}
     ${meals.map(x=>{const r=plannedRecipe(S.plan,x.rid);return `<div class="meal">${dish(r.id,'dp')}<div class="mt"><span class="badge">${MEAL[x.meal]}</span><div class="mn">${esc(r.n)}</div><div class="mm"><b>${Math.round(r.kcal)}</b> ккал · ≈ ${rubR(rCost(r))}</div></div></div>`}).join('')}
     </div>
     <div class="wfoot"><button class="btn go tap" data-act="wizDone">Открыть меню<span class="arr">${I.arrows}</span></button>
@@ -1357,9 +1374,9 @@ function vWiz(){
   const st=WSTEPS[WIZ],last=WIZ===WSTEPS.length-1;
   return `<div class="wiz"><div class="in">
     <div class="wbar"><button class="rb tap" data-act="wizBack" aria-label="Назад">${I.back}</button><div class="wprog">${WSTEPS.map((_,i)=>`<i class="${i<=WIZ?'on':''}"></i>`).join('')}</div><span class="badge">${WIZ+1} из ${WSTEPS.length}</span></div>
-    <div class="whead"><h1 class="lt">${st.t}</h1>${st.ui?`<img class="wico" src="img2/ui/${st.ui}.webp" alt="">`:''}</div><p class="sub">${st.s}</p>
-    <div id="wbody">${st.b()}</div></div>
-    <div class="wfoot"><button class="btn go tap" data-act="wizNext">${last?'Собрать корзину':'Дальше'}<span class="arr">${I.arrows}</span></button>${['eat','pantry'].includes(st.id)?'<button class="wskip tap" data-act="wizSkip">Пропустить</button>':''}</div></div>`;
+    <div class="whead"><h1 class="lt" tabindex="-1">${st.t}</h1>${st.ui?`<img class="wico" src="img2/ui/${st.ui}.webp" alt="">`:''}</div><p class="sub">${st.s}</p>
+    <div id="wbody">${st.b()}</div><p class="wiz-error" id="wizError" role="alert" hidden></p></div>
+    <div class="wfoot"><button class="btn go tap" data-act="wizNext">${last?'Собрать меню и покупки':'Дальше'}<span class="arr">${I.arrows}</span></button>${['eat','pantry'].includes(st.id)?'<button class="wskip tap" data-act="wizSkip">Пропустить</button>':''}</div></div>`;
 }
 function bindSlide(){
   const sl=$('#slide'),kn=$('#knob');if(!sl)return;
@@ -1625,22 +1642,30 @@ const A={
   pasteApply:()=>{const t=$('#pasteTxt').value.trim();if(!t){toast('Вставьте текст из закладки','gear');return}try{applyPrices(JSON.parse(t))}catch(e){toast('Это не похоже на цены из закладки','gear')}},
   wizard:()=>{REPLAY_INTRO=true;WIZ=null;WPV=false;closeSheet();transition(render,'fwd')},
   start:()=>welcomeTransition(()=>{save();WIZ=0;render()}),
-  wizBack:()=>transition(()=>{if(WPV){WPV=false;render();$('.wiz').scrollTop=0;return}if(WIZ>0){WIZ--;render();$('.wiz').scrollTop=0}else{WIZ=null;if(!S.plan)S.onb=false;save();render()}},'back'),
+  wizBack:()=>wizMove(()=>{if(WPV){WPV=false;return}if(WIZ>0)WIZ--;else{WIZ=null;if(!S.plan)S.onb=false;save()}},'back'),
   wizNext:()=>{
+    if(WIZ_MOVING||WIZ==null||WPV)return;
+    const err=$('#wizError');if(err)err.hidden=true;
+    const step=WSTEPS[WIZ]?.id;
+    if(step==='family'){
+      const invalid=[...document.querySelectorAll('#wbody input[type=number]')].find(x=>!x.value.trim()||!x.validity.valid);
+      if(invalid){wizError('Проверьте возраст, вес и рост. Эти поля нельзя оставлять пустыми.',invalid);return}
+    }
+    if(step==='budget'&&!(S.budget>0)){wizError('Укажите бюджет больше 0 ₽.',$('#budgetIn'));return}
     if(WSTEPS[WIZ]?.id==='family'&&!S.family.length){toast('Добавьте хотя бы одного человека','smiling_face');return}
     if(WSTEPS[WIZ]?.id==='family')S.family.forEach((m,i)=>{if(!m.name.trim())m.name=i?'Человек '+(i+1):'Я'});
-    if(WSTEPS[WIZ]?.id==='stores'&&(!S.home||nrm($('#addrIn')?.value)!==nrm(S.home.label))){toast('Выберите город или адрес из подсказок','shopping_cart');$('#addrIn')?.focus();return}
-    if(WSTEPS[WIZ]?.id==='stores'&&GBUSY){toast('Подождите, ищем магазины','shopping_cart');return}
+    if(WSTEPS[WIZ]?.id==='stores'&&(!S.home||nrm($('#addrIn')?.value)!==nrm(S.home.label))){wizError('Выберите город или адрес из подсказок. Достаточно города.',$('#addrIn'));return}
+    if(step==='stores'&&GBUSY&&!activeStores().length){wizError('Пока ищем магазины для этого адреса. Можно выбрать город целиком.');return}
     if(WSTEPS[WIZ]?.id==='stores'&&!activeStores().length){toast('Включите хотя бы один магазин','shopping_cart');return}
     if(!TabiPlans.has('menu')){WIZ=null;WPV=false;S.onb=true;S.tab='home';save();render();return}
-    if(WIZ<WSTEPS.length-1){transition(()=>{WIZ++;render();$('.wiz').scrollTop=0},'fwd');return}
-    if(generate(false))transition(()=>{WPV=true;render();$('.wiz').scrollTop=0},'fwd')},
-  wizSkip:()=>{if(['eat','pantry'].includes(WSTEPS[WIZ]?.id))transition(()=>{WIZ++;render();$('.wiz').scrollTop=0},'fwd')},
-  wizMore:()=>transition(()=>{WPV=false;WIZ=0;render();$('.wiz').scrollTop=0},'fwd'),
+    if(WIZ<WSTEPS.length-1){wizMove(()=>{WIZ++});return}
+    if(generate(false))wizMove(()=>{WPV=true})},
+  wizSkip:()=>{if(['eat','pantry'].includes(WSTEPS[WIZ]?.id))wizMove(()=>{WIZ++})},
+  wizMore:()=>wizMove(()=>{WPV=false;WIZ=0}),
   /* закончить мастер сейчас: меню пересобираем, только если на шагах что-то поменяли */
   wizDone:()=>{if(!S.home||!activeStores().length){WPV=false;WIZ=WSTEPS.findIndex(s=>s.id==='stores');render();toast('Выберите адрес и хотя бы один магазин','shopping_cart');return}
     if((!S.plan||S.dirty)&&!generate(false))return;
-    transition(()=>{REPLAY_INTRO=false;WIZ=null;WPV=false;S.onb=true;S.tab='home';save();render();scrollTo(0,0)},'fade');toast('Готово! Меню и корзина собраны','sparkles')},
+    transition(()=>{REPLAY_INTRO=false;WIZ=null;WPV=false;S.onb=true;S.tab='home';save();render();scrollTo(0,0)},'fade');toast(S.plan?.short?'Открыто меню на доступный период':'Меню и список покупок готовы','sparkles')},
   reset:()=>{if(confirm('Удалить все данные приложения и начать заново?')){localStorage.removeItem(KEY);localStorage.removeItem(HKEY);location.reload()}}
 };
 A.dismissMenuNotice=dismissMenuNotice;

@@ -189,3 +189,22 @@ html[data-theme] #app .hero.dark .basket-hero-more{width:44px;height:44px;min-wi
 .intro-store-3>img{width:100%;height:100%}
 .intro-store-4{left:0;top:70%;opacity:.8}.intro-store-5{right:0;top:72%;opacity:.85}
 @media(max-height:680px){.intro-store-2{width:44px;height:44px}}
+
+/* Launch pass: consistent wizard spacing, clear focus and errors. */
+.onb.tobi-intro{background:radial-gradient(ellipse at 50% 40%,#202722 0%,#111315 68%);}
+.onb.tobi-intro h1{font-size:clamp(29px,8vw,40px);letter-spacing:-.043em}
+.onb.tobi-intro p{max-width:28ch;margin-inline:auto;font-size:15px;text-wrap:pretty}
+.intro-copy,.intro-actions{animation-delay:0ms;animation-duration:280ms}
+.intro-actions{margin-top:4px;gap:10px}
+.intro-actions>small{font-size:12px}
+.wiz .wbar{margin-bottom:20px}
+.wiz .whead{gap:10px}
+.wiz .whead h1{text-wrap:balance;letter-spacing:-.045em}
+.wiz .whead h1:focus{outline:none}
+.wiz .wfoot .btn{min-height:54px}
+.wiz .wskip{min-height:44px}
+.wiz-error{margin:12px 0 0;padding:12px 14px;border:1px solid currentColor;border-radius:14px;color:var(--redT);line-height:1.45;font-size:14px}
+.toast{max-width:calc(100vw - 24px);width:max-content;white-space:normal;line-height:1.35}
+.toast svg{flex:none}
+@media(min-width:680px){.wiz .in{max-width:480px;padding-inline:24px}.wiz .wfoot .btn{max-width:432px}}
+@media(prefers-reduced-motion:reduce){.intro-copy,.intro-actions{animation:none}}
