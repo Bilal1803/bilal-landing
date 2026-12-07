@@ -21,7 +21,7 @@ const BasketUpdates=(()=>{
   return next;
  }
  function quote(feed){const beforeFeed=FEED,beforeShop=SH,beforeCity=CITY_CACHE;try{
-  FEED=feed;SH=null;CITY_CACHE=null;const sh=shopping(S.repeatPurchase?{days:[],purchaseNeed:S.repeatPurchase.need}:S.plan),rows=[];
+  FEED=feed;SH=null;CITY_CACHE=null;const sh=shopping(S.repeatPurchase?{days:[],purchaseNeed:S.repeatPurchase.need}:S.plan,{omissions:true}),rows=[];
   for(const i of sh.toBuy)for(const store of activeStores()){const o=sh.offers[i.pid]?.[store];rows.push({pid:i.pid,store,name:storeName(i.pid,store)||PROD[i.pid].n,price:o?.price??null,packs:o?.packs??null,pl:o?.pl||'',img:photoOf(i.pid,store)?.u||'',url:feed?.observations?.[i.pid]?.[store]?.url||''})}
   rows.sort((a,b)=>(a.pid+'|'+a.store).localeCompare(b.pid+'|'+b.store));
   const rec=sh.recommended,allocation=Object.entries(rec.alloc).flatMap(([store,items])=>items.map(i=>({pid:i.pid,store,name:storeName(i.pid,store)||PROD[i.pid].n,price:i.price,packs:i.packs,pl:i.pl,cost:icost(i)}))).sort((a,b)=>a.pid.localeCompare(b.pid));
@@ -53,6 +53,10 @@ const BasketUpdates=(()=>{
  function apply(){ensure();const current=comparison();if(reviewed!==revision||reviewSignature!==JSON.stringify({before:current?.before,after:current?.after})){review();toast('Данные обновились. Проверьте новый расчёт.');return}const diff=comparison();if(!diff?.changed){closeSheet();return}
   FEED=diff.next;SH=null;CITY_CACHE=null;pending=false;latestFeed=null;reviewed=-1;persist();closeSheet();render(true);toast('Изменения применены');
  }
- document.addEventListener('click',e=>{const b=e.target.closest('[data-price-update]');if(!b)return;if(b.dataset.priceUpdate==='review')review();else if(b.dataset.priceUpdate==='apply')apply()});
+ document.addEventListener('click',async e=>{const b=e.target.closest('[data-price-update]');if(!b)return;if(b.dataset.priceUpdate==='review')review();else if(b.dataset.priceUpdate==='apply')apply();else if(b.dataset.priceUpdate==='refresh'){
+  if(b.disabled)return;b.disabled=true;b.setAttribute('aria-busy','true');
+  const label=b.querySelector('.rl'),text=label?.textContent;if(label)label.textContent='Проверяем цены…';
+  try{const loaded=await refreshPrices();if(loaded&&latestFeed)review();else if(loaded)toast('Новых изменений для этой корзины нет');else toast('Не удалось загрузить цены. Текущая корзина сохранена.')}finally{b.disabled=false;b.removeAttribute('aria-busy');if(label)label.textContent=text}
+ }});
  return Object.freeze({ensure,receive,banner,keep:()=>{ensure();persist();},latest:()=>latestFeed,key:KEY});
 })();

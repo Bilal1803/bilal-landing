@@ -208,3 +208,44 @@ html[data-theme] #app .hero.dark .basket-hero-more{width:44px;height:44px;min-wi
 .toast svg{flex:none}
 @media(min-width:680px){.wiz .in{max-width:480px;padding-inline:24px}.wiz .wfoot .btn{max-width:432px}}
 @media(prefers-reduced-motion:reduce){.intro-copy,.intro-actions{animation:none}}
+
+/* Basket actions share the same controls and colours in every theme. */
+.basket-list-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 10px;font-weight:700}
+.basket-list-heading .pill{display:flex;align-items:center;gap:6px;min-height:44px}
+.basket-list-heading svg{width:18px;height:18px}
+.it .basket-item-more{display:flex;align-items:center;justify-content:center;flex:0 0 32px;width:32px;min-height:44px;color:var(--ink2);border-radius:999px}
+.it .basket-item-more svg{width:20px;height:20px}
+.household-action{margin-top:12px}
+.household-list .rl{text-align:left;min-width:0}
+.household-list .rl b{overflow-wrap:anywhere}
+.household-list .rp{white-space:nowrap;font-size:14px}
+.household-list .chk{flex:0 0 36px;width:36px;height:36px;margin-left:10px;border:1px solid var(--line);border-radius:50%;color:transparent}
+.household-list .chk.on{background:var(--lime);color:var(--limeInk)}
+.household-list .chk.on svg{opacity:1}
+.household-done .rl{opacity:.6}
+.household-choices .row{min-height:64px;gap:12px}
+.household-choices .row>svg{width:24px;height:24px;flex-shrink:0}
+@media(max-width:420px){.it.shopm{gap:7px}.it.shopm .itb{gap:9px}.it.shopm .basket-item-more{flex-basis:28px;width:28px}.it.shopm .pr{font-size:14px}}
+
+/* Clear separation between paid purchases, pending list and confirmed stock. */
+.basket-purchase-totals,.purchase-finish-total{display:flex;justify-content:space-between;gap:18px;margin:12px 0;font-size:13px;font-variant-numeric:tabular-nums}
+.basket-purchase-totals>span,.purchase-finish-total>span{display:flex;flex-direction:column;gap:4px;min-width:0}
+.basket-purchase-totals>span:last-child,.purchase-finish-total>span:last-child{text-align:right}
+.basket-purchase-totals b,.purchase-finish-total b{font-size:17px;font-weight:750}
+.basket-purchase-totals{color:rgba(255,255,255,.72)}
+.basket-purchase-totals b{color:#fff}
+.purchase-finish-total{padding:16px;border:1px solid var(--line);border-radius:24px}
+.purchase-finish-total b{color:var(--ink)}
+.purchase-finish-bulk{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.purchase-finish-bulk .pill{min-height:44px;font-size:12px;padding:10px 14px}
+.purchase-finish-list{padding:0 16px}
+.purchase-finish-item{display:grid;gap:10px;padding:16px 0}
+.purchase-finish-item+.purchase-finish-item{border-top:1px solid var(--line)}
+.purchase-finish-item .field{min-height:48px;width:100%;min-width:0;font-size:14px}
+.purchase-finish-stock{display:grid;grid-template-columns:1fr 120px;gap:12px;align-items:center;font-size:13px;color:var(--ink2)}
+.purchase-finish-stock[hidden]{display:none}
+
+/* Home uses the same current purchase totals as the basket. */
+.home-budget-details{display:grid;gap:6px;max-width:calc(100% - 88px);margin:10px 0 12px;font-size:12px;line-height:1.35;font-variant-numeric:tabular-nums}
+.home-budget-details>span{display:flex;flex-wrap:wrap;column-gap:8px;align-items:baseline}
+.home-budget-details b{font-size:14px;white-space:nowrap;font-weight:750}

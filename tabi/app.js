@@ -348,11 +348,12 @@ function cookedG(r){
 const plannedRecipe=(plan,id)=>plan?.recipes?.[id]||RID[id];
 // #BASKET_EGG_PACKS — яйца: ближайшая целая упаковка; прочие продукты: с запасом.
 const basketPacks=(pid,buy,pack)=>buy<=0?0:pid==='yaytsa'?Math.max(1,Math.round(buy/pack)):Math.ceil(buy/pack-1e-10);
-function shopping(plan){
+function shopping(plan,{omissions=false}={}){
   const need={...(plan.purchaseNeed||{})};
   if(!plan.purchaseNeed)plan.days.forEach(d=>{d.meals.forEach(x=>{if(!x.rid)return;const r=plannedRecipe(plan,x.rid),f=x.fac.reduce((a,b)=>a+b,0);for(const[id,g] of Object.entries(r.ing))need[id]=(need[id]||0)+g*f});
     (d.extra||[]).forEach(e=>need[e.pid]=(need[e.pid]||0)+e.g)});
-  const items=Object.keys(need).map(pid=>{
+  if(!plan.purchaseNeed)for(const [pid,g] of Object.entries(S.householdNeed||{}))if(PROD[pid]&&Number.isFinite(g)&&g>0&&(!badProd(pid)||S.bought[pid]))need[pid]=(need[pid]||0)+g;
+  const items=Object.keys(need).filter(pid=>(!dislikedProduct(pid)||S.bought[pid])&&(!omissions||!S.basketOmitted?.[pid]||S.bought[pid])).map(pid=>{
     if(isBase(pid)&&!plan.purchaseNeed)return{pid,need:need[pid],have:need[pid],buy:0,packs:0,left:0,base:true};
     const have=S.pantry[pid]||0,buy=Math.max(0,need[pid]-have),pk=PROD[pid].pack;
     const packs=basketPacks(pid,buy,pk);
@@ -363,10 +364,10 @@ function shopping(plan){
   /* сравниваем магазины по стоимости нужного количества в ИХ фасовке, а не по цене одной пачки */
   const offers=Object.fromEntries(toBuy.map(i=>[i.pid,Object.fromEntries(st.map(s=>[s,offer(i.pid,s,i.buy)]))]));
   const costFor=set=>{
-    let total=0;const missing=[],alloc={};
+    let total=householdTotal();const missing=[],alloc={};
     toBuy.forEach(i=>{let bs=null,bo=null;set.forEach(s=>{const o=offers[i.pid][s];if(o&&(!bo||o.cost<bo.cost)){bo=o;bs=s}});
       if(bs==null){missing.push(i.pid);return}
-      total+=bo.cost;(alloc[bs]=alloc[bs]||[]).push({...i,price:bo.price,packs:bo.packs,left:bo.left,pl:bo.pl})});
+      total+=bo.cost;(alloc[bs]=alloc[bs]||[]).push({...i,price:bo.price,packs:bo.packs,pk:bo.pk,left:bo.left,pl:bo.pl})});
     return{set,total:Math.round(total*100)/100,missing,alloc};
   };
   const priority=x=>{const ranks=Object.keys(x.alloc).map(storeRank);return ranks.length?Math.max(...ranks)*100+ranks.reduce((a,b)=>a+b,0):0};
@@ -377,7 +378,7 @@ function shopping(plan){
   const recommended=(S.maxStores==1?bestSingle:S.maxStores==2?best([...singles,...pairs]):S.storeMode==='priority'?best([...singles,...pairs,...st.map((_,i)=>costFor(st.slice(0,i+1))),all]):all)||all;
   return{items,toBuy,offers,singles,bestSingle,bestPair,all,recommended};
 }
-const shop=()=>{BasketUpdates.ensure();return SH||(SH=S.repeatPurchase?shopping({days:[],purchaseNeed:S.repeatPurchase.need}):S.plan?shopping(S.plan):null)};
+const shop=()=>{BasketUpdates.ensure();return SH||(SH=S.repeatPurchase?shopping({days:[],purchaseNeed:S.repeatPurchase.need},{omissions:true}):S.plan?shopping(S.plan,{omissions:true}):null)};
 /* фасовка в магазине: вес из названия найденного товара («Томатная паста Кухмастер 480г» → 480 г).
    Цены у нас хранятся за НАШУ упаковку (сборщики пересчитывают), поэтому цена пачки магазина = цена × вес / наша упаковка.
    Нет веса в названии (картофель на развес) или вес странный — считаем нашей упаковкой. */
@@ -406,23 +407,175 @@ function offer(pid,s,buy){
 }
 /* сколько стоит позиция: цена с чека, если вписали, иначе по плану */
 const icost=i=>S.paid?.[i.pid]!=null?S.paid[i.pid]:i.price*i.packs;
-const effTotal=rec=>Math.round(Object.values(rec.alloc).flat().reduce((a,i)=>a+icost(i),0)*100)/100;
-const spentNow=rec=>Object.values(rec.alloc).flat().filter(i=>S.bought[i.pid]).reduce((a,i)=>a+icost(i),0);
+const householdItems=()=>Array.isArray(S.householdItems)?S.householdItems:[];
+const householdUnpriced=()=>householdItems().filter(i=>!Number.isFinite(i.total)).length;
+const householdAdded=()=>S.repeatPurchase?(S.repeatPurchase.addedNeed||{}):(S.householdNeed||{});
+const householdTotal=(boughtOnly=false)=>householdItems().filter(i=>!boughtOnly||i.bought).reduce((sum,i)=>sum+(Number.isFinite(i.total)&&i.total>=0?i.total:0),0);
+const effTotal=rec=>Math.round((Object.values(rec.alloc).flat().reduce((a,i)=>a+icost(i),0)+householdTotal())*100)/100;
+const spentNow=rec=>Object.values(rec.alloc).flat().filter(i=>S.bought[i.pid]).reduce((a,i)=>a+icost(i),0)+householdTotal(true);
 /* строка товара в корзине. В режиме магазина цена — отдельная кнопка (вписать сумму с чека) */
 function itemRow(i,s){
   const b=!!S.bought[i.pid],pd=S.paid?.[i.pid],plan=i.price*i.packs,P=PROD[i.pid];
   const prc=pd!=null?`${rub(pd)}${Math.round(pd)!==Math.round(plan)?`<s>${rub(plan)}</s>`:''}`:rub(plan);
-  if(!S.shopMode)return `<button data-motion-key="item:${s}:${i.pid}" class="it ${b?'done':''}" data-act="bought" data-v="${i.pid}" aria-pressed="${b}">
-        ${pthumb(i.pid,s)}
-        <div class="nm">${pname(i.pid)}<div>${i.packs} × ${i.pl||P.pl} · ${i.pid==='yaytsa'?'по меню':'нужно'} ${fmtQty(i.pid,i.buy)}</div>${pnote(i.pid,s)}</div>
-        <span class="pr">${prc}</span><span class="chk">${I.check}</span></button>`;
-  return `<div data-motion-key="item:${s}:${i.pid}" class="it shopm ${b?'done':''}"><button class="itb" data-act="bought" data-v="${i.pid}" aria-pressed="${b}">${pthumb(i.pid,s)}<div class="nm">${pname(i.pid)}<div>${i.packs} × ${i.pl||P.pl}</div></div></button>
+  return `<div data-motion-key="item:${s}:${i.pid}" class="it shopm ${b?'done':''}"><button class="itb" data-act="bought" data-v="${i.pid}" aria-pressed="${b}">${pthumb(i.pid,s)}<div class="nm">${pname(i.pid)}<div>${i.packs} × ${i.pl||P.pl}${!S.shopMode?' · нужно '+fmtQty(i.pid,i.buy):''}</div>${!S.shopMode?pnote(i.pid,s):''}</div></button>
     <button class="pr ed ${pd!=null?'set':''}" data-act="paid" data-v="${i.pid}" aria-label="Цена с чека: ${P.n}">${prc}</button>
-    <button class="chk" data-act="bought" data-v="${i.pid}" aria-pressed="${b}" aria-label="Куплено">${I.check}</button></div>`;
+    <button class="chk" data-act="bought" data-v="${i.pid}" aria-pressed="${b}" aria-label="Куплено">${I.check}</button><button class="basket-item-more" data-household="item" data-pid="${i.pid}" aria-label="Действия: ${esc(P.n)}">${I.more}</button></div>`;
 }
 const shopList=(list,s)=>{const rest=list.filter(i=>!S.bought[i.pid]),got=list.filter(i=>S.bought[i.pid]);
   return (rest.length?rest.map(i=>itemRow(i,s)).join(''):`<div class="sdone">${I.check}Здесь всё куплено</div>`)
     +(got.length?`<div class="sdiv">В корзине · ${got.length}</div>`+got.map(i=>itemRow(i,s)).join(''):'')};
+/* #HOUSEHOLD_SHOPPING — extra purchases, confirmed stock and exclusions are explicit. */
+const householdHead=t=>`<div class="shead"><h2 class="lt">${esc(t)}</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div>`;
+function householdChanged(){SH=null;save();closeSheet();render(true)}
+function householdSearch(q=''){
+ const words=norm(q).split(/\s+/).filter(Boolean);
+ const found=words.length?Object.values(PROD).filter(p=>!badProd(p.id)&&words.every(w=>norm(p.n).includes(w))).slice(0,8):[];
+ return found.map(p=>`<button class="row" data-household="catalog" data-pid="${p.id}">${pic(p.id)}<span class="rl">${esc(p.n)}<div>${esc(p.pl)}</div></span>${I.plus}</button>`).join('');
+}
+function householdAdd(){openSheet(`<div id="household-add">${householdHead('Добавить к покупкам')}<input class="field" id="household-search" type="search" maxlength="80" placeholder="Сосиски, колбаса, печенье…" aria-label="Найти продукт"><div class="list" id="household-results"></div><button class="btn soft household-action" data-household="custom">Добавить свой товар</button></div>`)}
+function householdEditor(pid='',id='',name=''){
+ const p=PROD[pid],item=householdItems().find(i=>i.id===id);
+ openSheet(`<div id="household-editor" data-pid="${p?.id||''}" data-id="${esc(item?.id||'')}">${householdHead(p?p.n:item?'Изменить покупку':'Свой товар')}
+ ${!p?`<label class="lbl" for="household-name">Название</label><input id="household-name" class="field" maxlength="80" value="${esc(item?.name||name)}" placeholder="Например, печенье к чаю">`:''}
+ <label class="lbl" for="household-qty">Количество${p?' упаковок по '+esc(p.pl):''}</label><input id="household-qty" class="field" inputmode="decimal" type="number" min="0.01" max="1000" step="0.01" value="${item?.qty||1}">
+ ${!p?`<label class="lbl" for="household-price">Сумма за всё, ₽</label><input id="household-price" class="field" inputmode="decimal" value="${item?.total??''}" placeholder="Можно указать в магазине">`:''}
+ <p id="household-error" role="alert" class="foot"></p><button class="btn household-action" data-household="save">${item?'Сохранить':'Добавить в корзину'}</button>${item?'<button class="btn soft household-action" data-household="remove">Убрать из покупок</button>':''}</div>`);
+}
+function householdRows(){const items=householdItems();if(!items.length)return '';
+ return `<div class="h2">Дополнительно</div><div class="list household-list">${items.map(i=>`<div class="row ${i.bought?'household-done':''}"><button class="rl" data-household="edit" data-id="${esc(i.id)}"><b>${esc(i.name)}</b><div>${esc(i.qty)} шт.</div></button><button class="rp" data-household="edit" data-id="${esc(i.id)}">${Number.isFinite(i.total)?rub(i.total):'Указать цену'}</button><button class="chk ${i.bought?'on':''}" data-household="bought" data-id="${esc(i.id)}" aria-label="Куплено: ${esc(i.name)}" aria-pressed="${!!i.bought}">${I.check}</button></div>`).join('')}</div>`;
+}
+function householdItem(pid){const p=PROD[pid];if(!p)return;
+ const item=shop()?.items.find(i=>i.pid===pid);if(!item)return;
+ openSheet(`${householdHead(p.n)}<div class="list household-choices">
+ ${!S.bought[pid]?`<button class="row" data-household="stock" data-pid="${pid}">${I.pantry||I.house}<span class="rl">Уже есть дома</span>${I.chev}</button>`:''}
+ <button class="row" data-household="exclude" data-pid="${pid}">${I.heart}<span class="rl">Мы это не едим<div>Исключить из следующих подборов меню</div></span>${I.chev}</button>
+ ${householdAdded()[pid]?`<button class="row" data-household="remove-catalog" data-pid="${pid}">${I.x}<span class="rl">Убрать дополнительное количество</span></button>`:''}</div>`);
+}
+document.addEventListener('input',e=>{if(e.target.id==='household-search')$('#household-results').innerHTML=householdSearch(e.target.value)});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-household]');if(!b)return;
+ const action=b.dataset.household,pid=b.dataset.pid,id=b.dataset.id,p=PROD[pid];
+ if(action==='add')return householdAdd();
+ if(action==='item')return householdItem(pid);
+ if(action==='catalog'&&p)return householdEditor(pid);
+ if(action==='custom')return householdEditor('','',$('#household-search')?.value.trim()||'');
+ if(action==='edit')return householdEditor('',id);
+ if(action==='save'){
+  const editor=$('#household-editor'),pid=editor?.dataset.pid,p=PROD[pid],qty=Number($('#household-qty')?.value.replace(',','.'));
+  const fail=text=>{$('#household-error').textContent=text};
+  if(!(qty>0&&qty<=1000))return fail('Укажите количество от 0,01 до 1 000.');
+  if(p){
+   // A second pack is a new purchase, not a change to an already paid line.
+   if(S.bought[pid]){if(householdItems().length>=100)return fail('В списке уже 100 дополнительных покупок.');S.householdItems=[...householdItems(),{id:'extra-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),name:p.n+' · '+p.pl,qty,total:null,bought:false}];householdChanged();return}
+   if(S.repeatPurchase){const repeat=S.repeatPurchase;(repeat.addedNeed||={})[pid]=(repeat.addedNeed?.[pid]||0)+qty*p.pack;repeat.need[pid]=(repeat.need[pid]||0)+qty*p.pack}else (S.householdNeed||={})[pid]=(S.householdNeed?.[pid]||0)+qty*p.pack;householdChanged();return;
+  }
+  const name=$('#household-name').value.trim(),raw=$('#household-price').value.trim().replace(/\s/g,'').replace(',','.'),total=raw===''?null:Number(raw);
+  if(!name)return fail('Напишите название товара.');
+  if(total!==null&&(!Number.isFinite(total)||total<0||total>200000))return fail('Укажите сумму от 0 до 200 000 ₽.');
+  const previous=householdItems().find(i=>i.id===editor.dataset.id);
+  if(!previous&&householdItems().length>=100)return fail('В списке уже 100 дополнительных покупок.');
+  const item={id:previous?.id||'extra-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),name:name.slice(0,80),qty,total:total===null?null:Math.round(total*100)/100,bought:!!previous?.bought};
+  if(item.bought&&item.total===null)return fail('Для купленного товара укажите сумму.');
+  S.householdItems=previous?householdItems().map(i=>i.id===item.id?item:i):[...householdItems(),item];householdChanged();return;
+ }
+ if(action==='bought'){
+  const item=householdItems().find(i=>i.id===id);if(!item)return;
+  if(!item.bought&&!Number.isFinite(item.total)){householdEditor('',id);toast('Укажите сумму, чтобы учесть покупку');return}
+  item.bought=!item.bought;SH=null;save();render(true);return;
+ }
+ if(action==='remove'){const id=$('#household-editor')?.dataset.id;S.householdItems=householdItems().filter(i=>i.id!==id);householdChanged();return}
+ if(action==='remove-catalog'&&p){if(S.repeatPurchase){S.repeatPurchase.need[pid]=Math.max(0,(S.repeatPurchase.need[pid]||0)-(S.repeatPurchase.addedNeed?.[pid]||0));if(!S.repeatPurchase.need[pid])delete S.repeatPurchase.need[pid];delete S.repeatPurchase.addedNeed?.[pid]}else delete S.householdNeed?.[pid];householdChanged();return}
+ if(action==='stock'&&p){
+  const item=shop()?.items.find(i=>i.pid===pid);if(!item||S.bought[pid])return;
+  const unit=pid==='yaytsa'?'шт.':LIQ.has(pid)?'мл':'г',amount=pid==='yaytsa'?Math.ceil(item.need/EGG):Math.ceil(item.need);
+  return openSheet(`<div id="household-stock" data-pid="${pid}">${householdHead('Есть дома: '+p.n)}<label class="lbl" for="household-have">Сколько всего есть дома, ${unit}</label><input id="household-have" class="field" type="number" min="0" max="1000000" inputmode="decimal" value="${amount}"><p id="household-stock-error" role="alert" class="foot"></p><button class="btn household-action" data-household="save-stock">Учесть запас</button></div>`);
+ }
+ if(action==='save-stock'){
+  const pid=$('#household-stock')?.dataset.pid;let have=Number($('#household-have')?.value.replace(',','.'));
+  if(!PROD[pid]||!Number.isFinite(have)||have<0||have>1000000){$('#household-stock-error').textContent='Укажите количество от 0 до 1 000 000.';return}
+  if(pid==='yaytsa')have*=EGG;S.pantry[pid]=have;(S.pantryAt||={})[pid]=Date.now();householdChanged();toast('Запас учтён в покупках');return;
+ }
+ if(action==='exclude'&&p){
+  if(!S.dislikes.includes(pid))S.dislikes.push(pid);if(!S.bought[pid])delete S.householdNeed?.[pid];markDirty();householdChanged();toast(S.plan?'Исключено. Обновите меню, чтобы заменить блюда':'Продукт исключён из покупок');
+ }
+});
+/* #PURCHASE_FINISH_CORE — untouched, at-home, unwanted and bought are different facts. */
+function purchaseRemaining(sh=shop()){
+ return [...sh.toBuy.filter(i=>!S.bought[i.pid]).map(i=>({key:'catalog:'+i.pid,kind:'catalog',id:i.pid,name:PROD[i.pid].n,need:i.need,have:i.have})),
+  ...householdItems().filter(i=>!i.bought).map(i=>({key:'custom:'+i.id,kind:'custom',id:i.id,name:i.name,need:i.qty}))];
+}
+function purchaseSummary(sh=shop()){
+ const total=effTotal(sh.recommended),spent=Math.round(spentNow(sh.recommended)*100)/100;
+ const remaining=purchaseRemaining(sh),allocated=new Set(Object.values(sh.recommended.alloc).flat().map(i=>i.pid));
+ const unknown=remaining.filter(i=>i.kind==='catalog'?!allocated.has(i.id):!Number.isFinite(householdItems().find(x=>x.id===i.id)?.total)).length;
+ const count=sh.toBuy.length+householdItems().length;
+ const estimated=Object.values(sh.recommended.alloc).flat().some(i=>S.bought[i.pid]&&S.paid?.[i.pid]==null);
+ return {total,spent,remaining:Math.max(0,Math.round((total-spent)*100)/100),unknown,estimated,remainingEstimated:remaining.some(i=>i.kind==='catalog'),count,done:count-remaining.length,left:remaining.length};
+}
+function confirmedLeftovers(sh){
+ const allocation=new Map(Object.values(sh.recommended.alloc).flat().map(i=>[i.pid,i]));
+ return sh.items.filter(i=>!i.base).map(i=>{
+  const bought=allocation.get(i.pid),have=Number(S.pantry[i.pid])||0;
+  const supplied=S.bought[i.pid]&&bought?bought.packs*(bought.pk||PROD[i.pid].pack):0;
+  return {pid:i.pid,left:Math.max(0,Math.round((have+supplied-i.need)*100)/100)};
+ }).filter(i=>i.left>PROD[i.pid].pack*.15);
+}
+function applyPurchaseFinish(decisions,sh=shop()){
+ if(!S.shopMode)return false;
+ const remaining=purchaseRemaining(sh);
+ // Validate all choices before changing purchases or stock.
+ for(const item of remaining){const d=decisions[item.key]||{action:'keep'};
+  if(!['keep','home','omit','exclude'].includes(d.action))throw Error('Выберите действие для каждого товара.');
+  if(d.action==='home'&&(!Number.isFinite(d.amount)||d.amount<0||d.amount>1000000))throw Error('Проверьте количество продуктов дома.');
+ }
+ let menuChanged=false;
+ for(const item of remaining){const d=decisions[item.key]||{action:'keep'};if(d.action==='keep')continue;
+  if(item.kind==='catalog'){
+   if(d.action==='home'){S.pantry[item.id]=d.amount;(S.pantryAt||={})[item.id]=Date.now()}
+   else if(d.action==='exclude'){if(!S.dislikes.includes(item.id))S.dislikes.push(item.id);menuChanged=!!S.plan}
+   else (S.basketOmitted||={})[item.id]={at:Date.now()};
+  }else{
+   const original=householdItems().find(i=>i.id===item.id);if(!original)continue;
+   if(d.action==='home'&&d.amount===0)continue;
+   S.householdRemoved=[{...original,reason:d.action,at:Date.now()},...(S.householdRemoved||[]).filter(i=>i.id!==original.id)].slice(0,100);
+   if(d.action==='home')(S.householdStock||={})[item.id]={name:item.name,qty:d.amount};
+   if(d.action==='home'&&d.amount<item.need){original.qty=item.need-d.amount;original.total=null}
+   else S.householdItems=householdItems().filter(i=>i.id!==item.id);
+  }
+ }
+ if(menuChanged)S.menuDirty=S.dirty=true;
+ S.shopMode=false;S.shoppingFinishedAt=Date.now();return true;
+}
+/* #PURCHASE_FINISH_UI — closing the sheet leaves every pending choice unapplied. */
+let PURCHASE_FINISH_SIGNATURE='';
+const purchaseFinishSignature=()=>JSON.stringify([purchaseRemaining(),purchaseSummary(),S.bought,S.paid]);
+function sheetFinishPurchases(){
+ const summary=purchaseSummary(),remaining=purchaseRemaining();PURCHASE_FINISH_SIGNATURE=purchaseFinishSignature();
+ openSheet(`<div id="purchase-finish">${householdHead('Итоги покупки')}<div class="purchase-finish-total"><span>Куплено<b>${summary.estimated?'≈ ':''}${rub(summary.spent)}</b></span><span>${summary.left?'Осталось в списке':'Все покупки отмечены'}<b>${summary.left?summary.left+' '+plural(summary.left,'товар','товара','товаров'):summary.done+' '+plural(summary.done,'товар','товара','товаров')}</b></span></div>
+ ${remaining.length?`<h3>Что сделать с остальными?</h3><div class="purchase-finish-bulk"><button class="pill" data-finish-bulk="keep">Оставить всё</button><button class="pill" data-finish-bulk="omit">Убрать всё непокупленное</button></div><div class="list purchase-finish-list">${remaining.map(i=>{
+  const egg=i.kind==='catalog'&&i.id==='yaytsa',unit=i.kind==='custom'?'шт.':egg?'шт.':LIQ.has(i.id)?'мл':'г',amount=egg?Math.ceil(i.need/EGG):i.need;
+  return `<div class="purchase-finish-item" data-finish-key="${esc(i.key)}"><b>${esc(i.name)}</b><select class="field" data-finish-choice aria-label="Что сделать: ${esc(i.name)}"><option value="keep">Оставить на потом</option><option value="home">Уже есть дома</option><option value="omit">Не покупать в этот раз</option>${i.kind==='catalog'?'<option value="exclude">Мы это не едим</option>':''}</select><label class="purchase-finish-stock" hidden>Всего дома, ${unit}<input class="field" data-finish-amount type="number" min="0" max="1000000" inputmode="decimal" value="${amount}" data-finish-factor="${egg?EGG:1}"></label></div>`;
+ }).join('')}</div>`:''}<p class="foot" id="purchase-finish-error" role="alert"></p><button class="btn household-action" data-finish-commit>Завершить покупки</button><button class="btn soft household-action" data-act="closeSheet">Продолжить покупки</button></div>`);
+}
+function omittedPurchasesButton(){const n=Object.keys(S.basketOmitted||{}).filter(id=>PROD[id]).length+(S.householdRemoved||[]).length;
+ return n?`<button class="pill household-action" data-household="omitted">Убрано из списка: ${n} · Посмотреть</button>`:'';
+}
+document.addEventListener('change',e=>{if(!e.target.matches('[data-finish-choice]'))return;const row=e.target.closest('[data-finish-key]');row.querySelector('.purchase-finish-stock').hidden=e.target.value!=='home'});
+document.addEventListener('click',e=>{
+ const bulk=e.target.closest('[data-finish-bulk]');if(bulk){document.querySelectorAll('[data-finish-choice]').forEach(s=>{s.value=bulk.dataset.finishBulk;s.dispatchEvent(new Event('change',{bubbles:true}))});return}
+ const commit=e.target.closest('[data-finish-commit]');if(commit){
+  if(!S.shopMode||commit.disabled)return;
+  if(PURCHASE_FINISH_SIGNATURE!==purchaseFinishSignature()){sheetFinishPurchases();toast('Список изменился. Проверьте оставшиеся товары');return}
+  const decisions={};document.querySelectorAll('[data-finish-key]').forEach(row=>{const amount=row.querySelector('[data-finish-amount]');decisions[row.dataset.finishKey]={action:row.querySelector('[data-finish-choice]').value,amount:amount.value===''?NaN:Number(amount.value)*Number(amount.dataset.finishFactor)}});
+  try{if(!applyPurchaseFinish(decisions))return;commit.disabled=true;SH=null;save();closeSheet();render(true);toast(S.menuDirty?'Покупки завершены. Обновите меню с учётом исключений':'Покупки завершены')}catch(error){$('#purchase-finish-error').textContent=error.message}
+  return;
+ }
+ const action=e.target.closest('[data-household]');if(!action)return;
+ if(action.dataset.household==='omitted')openSheet(`${householdHead('Убрано из покупок')}<div class="list">${Object.keys(S.basketOmitted||{}).filter(id=>PROD[id]).map(id=>`<button class="row" data-household="restore-catalog" data-pid="${id}"><span class="rl">${esc(PROD[id].n)}</span><span>Вернуть</span></button>`).join('')}${(S.householdRemoved||[]).map(i=>`<button class="row" data-household="restore-custom" data-id="${esc(i.id)}"><span class="rl">${esc(i.name)}${i.reason==='home'?'<div>Уже есть дома</div>':''}</span><span>Вернуть</span></button>`).join('')}</div>`);
+ if(action.dataset.household==='restore-catalog'){delete S.basketOmitted?.[action.dataset.pid];householdChanged()}
+ if(action.dataset.household==='restore-custom'){const item=(S.householdRemoved||[]).find(i=>i.id===action.dataset.id);if(!item)return;const {reason,at,...rest}=item;S.householdItems=[...householdItems().filter(i=>i.id!==item.id),rest];S.householdRemoved=S.householdRemoved.filter(i=>i.id!==item.id);delete S.householdStock?.[item.id];householdChanged()}
+ if(action.dataset.household==='forget-stock'){delete S.householdStock?.[action.dataset.id];save();rerenderBody()}
+});
 /* поиск в сервисах доставки. Целую корзину передать нельзя — открываем поиск по каждому товару.
    Самокат: samokat.ru/search?value=…; Лавка: lavka.yandex.ru/<код города>/search?text=… (213 — Москва, 2 — Петербург);
    Ozon fresh: раздел supermarket-25000 с поиском text=… */
@@ -453,7 +606,7 @@ const copyTxt=t=>{if(!navigator.clipboard){toast('В этом браузере �
 const calendarDay=d=>{const x=new Date(d);return Date.UTC(x.getFullYear(),x.getMonth(),x.getDate())/864e5};
 const elapsedPlanDays=(plan,now=new Date())=>plan?.start?Math.max(0,calendarDay(now)-calendarDay(plan.start)):0;
 function planInputSignature(){return JSON.stringify([S.days,S.family.map(target),S.snack,S.cook,S.prep,S.prepB,S.prefs,S.dislikes,S.nodish,S.eatOff,S.kit,S.halalMode])}
-function planPriceSignature(){return JSON.stringify([priceContext(),S.stores,S.tiers,S.maxStores,S.storeMode,S.storeOrder,S.productChoice,S.productBrands,S.prices,S.ext,S.pantry,S.baseOut,S.bought,S.paid,FEED?.prices||null])}
+function planPriceSignature(){return JSON.stringify([priceContext(),S.stores,S.tiers,S.maxStores,S.storeMode,S.storeOrder,S.productChoice,S.productBrands,S.prices,S.ext,S.pantry,S.baseOut,S.bought,S.paid,S.householdNeed,S.householdItems,FEED?.prices||null])}
 function completeMeals(plan){return !!plan?.days?.length&&plan.days.every(d=>d.meals.length&&d.meals.every(x=>!!x.rid))}
 function planCompatible(plan){
  if(!plan?.days?.length||plan.partial)return false;
@@ -533,9 +686,10 @@ function settlePantry(old){
   old.days.slice(0,E).forEach(d=>{d.meals.forEach(x=>{if(!x.rid)return;const r=plannedRecipe(old,x.rid),f=(x.fac||[1]).reduce((a,b)=>a+b,0);
     for(const[id,g] of Object.entries(r.ing))ate[id]=(ate[id]||0)+g*f});(d.extra||[]).forEach(e=>ate[e.pid]=(ate[e.pid]||0)+e.g)});
   const moved=[],today=new Date().setHours(0,0,0,0);S.pantryAt||={};
-  shopping(old).items.forEach(i=>{
+  const purchase=shopping(old),allocated=new Map(Object.values(purchase.recommended.alloc).flat().map(i=>[i.pid,i]));
+  purchase.items.forEach(i=>{
     if(i.base||!PROD[i.pid])return;
-    const got=S.bought?.[i.pid]?i.packs*PROD[i.pid].pack:0,was=S.pantry[i.pid]||0;
+    const row=allocated.get(i.pid),got=S.bought?.[i.pid]&&row?row.packs*(row.pk||PROD[i.pid].pack):0,was=S.pantry[i.pid]||0;
     if(!got&&!was)return;
     let v=Math.max(0,was+got-(ate[i.pid]||0));
     v=i.pid==='yaytsa'?Math.round(v/EGG)*EGG:Math.round(v/5)*5;
@@ -582,7 +736,7 @@ function generate(reseed){
   const recipeIds=new Set(p.days.flatMap(d=>d.meals.map(x=>x.rid).filter(Boolean)));
   p.recipes=Object.fromEntries([...recipeIds].map(id=>[id,structuredClone(RID[id])]));
   p.start=new Date().setHours(0,0,0,0);S.budgetDirty=false;
-  delete S.repeatPurchase;S.plan=p;S.bought={};S.paid={};stampPlan(p,cheapest);S.day=0;S.dayAt=new Date().toDateString();S.dirty=false;S.menuDirty=false;SH=null;save();return true;
+  delete S.repeatPurchase;delete S.shoppingFinishedAt;S.basketOmitted={};S.plan=p;S.bought={};S.paid={};stampPlan(p,cheapest);S.day=0;S.dayAt=new Date().toDateString();S.dirty=false;S.menuDirty=false;SH=null;save();return true;
 }
 function swapMeal(di,mi){
   const d=S.plan.days[di],x=d.meals[mi],bt=batchOf(di,mi);
@@ -715,10 +869,15 @@ function eaten(d,mi,di){
 }
 const ateBtn=(k,m)=>{const on=ateList(m).map(String).includes(String(k));
   return `<span class="atec ${on?'on':''}" data-act="ate" data-v="${k}"${m!=null?` data-m="${m}"`:''} role="checkbox" tabindex="0" aria-checked="${on}" aria-label="Съел">${I.check}</span>`};
+function homeBudgetDetails(progress,budget){
+ const available=Math.round((budget-progress.spent)*100)/100;
+ const remaining=(progress.unknown?'от ':progress.remainingEstimated&&progress.remaining>0?'≈ ':'')+rub(progress.remaining)+(progress.unknown?' + '+progress.unknown+' без цены':'');
+ return `<div class="home-budget-details"><span>Осталось купить<b data-home-remaining>${remaining}</b></span><span>${available>=0?'Остаток бюджета':'Бюджет превышен'}<b data-home-available>${progress.estimated?'≈ ':''}${rub(Math.abs(available))}</b></span></div>`;
+}
 function vHome(){
   if(!TabiPlans.has('menu'))return TabiPlans.freeHome();
   if(!S.plan)return `<div class="empty screen"><h2 class="lt" style="font-size:28px">Меню ещё не собрано</h2><p>Ответьте на пару вопросов, и приложение соберёт продукты под ваш бюджет.</p><button class="btn" data-act="wizard">Начать настройку</button></div>`;
-  const sh=shop(),rec=sh.recommended,tot=effTotal(rec),spent=spentNow(rec),pct=S.budget?tot/S.budget:0,left=S.budget-tot;
+  const sh=shop(),rec=sh.recommended,tot=effTotal(rec),progress=purchaseSummary(sh),showBought=progress.done>0||!!S.shoppingFinishedAt,heroSum=showBought?progress.spent:tot,pct=S.budget?heroSum/S.budget:0;
   const me=S.family[0]||{name:''};
   const d=S.plan.days[clamp(S.day,0,S.plan.days.length-1)];
   const mi=clamp(S.member,0,S.family.length-1),t=S.plan.targets[mi]||target(S.family[mi]),v=dayTotals(d)[mi]||{k:0,p:0,f:0,c:0};
@@ -731,10 +890,10 @@ function vHome(){
   ${planOver()?`<div class="banner"><div class="t">Меню закончилось ${dayDate(S.plan.days.length-1).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}. Собрать на ${per}?</div><button data-act="fab">Собрать</button></div>`
    :''}
   <button class="hero tap" data-act="tab" data-v="basket">
-    <div class="k">${S.repeatPurchase?'Повтор: '+esc(S.repeatPurchase.name):'Корзина на '+per}</div>
-    ${S.budget?`<span class="badge dark corner">${Math.round(pct*100)}% бюджета</span>`:''}
-    <div class="big"><span class="cn" data-ck="sumH" data-n="${tot}">${rubN(tot)}</span><small>₽</small></div>
-    <div class="sub">${spent>0?`потрачено ${rub(spent)} · `:''}${left>=0?`из ${rub(S.budget)} · останется <b>${rub(left)}</b>`:`<b>Не хватает ${rub(-left)}</b>`}</div>
+    <div class="k">${showBought?(progress.estimated?'Куплено · примерно':'Куплено'):S.repeatPurchase?'Повтор: '+esc(S.repeatPurchase.name):'Корзина на '+per}</div>
+    ${S.budget?`<span class="badge dark corner">${Math.round(pct*100)}% ${showBought?'потрачено':'бюджета'}</span>`:''}
+    <div class="big"><span class="cn" data-ck="${showBought?'boughtH':'sumH'}" data-n="${heroSum}">${rubN(heroSum)}</span><small>₽</small></div>
+    ${homeBudgetDetails(progress,S.budget)}
     <div class="bar"><i style="width:${Math.min(pct,1)*100}%"></i></div>
     <div class="chips">${rec.set.filter(s=>rec.alloc[s]).map(s=>`<span class="tap" data-act="toStore" data-v="${s}" role="link" aria-label="${SN(s)} в корзине">${smark(s)}${SN(s)}</span>`).join('')}</div>
     <img class="fig" src="img2/ui/middle.webp" alt="" onerror="this.remove()">
@@ -811,16 +970,21 @@ function vBasket(){
   const complete=singles.filter(s=>!s.missing.length);
   const worst=complete[complete.length-1];
   const save_=worst&&!rec.missing.length?worst.total-rec.total:0;
-  const all=sh.toBuy.length,done=sh.toBuy.filter(i=>S.bought[i.pid]).length;
+  const all=sh.toBuy.length+householdItems().length,done=sh.toBuy.filter(i=>S.bought[i.pid]).length+householdItems().filter(i=>i.bought).length;
+  const progress=purchaseSummary(sh),showBought=done>0||!!S.shoppingFinishedAt,heroSum=showBought?progress.spent:tot;
+  const unpriced=householdUnpriced();
+  const approximate=Object.entries(rec.alloc).some(([s,items])=>items.some(i=>S.paid?.[i.pid]==null&&validPrice(S.prices?.[i.pid]?.[s])==null&&validPrice(S.ext?.[i.pid]?.[s])==null&&feedPrice(i.pid,s)==null));
+  const catalogPrices=Object.entries(rec.alloc).some(([s,items])=>items.some(i=>['catalog','delivery_catalog'].includes(FEED?.observations?.[i.pid]?.[s]?.scope)));
   const basketStores=rec.set.filter(id=>rec.alloc[id]?.length),deliveryBasket=basketStores.length>0&&basketStores.every(id=>ST(id)==='dlv');
   const finishShopping=deliveryBasket?'Закончить сборку':'Закончить покупки';
   let h=`<div class="screen basket-screen" role="region" aria-label="Корзина">
 
   ${S.shopMode&&all?`<div class="smode">${I.bag}<span>${deliveryBasket?'Сборка корзины: отмеченное уходит вниз':'Режим магазина: купленное уходит вниз'}</span></div>`:''}
-  <div class="hero dark"><div class="basket-hero-head"><div class="k">${!all?'Покупки не нужны':rec.missing.length?'Доступные покупки':'Выгоднее всего'}</div>
-    ${save_>0?`<span class="badge basket-saving" title="По сравнению с самым дорогим магазином">Экономия ${rub(save_)}</span>`:''}<button class="rb tap basket-hero-more" data-act="basketMore" aria-label="Ещё действия с корзиной" aria-haspopup="dialog">${I.more}</button></div>
-    <div class="big"><span class="cn" data-ck="sumB" data-n="${tot}">${rubN(tot)}</span><small>₽</small></div>
-    <div class="sub" style="color:rgba(255,255,255,.7)">${rec.missing.length?'Сумма за доступные товары':tot<=S.budget?`в бюджете ${rub(S.budget)} · останется ${rub(S.budget-tot)}`:`выше бюджета на ${rub(tot-S.budget)}`}</div>
+  <div class="hero dark"><div class="basket-hero-head"><div class="k">${showBought?(progress.estimated?'Куплено · примерно':'Куплено'):!all?'Покупки не нужны':!sh.toBuy.length?'Покупки для дома':rec.missing.length?'Доступные покупки':approximate?'Примерная стоимость':catalogPrices?'По ценам каталога':'План покупок'}</div>
+    ${save_>0&&!showBought?`<span class="badge basket-saving" title="По сравнению с самым дорогим магазином">Экономия ${rub(save_)}</span>`:''}<button class="rb tap basket-hero-more" data-act="basketMore" aria-label="Ещё действия с корзиной" aria-haspopup="dialog">${I.more}</button></div>
+    <div class="big"><span class="cn" data-ck="${showBought?'boughtB':'sumB'}" data-n="${heroSum}">${rubN(heroSum)}</span><small>₽</small></div>
+    <div class="basket-purchase-totals"><span>Осталось купить<b data-basket-remaining>${progress.unknown?'от ':progress.remainingEstimated&&progress.remaining>0?'≈ ':''}${rub(progress.remaining)}${progress.unknown?' + '+progress.unknown+' без цены':''}</b></span><span>${progress.left?'Товаров в списке':'Все покупки отмечены'}<b>${progress.left||progress.done}</b></span></div>
+    <div class="sub" style="color:rgba(255,255,255,.7)">${showBought?(progress.spent<=S.budget?`Остаток бюджета ${progress.estimated?'≈ ':''}${rub(S.budget-progress.spent)}`:`Бюджет превышен на ${rub(progress.spent-S.budget)}`):unpriced?`Ещё ${unpriced} ${plural(unpriced,'товар без цены','товара без цены','товаров без цены')}`:rec.missing.length?'Сумма за доступные товары':tot<=S.budget?`в бюджете ${rub(S.budget)} · останется ${rub(S.budget-tot)}`:`выше бюджета на ${rub(tot-S.budget)}`}</div>
     <div class="bar"><i style="width:${all?done/all*100:0}%"></i></div>
     <div class="chips">${rec.set.filter(s=>rec.alloc[s]).map(s=>`<span>${smark(s)}${SN(s)}</span>`).join('')}<span style="padding-left:10px">Куплено ${done} из ${all}</span></div>${shortNote(rec.total,true)}</div>
   ${missingNote(rec)}
@@ -828,15 +992,18 @@ function vBasket(){
   ${all?`<button class="btn ${S.shopMode?'lime':'soft'} tap basket-main-action" data-act="shopMode" aria-pressed="${!!S.shopMode}">${I.bag}${S.shopMode?finishShopping:deliveryBasket?'Собрать':'Я в магазине'}</button>
   ${S.shopMode?`<p class="foot">${deliveryBasket?'Добавляйте продукты в приложении сервиса доставки. Здесь отмечайте купленные товары; цену можно уточнить нажатием на неё.':'Положили в корзину, нажмите на товар. Если на ценнике другая цена, нажмите на цену и впишите свою. Остаток бюджета пересчитается.'}</p>`:''}`:''}
   ${S.shopMode?'':`<button class="basket-settings-entry tap" data-act="basketSettings" aria-haspopup="dialog"><span><b>Подбор корзины</b><small>${basketSetupLabel()}</small></span><span>Изменить ${I.chev}</span></button>`}`;
-  if(S.shopMode&&all)h+=`<div class="shopbar" role="status"><div class="sbt"><span><b>${done}</b> из ${all} в корзине</span><span>осталось ≈ <b>${rub(Math.max(0,tot-spentNow(rec)))}</b></span></div><div class="sbb"><i style="width:${done/all*100}%"></i></div></div>`;
+  if(S.shopMode&&all)h+=`<div class="shopbar" role="status"><div class="sbt"><span><b>${done}</b> из ${all} в корзине</span><span>Набрано <b>${progress.estimated?'≈ ':''}${rub(spentNow(rec))}</b></span></div><div class="sbb"><i style="width:${done/all*100}%"></i></div></div>`;
+  h+=`<div class="basket-list-heading"><span>Список покупок</span><button class="pill tap" data-household="add">${I.plus} Добавить</button></div>`;
   rec.set.filter(s=>rec.alloc[s]).forEach(s=>{
     const list=S.shopMode?rec.alloc[s].slice().sort((a,b)=>!!S.bought[a.pid]-!!S.bought[b.pid]):rec.alloc[s],t=list.reduce((a,i)=>a+icost(i),0);
     h+=`<details class="sgd" data-k="b:${s}" ${dOpen('b:'+s,true)?'open':''}><summary class="sh">${smark(s)}<span class="shn">${SN(s)}${nearOn()&&S.near[s]?`<small>${fmtD(S.near[s].d)}${S.near[s].addr?' · '+esc(S.near[s].addr):''}</small>`:''}</span><span class="t">${rub(t)}</span><span class="chev">${I.chev}</span></summary><div class="sgroup">
       ${S.shopMode?shopList(list,s):list.map(i=>itemRow(i,s)).join('')}
       ${DLV_URL[s]?`<button class="dlvgo tap" data-act="dlvList" data-v="${s}">${I.cart}Заказать ${DLV_IN[s]}<span class="chev">${I.chev}</span></button>`:''}</div></details>`;
   });
+  h+=householdRows()+omittedPurchasesButton();
   if(S.shopMode)return h+`<button class="btn soft tap" style="margin-top:18px" data-act="shopMode">${finishShopping}</button></div>`;
   /* «если всё в одном»: сначала обычные магазины, ниже — доставка */
+  if(!done){
   const srow=o=>`<div class="row">${smark(o.set[0])}<span class="rl">${SN(o.set[0])}${o.missing.length?`<div class="pstl">нет ${o.missing.length} ${plural(o.missing.length,'товара','товаров','товаров')}</div>`:''}</span><span class="rp">${rub(o.total)}</span></div>`;
   const off=singles.filter(o=>ST(o.set[0])!=='dlv'),dlv=singles.filter(o=>ST(o.set[0])==='dlv');
   if(off.length)h+=`<div class="h2">Магазины<small>если всё в одном</small></div><div class="list">${off.map(srow).join('')}</div>`;
@@ -844,11 +1011,12 @@ function vBasket(){
   h+=`<details class="glass"><summary>Цены по каждому товару <span class="chev">${I.chev}</span></summary><div class="tsc"><table><tr><th>Товар</th>${st.map(s=>`<th>${smark(s)}</th>`).join('')}</tr>
     ${sh.toBuy.map(i=>{const os=st.map(s=>sh.offers[i.pid]?.[s]),mn=Math.min(...os.filter(Boolean).map(o=>o.cost)),bs=Object.keys(rec.alloc).find(x=>rec.alloc[x].some(y=>y.pid===i.pid));
       return `<tr><td>${PROD[i.pid].n}<div class="cap">нужно ${fmtQty(i.pid,i.buy)}</div></td>${os.map((o,k)=>!o?'<td class="muted">нет</td>':`<td class="num ${o.cost===mn?'best':''} ${st[k]===bs?'pick':''}">${rub(o.cost)}<div class="cap">${o.packs} × ${o.pl}</div>${st[k]===bs?'<div class="cap in">в списке</div>':''}</td>`).join('')}</tr>`}).join('')}</table></div></details>`;
-  const home=sh.items.filter(i=>i.have>0&&i.need>0&&!i.base),base=sh.items.filter(i=>i.base),left=Object.values(rec.alloc).flat().filter(i=>i.left>PROD[i.pid].pack*.15);
+  }
+  const home=sh.items.filter(i=>i.have>0&&i.need>0&&!i.base),base=sh.items.filter(i=>i.base),left=confirmedLeftovers(sh);
   const plist=arr=>`<div class="list">${arr.map(([id,q])=>`<div class="row">${pic(id)}<span class="rl">${PROD[id].n}</span><span class="rv">${q}</span></div>`).join('')}</div>`;
   if(home.length)h+=`<div class="h2">Берём из дома</div>${plist(home.map(i=>[i.pid,fmtQty(i.pid,Math.min(i.have,i.need))]))}`;
   if(base.length)h+=`<div class="h2">База на кухне<small>не входит в сумму</small></div><div class="list">${base.map(i=>`<div class="row">${pic(i.pid)}<span class="rl">${PROD[i.pid].n}<div>нужно ${fmtQty(i.pid,i.need)}</div></span><button class="addb tap" data-act="baseOut" data-v="${i.pid}" aria-label="Купить: ${PROD[i.pid].n}">${I.plus}</button></div>`).join('')}</div><p class="foot">Считаем, что это у вас есть. Если закончилось, нажмите «+», и продукт попадёт в покупки.</p>`;
-  if(left.length)h+=`<div class="h2">Останется на потом</div>${plist(left.map(i=>[i.pid,'~'+fmtQty(i.pid,i.left)]))}`;
+  if(left.length)h+=`<div class="h2">Запас после меню</div>${plist(left.map(i=>[i.pid,'~'+fmtQty(i.pid,i.left)]))}`;
   return h+'</div>';
 }
 
@@ -862,7 +1030,7 @@ function refreshBasketSettings(){const body=document.getElementById('basket-sett
 function sheetBasketMore(){openSheet(`<div id="basket-more"><div class="shead"><h2 class="lt" style="font-size:26px">Корзина</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div>
  ${typeof ShoppingPlus!=='undefined'?ShoppingPlus.toolbar():''}
  ${S.dirty?`<button class="btn tap" data-act="regen">Обновить меню</button>`:''}
- <div class="list"><button class="row tap" data-act="share">${I.copy}<span class="rl">Поделиться списком</span><span class="chev">${I.chev}</span></button><button class="row tap" data-act="basketSettings">${I.cart}<span class="rl">Подбор корзины</span><span class="chev">${I.chev}</span></button></div></div>`)}
+ <div class="list"><button class="row tap" data-price-update="refresh">${I.refresh||I.cart}<span class="rl">Проверить цены</span><span class="chev">${I.chev}</span></button><button class="row tap" data-act="share">${I.copy}<span class="rl">Поделиться списком</span><span class="chev">${I.chev}</span></button><button class="row tap" data-act="basketSettings">${I.cart}<span class="rl">Подбор корзины</span><span class="chev">${I.chev}</span></button></div></div>`)}
 
 /* ---- время готовки: считаем из шагов рецепта ----
    Есть в тексте «варить 20 минут», «1,5 часа» — берём (диапазон — верхнюю границу; «по 3 минуты с каждой стороны» ×4:
@@ -1130,6 +1298,7 @@ function pPantry(){
     <label><span class="mini" id="panU">Сколько, г</span><input class="field num" id="panA" type="number" min="0" inputmode="numeric" placeholder="500"></label></div>
     <button class="btn gray tap" style="margin-top:12px" data-act="panAdd">${I.plus} Добавить</button></div>
   <div class="pills wrapc">${ids.length?ids.map(id=>`<button class="pill tap" data-act="panDel" data-v="${id}" title="Убрать">${PROD[id].n} · ${fmtQty(id,S.pantry[id])} <span style="color:var(--ink3)">✕</span></button>`).join(''):'<span class="cap">Пока ничего</span>'}</div>
+  ${Object.keys(S.householdStock||{}).length?`<span class="lbl">Другие продукты дома</span><div class="list">${Object.entries(S.householdStock).map(([id,i])=>`<div class="row"><span class="rl">${esc(i.name)}<div>${esc(i.qty)} шт.</div></span><button class="rb" data-household="forget-stock" data-id="${esc(id)}" aria-label="Убрать запас: ${esc(i.name)}">${I.x}</button></div>`).join('')}</div>`:''}
   <p class="foot">Эти продукты вычитаются из покупок, а блюда с ними попадают в меню чаще.</p>`;
 }
 
@@ -1283,6 +1452,7 @@ function srcLine(){
 }
 let PRICE_STATUS=null,REGIONAL_STATUS={};
 function collectionStatus(){
+  if(PRICE_STATUS?.status==='error'&&!PRICE_STATUS.stores)return '<div class="note" role="status">Сбор цен прерван. Показаны последние сохранённые данные.</div>';
   if(!PRICE_STATUS?.stores&&!Object.values(REGIONAL_STATUS).some(r=>r?.store))return '';
   const productCount=Object.values(PROD).filter(p=>p.collectable!==false).length;
   const statuses={...PRICE_STATUS?.stores};
@@ -1527,6 +1697,7 @@ const A={
   share:()=>{const rec=shop().recommended,L=[];
     rec.set.filter(s=>rec.alloc[s]).forEach(s=>{const rest=rec.alloc[s].filter(i=>!S.bought[i.pid]);if(!rest.length)return;
       L.push(`${SN(s)}:\n`+rest.map(i=>`- ${pname(i.pid)}, ${i.packs} × ${i.pl||PROD[i.pid].pl}`).join('\n'))});
+    const extra=householdItems().filter(i=>!i.bought);if(extra.length)L.push('Дополнительно:\n'+extra.map(i=>`- ${i.name}, ${i.qty} шт.`).join('\n'));
     if(!L.length){toast('Всё уже куплено','shopping_cart');return}
     if(rec.missing.length)L.push('Нет в выбранных магазинах: '+rec.missing.map(id=>PROD[id].n).join(', '));
     const done=Object.values(rec.alloc).flat().filter(i=>S.bought[i.pid]).length;
@@ -1546,7 +1717,7 @@ const A={
     <div class="list">${(ios?[['1','Откройте TOBI в Safari'],['2','Нажмите «Поделиться», это квадрат со стрелкой вверх внизу экрана'],['3','Выберите «На экран „Домой“» и нажмите «Добавить»']]
       :[['1','Откройте TOBI в Chrome'],['2','Нажмите ⋮ в правом верхнем углу'],['3','Выберите «Добавить на главный экран» или «Установить приложение»']]).map(([n,t])=>`<div class="row"><span class="ri lime">${n}</span><span class="rl">${t}</span></div>`).join('')}</div>
     <p class="foot">Появится значок TOBI. Открывается без строки браузера, а меню, корзина и рецепты работают без интернета. Он нужен только для обновления цен.</p>`)},
-  shopMode:()=>{S.shopMode=!S.shopMode;save();render(true);},
+  shopMode:()=>{if(S.shopMode){sheetFinishPurchases();return}S.shopMode=true;save();render(true);},
   paid:a=>{const id=a.dataset.v,it=Object.values(shop().recommended.alloc).flat().find(i=>i.pid===id);if(!it)return;const plan=it.price*it.packs;
     openSheet(`<div class="shead"><h2 class="lt" style="font-size:24px">${PROD[id].n}</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div>
     <p class="note" style="margin-bottom:12px">${it.packs} × ${it.pl||PROD[id].pl} · по плану ${rub(plan)}. Впишите, сколько вышло на самом деле, и остаток бюджета пересчитаем.</p>
@@ -1687,33 +1858,41 @@ if(S.plan&&!S.dirty){const sig=a=>JSON.stringify((a||[]).map(t=>t&&[t.kcal,t.p,t
   if(sig(S.plan.targets)!==sig(S.family.map(target))){S.menuDirty=S.dirty=true;save()}}
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.plan&&S.dayAt!==new Date().toDateString()){syncToday();if(WIZ==null&&S.onb)render(true)}});
 if(S.plan&&S.dirty&&!S.menuDirty)markBasketChanged();
-let feedLoading=false,regionalTimer=null;
-async function refreshPrices(){
-  if(feedLoading)return;
-  feedLoading=true;
+let feedLoading=null,regionalTimer=null;
+function refreshPrices(){
+  if(feedLoading)return feedLoading;
+  feedLoading=(async()=>{
   try{
     const local=['localhost','127.0.0.1'].includes(location.hostname);
     const api=typeof PRICE_API_BASE==='string'&&/^https:\/\//.test(PRICE_API_BASE)?PRICE_API_BASE.replace(/\/$/,''):local?'':null;
-    const get=async url=>{try{const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10000)});return r.ok?await r.json():null}catch(e){return null}};
+    const get=async url=>{try{const r=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(35000)});return r.ok?await r.json():null}catch(e){return null}};
     const context=priceContext(),query=new URLSearchParams({city:context.city});
     if(context.lat!=null&&context.lon!=null){query.set('lat',context.lat);query.set('lon',context.lon)}
+    const fallbackTask=api!==null?Promise.all(['pyat','azbuka','perek','magnit'].map(key=>get(api+'/api/fallback-prices?store='+key+'&'+query))):[];
     const [base,reference,status,lenta,auchan,perek,svetofor,lavka,pyat]=await Promise.all([get('prices.json'),api!==null?get(api+'/api/price-reference'):Promise.resolve(null),api!==null?get(api+'/api/price-status'):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=lenta&'+query):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=auchan&'+query):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=perek&'+query):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=svetofor&'+query):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=lavka&'+query):Promise.resolve(null),api!==null?get(api+'/api/regional-prices?store=pyat&'+query):Promise.resolve(null)]);
     if(!TabiPriceFeed.sameContext(context,priceContext())){clearTimeout(regionalTimer);regionalTimer=setTimeout(refreshPrices,0);return}
-    const fallbacks=api!==null?await Promise.all(['pyat','azbuka','perek','magnit'].map(key=>get(api+'/api/fallback-prices?store='+key+'&'+query))):[];
+    const fallbacks=await fallbackTask;
     if(!TabiPriceFeed.sameContext(context,priceContext())){clearTimeout(regionalTimer);regionalTimer=setTimeout(refreshPrices,0);return}
-    if(status?.stores)PRICE_STATUS=status;
+    if(status)PRICE_STATUS=status;
     REGIONAL_STATUS={lenta,auchan,perek,svetofor,lavka,pyat};
     for(const result of fallbacks)if(result?.fallback&&result.storeKey)REGIONAL_STATUS[result.storeKey]=result;
     clearTimeout(regionalTimer);
     if([lenta,auchan,perek,svetofor,lavka,pyat,...fallbacks].some(r=>r&&['pending','running'].includes(r.status)))regionalTimer=setTimeout(refreshPrices,3000);
-    if(!base?.prices&&!reference?.prices)return;
-    const direct=[lenta,auchan,perek,svetofor,lavka,pyat].reduce((feed,r)=>TabiPriceFeed.mergeRegional(feed,r,Object.keys(PROD),context),TabiPriceFeed.merge(base,reference,Object.keys(PROD),SK));
+    // A failed API request must not replace a good quote with bundled examples.
+    const regionalReady=[lenta,auchan,perek,svetofor,lavka,pyat,...fallbacks].some(r=>r?.prices&&Object.keys(r.prices).length&&TabiPriceFeed.sameContext(r.context,context));
+    if(api!==null&&!reference?.prices&&!regionalReady)return false;
+    if(!base?.prices&&!reference?.prices)return false;
+    const direct=[lenta,auchan,perek,svetofor,lavka,pyat].reduce((feed,r)=>TabiPriceFeed.mergeRegional(feed,r,Object.keys(PROD),context),TabiPriceFeed.merge(reference?.prices?base:(FEED||base),reference,Object.keys(PROD),SK));
     const merged=fallbacks.reduce((feed,r)=>TabiPriceFeed.mergeFallback(feed,r,Object.keys(PROD),context),direct);
     const j=TabiPriceFeed.chooseProducts(merged,productChoiceMode(),S.productBrands,Date.now(),productChoiceLocks(),typeof ShoppingPlus!=='undefined'?ShoppingPlus.preferences():{});
-    if(!j?.prices||JSON.stringify(j)===JSON.stringify(FEED))return;
+    if(!j?.prices)return false;
+    if(JSON.stringify(j)===JSON.stringify(FEED))return true;
     BasketUpdates.receive(j);SH=null;
     if(WIZ==null&&S.onb)render(true);
-  }catch(e){}finally{feedLoading=false}
+    return true;
+  }catch(e){return false}finally{feedLoading=null}
+  })();
+  return feedLoading;
 }
 addEventListener('focus',refreshPrices);
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshPrices()});
