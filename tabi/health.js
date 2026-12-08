@@ -85,7 +85,15 @@ function hEditor(entry){
  document.getElementById('h-grams').oninput=()=>{HGRAMS_EDITED=true;hScaleEditor()};
  for(const k of ['kcal','p','f','c'])document.getElementById('h-'+k).oninput=()=>{const grams=+document.getElementById('h-grams').value;if(grams>0)HEDIT_BASE=Object.fromEntries(['kcal','p','f','c'].map(x=>[x,+document.getElementById('h-'+x).value]).concat([['grams',grams]]))};
 }
-async function hOpenPhoto(){
+function hPickPhoto(mode='camera'){
+ if(!TabiPlans.snapshot().allowed){TabiPlans.show('scanner');return}
+ const id=mode==='gallery'?'health-gallery':'health-camera';let input=document.getElementById(id);
+ if(!input){input=document.createElement('input');input.id=id;input.type='file';input.accept='image/jpeg,image/png,image/webp';input.hidden=true;if(mode!=='gallery')input.setAttribute('capture','environment');document.body.appendChild(input)}
+ // Keep this click in the original user gesture, before any network request.
+ input.click();
+}
+async function hOpenPhoto(file){
+ if(!file){hPickPhoto('camera');return}
  const opening=++HREQUEST;
  if(!TabiPlans.snapshot().testing){openSheet(`<div id="plan-check"><div class="shead"><h2 class="lt">Фото-скан</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div><p role="status">Проверяем тариф…</p></div>`);const verified=await TabiPlans.refresh();if(opening!==HREQUEST||!document.getElementById('plan-check'))return;if(!verified){TabiPlans.show('scanner');return}}
  if(!TabiPlans.snapshot().allowed){TabiPlans.show('scanner');return}
@@ -94,12 +102,12 @@ async function hOpenPhoto(){
  ++HREQUEST;HXHR?.abort();HBUSY=false;HSCAN=null;HIMAGE=null;HREADY=null;
  openSheet(`<div id="health-scanner"><div class="shead"><h2 class="lt">Сканер еды</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div><p class="foot scan-intro">Снимите блюдо целиком при хорошем свете.</p>
  <div class="health-upload"><div id="health-preview"><span>${I.camera}</span><b>Что у вас на тарелке?</b><small>JPG, PNG или WebP · до 10 МБ</small></div><div class="health-upload-buttons"><button class="pill" data-health="camera">Снять фото</button><button class="pill" data-health="gallery">Из галереи</button></div></div>
- <input id="health-camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden><input id="health-gallery" type="file" accept="image/jpeg,image/png,image/webp" hidden>
  <label class="lbl" for="health-note">Уточнение, если знаете</label><input id="health-note" class="field" maxlength="500" placeholder="Например: 250 г, жарилось на масле">
  <section id="scan-progress" class="scan-progress" hidden aria-label="Этапы обработки фото"><div class="scan-progress-head"><div><span id="scan-progress-label">Готовим фото</span><b id="scan-percent">0%</b></div><span id="scan-progress-icon" class="scan-progress-icon">${I.camera}</span></div><div class="scan-track" id="scan-track" role="progressbar" aria-label="Подготовка фото" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="scan-progress-fill"></i></div></section><p id="health-scan-status" class="health-status" role="status" aria-live="polite">Проверяем подключение…</p><button class="btn go" id="health-analyze" data-health="analyze" disabled>Оценить калории и БЖУ</button><div id="health-scan-result" aria-live="polite"></div><button class="btn soft" data-health="manual">Внести вручную</button></div>`);
  const scanner=document.getElementById('health-scanner');
  if(location.protocol==='file:'){hScanStatus('Для ИИ откройте приложение через локальный сервер. Ручной дневник работает и здесь.');return}
  HREADY=TabiPlans.snapshot().allowed;hScanStatus(HREADY?'Выберите фото и нажмите «Оценить калории и БЖУ».':'Сканер недоступен.');hUpdateAnalyze();
+ await hLoadPhoto(file);
 }
 function hScanStatus(text){const el=document.getElementById('health-scan-status');if(el)el.textContent=text}
 function hUpdateAnalyze(){const b=document.getElementById('health-analyze');if(b)b.disabled=HBUSY||!HREADY||!HIMAGE;const scanner=document.getElementById('health-scanner');scanner?.classList.toggle('is-processing',HBUSY);scanner?.classList.toggle('has-result',!!HSCAN);if(b)b.hidden=HBUSY||!!HSCAN}
@@ -164,7 +172,7 @@ document.addEventListener('change',event=>{
  const result=document.getElementById('health-scan-result');result.querySelector('.health-result>b').textContent='≈ '+Math.round(HSCAN.kcal)+' ккал';result.querySelector('.scan-nutrients').textContent='≈ '+HSCAN.grams+' г · Б '+HSCAN.p+' · Ж '+HSCAN.f+' · У '+HSCAN.c;
 });
 
-document.addEventListener('change',event=>{if(event.target.id==='health-date'){if(/^\d{4}-\d{2}-\d{2}$/.test(event.target.value)&&event.target.value<=hToday()){hSetDate(event.target.value);hRefresh()}}else if(event.target.id==='health-member'){S.member=+event.target.value;save();hRefresh()}else if(['health-gallery','health-camera'].includes(event.target.id))hLoadPhoto(event.target.files?.[0])});
+document.addEventListener('change',event=>{if(event.target.id==='health-date'){if(/^\d{4}-\d{2}-\d{2}$/.test(event.target.value)&&event.target.value<=hToday()){hSetDate(event.target.value);hRefresh()}}else if(event.target.id==='health-member'){S.member=+event.target.value;save();hRefresh()}else if(['health-gallery','health-camera'].includes(event.target.id)){const file=event.target.files?.[0];event.target.value='';if(!file)return;if(document.getElementById('health-scanner'))hLoadPhoto(file);else hOpenPhoto(file)}});
 document.addEventListener('change',event=>{
  if(event.target.id!=='nutrition-day')return;
  const day=Number(event.target.value);
@@ -174,8 +182,8 @@ document.addEventListener('change',event=>{
 document.addEventListener('click',event=>{
  const b=event.target.closest('[data-health]');if(!b)return;const act=b.dataset.health;
  if(act==='photo')hOpenPhoto();
- else if(act==='photo-gallery')hOpenPhoto();
- else if(act==='camera'||act==='gallery')document.getElementById('health-'+act)?.click();
+ else if(act==='photo-gallery')hPickPhoto('gallery');
+ else if(act==='camera'||act==='gallery')hPickPhoto(act);
  else if(act==='unmark'){
   const mi=S.family.indexOf(hPerson()),key=HDATE+'|'+mi,before=S.ate,value=b.dataset.value;
   if(!hPlannedEntries(HDATE).some(x=>x.key===value))return;
