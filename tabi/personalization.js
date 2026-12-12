@@ -17,11 +17,16 @@
   function appearanceHint(){const state=TabiAppearance.get();return (THEMES.find(([id])=>id===state.theme)?.[1]||'')+' · '+(ACCENTS.find(([id])=>id===state.accent)?.[1]||'')}
   function appearancePanel(){
     const state=TabiAppearance.get();
+    const backgrounds=TabiAppearance.budgetBackgrounds,selected=backgrounds.find(style=>style.id===state.budgetBackground);
+    const progress=S.plan?purchaseSummary():null,spent=progress&&(progress.done>0||S.shoppingFinishedAt),amount=progress?(spent?progress.spent:progress.total):S.budget;
     return `<div class="appearance-panel"><p class="setting-label" id="theme-label">Тема приложения</p>
       <div class="theme-choices" role="group" aria-labelledby="theme-label">${THEMES.map(([id,label])=>`<button type="button" class="theme-choice tap ${state.theme===id?'selected':''}" data-personal="theme" data-value="${id}" aria-pressed="${state.theme===id}"><span class="theme-demo theme-demo-${id}" aria-hidden="true"><i></i><i></i><i></i></span><span>${label}</span><span class="choice-tick" aria-hidden="true">✓</span></button>`).join('')}</div>
       <p class="setting-help">«Как на устройстве» автоматически меняет тему вместе с телефоном.</p>
       <p class="setting-label" id="accent-label">Акцентный цвет</p><div class="accent-choices" role="group" aria-labelledby="accent-label">${ACCENTS.map(([id,label])=>`<button type="button" class="accent-choice tap ${state.accent===id?'selected':''}" data-personal="accent" data-value="${id}" aria-pressed="${state.accent===id}"><span class="accent-swatch swatch-${id}" aria-hidden="true">${state.accent===id?'✓':''}</span><span>${label}</span></button>`).join('')}</div>
-      <p class="setting-help">Ваш выбор сохраняется на этом устройстве.</p></div>`;
+      <p class="setting-label budget-background-label" id="budget-background-label">Фон карточки бюджета</p>
+      <div class="budget-background-preview" aria-label="Предпросмотр карточки бюджета"><div><small>${spent?'Уже потратили':progress?'Корзина на неделю':'Ваш бюджет'}</small><span data-budget-style-name>${text(selected.name)}</span></div><div class="budget-preview-amount"><b>${rub(amount)}</b><small>Бюджет ${rub(S.budget)}</small></div></div>
+      <div class="budget-background-choices" role="group" aria-labelledby="budget-background-label">${backgrounds.map(style=>`<button type="button" class="budget-background-choice tap ${state.budgetBackground===style.id?'selected':''}" data-personal="budgetBackground" data-value="${style.id}" aria-pressed="${state.budgetBackground===style.id}"><span class="budget-background-swatch background-${style.id}" style="background-image:${style.image?`url('${style.image}')`:'none'}" aria-hidden="true"><i>✓</i></span><span>${text(style.name)}</span></button>`).join('')}</div>
+      <p class="setting-help">Один фон для «Сегодня» и «Корзины». Выбор сохраняется на этом устройстве.</p></div>`;
   }
   function profileCard(member){return `<section class="identity-card" aria-label="Ваш профиль"><button type="button" class="profile-avatar avatar-button tap" data-personal="avatar-open" data-member="0" aria-label="Изменить аватар ${text(member?.name||'профиля')}">${avatar(member)}<span class="avatar-edit-dot" aria-hidden="true">+</span></button><div class="identity-copy"><strong>${text(member?.name||'Мой профиль')}</strong><button type="button" class="avatar-link" data-personal="avatar-open" data-member="0">Изменить аватар</button></div></section>`}
   let selectedMember=null,session=0,trigger=null,busy=false;
@@ -70,18 +75,19 @@
   }
   function refreshAppearance(){
     const state=TabiAppearance.get();
-    document.querySelectorAll('[data-personal="theme"],[data-personal="accent"]').forEach(button=>{
+    document.querySelectorAll('[data-personal="theme"],[data-personal="accent"],[data-personal="budgetBackground"]').forEach(button=>{
       const chosen=state[button.dataset.personal]===button.dataset.value;button.classList.toggle('selected',chosen);button.setAttribute('aria-pressed',String(chosen));
       const swatch=button.querySelector('.accent-swatch');if(swatch)swatch.textContent=chosen?'✓':'';
     });
     const hint=document.querySelector('[data-k="p:appearance"] summary small');if(hint)hint.textContent=appearanceHint();
     document.querySelectorAll('[data-appearance-hint]').forEach(node=>node.textContent=appearanceHint());
+    document.querySelectorAll('[data-budget-style-name]').forEach(node=>node.textContent=TabiAppearance.budgetBackgrounds.find(style=>style.id===state.budgetBackground).name);
   }
   document.addEventListener('click',event=>{
     if(event.target.matches('.sheet')&&document.getElementById('avatar-dialog')){event.stopImmediatePropagation();closeAvatar();return}
     const button=event.target.closest('[data-personal]');if(!button)return;
     const action=button.dataset.personal;
-    if(action==='theme'||action==='accent'){
+    if(action==='theme'||action==='accent'||action==='budgetBackground'){
       if(!TabiAppearance.set(action,button.dataset.value))toast('Настройка применена, но браузер не смог её сохранить');
     }else if(action==='appearance-open'){
       openSheet(`<section aria-labelledby="appearance-title"><div class="shead"><h2 class="lt" id="appearance-title" style="font-size:28px">Оформление</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div>${appearancePanel()}</section>`);

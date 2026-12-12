@@ -12,3 +12,8 @@
 .quick-source{display:inline-block;min-height:44px;padding:12px 0;color:var(--accentText);font-size:12px}
 #quick-panel button:focus-visible,#quick-panel a:focus-visible,#quick-panel input:focus-visible,#quick-panel select:focus-visible,#quick-panel summary:focus-visible{outline:2px solid var(--lime2);outline-offset:3px}
 .health-menu-entry .rb{background:var(--lime);color:var(--limeInk)}
+
+.home-widget-preview{background:#e5f2ce;color:#182315;border-radius:28px;padding:22px;margin:18px 0;max-width:380px;box-sizing:border-box}
+.home-widget-preview>b{display:flex;justify-content:space-between;font-size:17px;margin-bottom:16px}.home-widget-preview>b>span{font-size:12px;font-weight:500;align-self:center;color:#4e6240}
+.home-widget-preview>div{margin:10px 0}.home-widget-preview small{display:block;color:#4e6240;font-size:11px;margin-bottom:3px}.home-widget-preview strong{display:block;font-size:15px;line-height:1.35}.home-widget-preview footer{font-size:10px;color:#4e6240;margin-top:18px}
+.home-widget-actions{display:grid;gap:12px;margin:20px 0}#widget-code{width:100%;height:160px;font-size:12px;margin-top:12px}#home-widget-panel .quick-instructions a{color:var(--accentText)}

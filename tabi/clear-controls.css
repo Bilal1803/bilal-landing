@@ -1,0 +1,57 @@
+/* TOBI clear controls: a static glass rim and one floating navigation surface. */
+:root{
+ --control-glass:rgba(255,255,255,.1);--control-edge:rgba(255,255,255,.6);
+ --control-rim:rgba(255,255,255,.65);--control-low:rgba(43,60,74,.15);
+ --control-shadow:inset 0 1px 1px var(--control-rim),inset 0 -1px 1px var(--control-low),0 4px 10px rgba(30,45,56,.05);
+ --lens-fill:radial-gradient(ellipse at 30% 0%,rgba(255,255,255,.7),transparent 65%),linear-gradient(155deg,rgba(255,255,255,.2),rgba(255,255,255,.05) 55%,rgba(255,255,255,.45));
+ --lens-edge:rgba(255,255,255,.9);--lens-shadow:inset 0 1px 1px rgba(255,255,255,1),inset 0 -2px 3px rgba(255,255,255,.55),0 3px 8px rgba(31,51,64,.1);
+ --dock-glass:rgba(235,242,245,.62);--dock-ink:#172027;--dock-muted:#56616d;
+}
+:root[data-theme="dark"]{
+ --control-glass:rgba(185,211,221,.06);--control-edge:rgba(211,236,245,.2);
+ --control-rim:rgba(230,247,255,.28);--control-low:rgba(0,0,0,.4);
+ --control-shadow:inset 0 1px 1px var(--control-rim),inset 0 -1px 1px var(--control-low),0 4px 10px rgba(0,0,0,.14);
+ --lens-fill:radial-gradient(ellipse at 30% 0%,rgba(255,255,255,.25),transparent 65%),linear-gradient(155deg,rgba(203,233,247,.16),rgba(218,240,249,.03) 55%,rgba(203,233,247,.16));
+ --lens-edge:rgba(225,245,255,.45);--lens-shadow:inset 0 1px 1px rgba(242,252,255,.6),inset 0 -2px 3px rgba(215,243,255,.18),0 3px 8px rgba(0,0,0,.2);
+ --dock-glass:rgba(22,34,42,.62);--dock-ink:#f4f9fc;--dock-muted:#bbcad2;
+}
+html[data-theme] :is(#app,#layer) :is(.btn,.pill,.rb,.basket-settings-entry){
+ background:linear-gradient(155deg,rgba(255,255,255,.14),rgba(255,255,255,.02) 55%,rgba(255,255,255,.07)),var(--control-glass);
+ border:1px solid var(--control-edge);box-shadow:var(--control-shadow);color:var(--ink);
+ -webkit-backdrop-filter:none;backdrop-filter:none;isolation:isolate;
+}
+html[data-theme] :is(#app,#layer) :is(.btn,.pill,.basket-settings-entry){border-radius:999px!important}
+html[data-theme] :is(#app,#layer) .rb{border-radius:50%}
+html[data-theme] :is(#app,#layer) :is(.btn.go,.btn:not(.soft):not(.gray),.pill.on,.scanner-primary,.intro-start,.notice-action){
+ background:radial-gradient(ellipse at 35% 0%,rgba(255,255,255,.65),transparent 70%),linear-gradient(155deg,rgba(255,255,255,.16),rgba(255,255,255,.01) 50%,rgba(255,255,255,.2)),color-mix(in srgb,var(--lime) 82%,transparent);
+ color:var(--limeInk);border:1px solid color-mix(in srgb,var(--lime) 35%,white);box-shadow:var(--control-shadow);
+}
+html[data-theme] :is(#app,#layer) :is(.btn,.pill,.rb):disabled{opacity:.5;box-shadow:none}
+html[data-theme] :is(#app,#layer) .seg{background:var(--control-glass);border:1px solid var(--control-edge);box-shadow:var(--control-shadow);border-radius:999px!important;padding:5px}
+html[data-theme] :is(#app,#layer) .seg button{border:1px solid transparent;box-sizing:border-box;color:var(--ink2);background:transparent;outline:0}
+html[data-theme] :is(#app,#layer) .seg button.on{background:var(--lens-fill)!important;border-color:var(--lens-edge);box-shadow:var(--lens-shadow);color:var(--ink);outline:0}
+html[data-theme] :is(#app,#layer) .seg .member-glide{background:var(--lens-fill)!important;border:1px solid var(--lens-edge);box-sizing:border-box;box-shadow:var(--lens-shadow);pointer-events:none}
+html[data-theme] :is(#app,#layer) .seg.member-gliding button[data-act="member"].on{color:var(--ink)!important;background:transparent!important;box-shadow:none;border-color:transparent}
+html[data-theme] #tabbar{
+ background:linear-gradient(155deg,rgba(255,255,255,.13),rgba(255,255,255,.01) 50%,rgba(255,255,255,.05)),var(--dock-glass);
+ border:1px solid var(--control-edge);border-radius:999px;padding:7px;
+ box-shadow:inset 0 1px 1px var(--control-rim),inset 0 -1px 1px var(--control-low),0 8px 24px rgba(15,35,48,.12);
+ -webkit-backdrop-filter:blur(8px) saturate(115%);backdrop-filter:blur(8px) saturate(115%);
+ pointer-events:auto;isolation:isolate;
+}
+html[data-theme] #tabbar .tw{gap:3px}
+html[data-theme] #tabbar .tab,html[data-theme] #tabbar .tab.on{height:56px;box-sizing:border-box;border:1px solid transparent;border-radius:999px;position:relative;color:var(--dock-muted);background:transparent;box-shadow:none;outline-offset:3px}
+html[data-theme] #tabbar .tab.on{background:var(--lens-fill);border-color:var(--lens-edge);box-shadow:var(--lens-shadow);color:var(--dock-ink)}
+html[data-theme] #tabbar .tab svg{width:24px;height:24px}
+html[data-theme] #tabbar .tab .tl{font-size:10px;font-weight:600;line-height:13px}
+html[data-theme] #tabbar .dock-glide{border:1px solid var(--lens-edge);box-sizing:border-box;border-radius:999px;pointer-events:none}
+html[data-theme] #tabbar.dock-sliding .tab.on{background:transparent;box-shadow:none;border-color:transparent}
+html[data-theme] :is(#app,#layer) :is(.btn,.pill,.rb,.seg button):focus-visible,html[data-theme] #tabbar .tab:focus-visible{outline:2px solid var(--accentText);outline-offset:4px}
+@media(prefers-reduced-transparency:reduce){html[data-theme] #tabbar{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}html[data-theme] :is(#app,#layer) :is(.btn.soft,.pill,.rb,.seg){background:var(--card)}}
+@media(forced-colors:active){html[data-theme] #tabbar,html[data-theme] :is(#app,#layer) :is(.btn,.pill,.rb,.seg){background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}html[data-theme] #tabbar .tab.on,html[data-theme] :is(#app,#layer) .seg button.on{border:2px solid Highlight;color:Highlight}}
+
+/* Quiet person selector; selection stays filled, without a pronounced reflection. */
+html[data-theme] :is(#app,#layer) .seg .member-glide{background:rgba(255,255,255,.32)!important;border-color:rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 1px 3px rgba(0,0,0,.05)}
+html[data-theme="dark"] :is(#app,#layer) .seg .member-glide{background:rgba(255,255,255,.09)!important;border-color:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.13)}
+html[data-theme] #tabbar .tab:focus-visible{outline:1px solid var(--dock-ink);outline-offset:-4px}
+html[data-theme] #tabbar .tab.on:focus-visible{outline:none}

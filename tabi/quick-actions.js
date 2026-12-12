@@ -88,11 +88,12 @@
  }
  function nativeLabel(){const p=document.querySelector('#layer .pnl');if(p){p.removeAttribute('aria-labelledby');p.setAttribute('aria-label',p.querySelector('h2')?.textContent||'Приём пищи')}}
  function manual(entry){selected=null;const ctx=context();hSetDate(ctx.date);go('health',ctx);hEditor(entry);nativeLabel();document.getElementById('h-name')?.focus();flow=true}
- function widgets(){
+ function widgets(){window.TobiHomeWidget.open()}
+ function shortcuts(){
   if(!TabiPlans.require('iphoneWidgets'))return;
   const urls=Object.keys(names).map((id,index)=>`<article class="quick-command"><h3>${names[id]}</h3><label class="mini" for="quick-url-${index}">Ссылка для команды</label><input class="field" id="quick-url-${index}" readonly value="${esc(actionURL(id))}"><div class="quick-link-actions"><button class="pill tap" data-quick="copy" data-index="${index}">Скопировать</button><a class="pill" href="${esc(actionURL(id))}">Проверить</a></div></article>`).join('');
   const local=location.protocol==='file:'||['localhost','127.0.0.1','::1','[::1]'].includes(location.hostname);
-  sheet('Виджеты и команды для iPhone',`<p class="foot">Три кнопки на главном экране iPhone — для меню, дневника и покупок.</p>${local?'<p class="note">Этот адрес работает только на компьютере. Откройте опубликованное приложение на iPhone и скопируйте ссылки там.</p>':''}<div class="quick-commands">${urls}</div><h3 class="quick-heading">Настройка за 4 шага</h3><ol class="quick-instructions"><li>Скопируйте ссылку нужного действия.</li><li>В «Быстрых командах» нажмите «+», добавьте действие «URL» и вставьте ссылку.</li><li>Добавьте действие «Открыть URL» и назовите команду.</li><li>Добавьте на главный экран виджет «Быстрые команды» и выберите команду или папку команд.</li></ol><details class="quick-alternatives"><summary>Lock Launcher и Scriptable</summary><p class="foot">Используйте те же ссылки как URL действия или виджета. Например, в Scriptable ссылку можно задать в свойстве <code>widget.url</code>.</p></details><p class="foot">Команда открывает сайт. Настройте меню в том браузере iPhone, где будете пользоваться ссылками: данные сохраняются в браузере.</p><a class="quick-source" href="https://support.apple.com/ru-ru/guide/shortcuts/apd029b36d05/ios" target="_blank" rel="noopener">Инструкция Apple по виджету «Быстрые команды»</a>`);
+  sheet('Команды iPhone',`<p class="foot">Три кнопки на главном экране iPhone — для меню, дневника и покупок.</p>${local?'<p class="note">Этот адрес работает только на компьютере. Откройте опубликованное приложение на iPhone и скопируйте ссылки там.</p>':''}<div class="quick-commands">${urls}</div><h3 class="quick-heading">Настройка за 4 шага</h3><ol class="quick-instructions"><li>Скопируйте ссылку нужного действия.</li><li>В «Быстрых командах» нажмите «+», добавьте действие «URL» и вставьте ссылку.</li><li>Добавьте действие «Открыть URL» и назовите команду.</li><li>Добавьте на главный экран виджет «Быстрые команды» и выберите команду или папку команд.</li></ol><p class="foot">Команда открывает сайт. Настройте меню в том браузере iPhone, где будете пользоваться ссылками: данные сохраняются в браузере.</p><a class="quick-source" href="https://support.apple.com/ru-ru/guide/shortcuts/apd029b36d05/ios" target="_blank" rel="noopener">Инструкция Apple по виджету «Быстрые команды»</a>`);
  }
  function dispatch(action){
   if(action==='budget'){
@@ -135,6 +136,6 @@
  });
  addEventListener('popstate',()=>{if(!capture()&&flow){selected=null;flow=false;closeSheet()}});
  addEventListener('pageshow',event=>{if(event.persisted&&!capture()&&flow){selected=null;flow=false;closeSheet()}});
- window.TabiQuick=Object.freeze({mealForHour,actionURL,readAction});
+ window.TabiQuick=Object.freeze({mealForHour,actionURL,readAction,shortcuts});
  capture();
 })();

@@ -249,3 +249,15 @@ html[data-theme] #app .hero.dark .basket-hero-more{width:44px;height:44px;min-wi
 .home-budget-details{display:grid;gap:6px;max-width:calc(100% - 88px);margin:10px 0 12px;font-size:12px;line-height:1.35;font-variant-numeric:tabular-nums}
 .home-budget-details>span{display:flex;flex-wrap:wrap;column-gap:8px;align-items:baseline}
 .home-budget-details b{font-size:14px;white-space:nowrap;font-weight:750}
+/* Beta controls reuse the existing application surfaces. */
+.beta-profile{display:grid;gap:12px;margin:12px 0 20px}
+.intro-promo{color:#fff;background:none;border:0;padding:12px;min-height:44px;text-decoration:underline;text-underline-offset:4px;font:inherit}
+#beta-promo,#beta-feedback,#beta-status{display:grid;gap:14px}
+#beta-promo p,#beta-feedback p,#beta-status p{margin:0}
+#beta-code{font-variant-numeric:tabular-nums}
+#beta-error{color:var(--redT)}
+.home-budget-details{flex-wrap:wrap}
+.home-budget-details>span:last-child{flex-basis:100%}
+
+.hero-cta{display:flex;align-items:center;gap:6px;margin-top:12px;font-weight:700}
+.hero-cta svg{width:18px;height:18px}

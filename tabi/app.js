@@ -19,7 +19,7 @@ let S;
 try{S=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=structuredClone(DEF)}
 S.stores=Object.assign({},DEF.stores,S.stores);S.tiers=Object.assign({},DEF.tiers,S.tiers);
 let storageNotice=false;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));return true}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));document.dispatchEvent(new Event('tobi:data-saved'));return true}
   catch(e){if(!storageNotice){storageNotice=true;setTimeout(()=>toast('Настройки не сохранятся после закрытия. Проверьте место в браузере или режим приватности.','gear'),0)}return false}};
 let WPV=false;      // мастер: показываем готовое меню после шага «Бюджет»
 let WIZ=null;      // шаг мастера настройки или null
@@ -872,7 +872,8 @@ const ateBtn=(k,m)=>{const on=ateList(m).map(String).includes(String(k));
 function homeBudgetDetails(progress,budget){
  const available=Math.round((budget-progress.spent)*100)/100;
  const remaining=(progress.unknown?'от ':progress.remainingEstimated&&progress.remaining>0?'≈ ':'')+rub(progress.remaining)+(progress.unknown?' + '+progress.unknown+' без цены':'');
- return `<div class="home-budget-details"><span>Осталось купить<b data-home-remaining>${remaining}</b></span><span>${available>=0?'Остаток бюджета':'Бюджет превышен'}<b data-home-available>${progress.estimated?'≈ ':''}${rub(Math.abs(available))}</b></span></div>`;
+ const after=available-progress.remaining;
+ return `<div class="home-budget-details"><span>Ещё купить<b data-home-remaining>${remaining}</b></span><span>${available>=0?'Сейчас в бюджете':'Бюджет превышен'}<b data-home-available>${progress.spentUnknown?'Неизвестен: неполный чек':(progress.estimated?'≈ ':'')+rub(Math.abs(available))}</b></span><span>${after>=0?'После покупок останется':'После покупок сверх бюджета'}<b data-home-forecast>${progress.unknown||progress.spentUnknown?'Неизвестен: есть товары без цены':'≈ '+rub(Math.abs(after))}</b></span></div>`;
 }
 function vHome(){
   if(!TabiPlans.has('menu'))return TabiPlans.freeHome();
@@ -889,14 +890,16 @@ function vHome(){
     ${planOver()?'':`<button class="rb tap" data-act="${S.dirty?'regen':'fab'}" aria-label="${S.dirty?'Обновить меню':'Другой вариант меню'}" title="${S.dirty?'Обновить меню':'Другой вариант меню'}">${I.spark}</button>`}</div>
   ${planOver()?`<div class="banner"><div class="t">Меню закончилось ${dayDate(S.plan.days.length-1).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}. Собрать на ${per}?</div><button data-act="fab">Собрать</button></div>`
    :''}
-  <button class="hero tap" data-act="tab" data-v="basket">
-    <div class="k">${showBought?(progress.estimated?'Куплено · примерно':'Куплено'):S.repeatPurchase?'Повтор: '+esc(S.repeatPurchase.name):'Корзина на '+per}</div>
-    ${S.budget?`<span class="badge dark corner">${Math.round(pct*100)}% ${showBought?'потрачено':'бюджета'}</span>`:''}
-    <div class="big"><span class="cn" data-ck="${showBought?'boughtH':'sumH'}" data-n="${heroSum}">${rubN(heroSum)}</span><small>₽</small></div>
-    ${homeBudgetDetails(progress,S.budget)}
-    <div class="bar"><i style="width:${Math.min(pct,1)*100}%"></i></div>
-    <div class="chips">${rec.set.filter(s=>rec.alloc[s]).map(s=>`<span class="tap" data-act="toStore" data-v="${s}" role="link" aria-label="${SN(s)} в корзине">${smark(s)}${SN(s)}</span>`).join('')}</div>
-    <img class="fig" src="img2/ui/middle.webp" alt="" onerror="this.remove()">
+  <button class="hero balance-card balance-home tap" data-act="tab" data-v="basket">
+   <div class="balance-face">
+    <div class="balance-heading"><span class="k">${showBought?(progress.spentUnknown?'Известные расходы':progress.estimated?'Уже потратили · примерно':'Уже потратили'):S.repeatPurchase?'Повтор: '+esc(S.repeatPurchase.name):'Корзина на '+per}</span>${S.budget?`<span class="balance-percent">${Math.round(pct*100)}% ${showBought?'потрачено':'бюджета'}</span>`:''}</div>
+    <div class="balance-amount"><div class="big"><span class="cn" data-ck="${showBought?'boughtH':'sumH'}" data-n="${heroSum}">${rubN(heroSum)}</span><small>₽</small></div>
+    <span class="balance-limit">Бюджет ${rub(S.budget)}</span></div>
+    <div class="bar"><i style="transform:scaleX(${Math.min(pct,1)})"></i></div>
+    <div class="chips">${rec.set.filter(s=>rec.alloc[s]).map(s=>`<span>${smark(s)}${SN(s)}</span>`).join('')}</div>
+   </div>
+   ${homeBudgetDetails(progress,S.budget)}
+   <span class="hero-cta">Список покупок <i>${I.chev}</i></span>
   </button>
   ${S.repeatPurchase?'':planPeriodCaption()}
   ${shortNote(rec.total)}
@@ -980,13 +983,15 @@ function vBasket(){
   let h=`<div class="screen basket-screen" role="region" aria-label="Корзина">
 
   ${S.shopMode&&all?`<div class="smode">${I.bag}<span>${deliveryBasket?'Сборка корзины: отмеченное уходит вниз':'Режим магазина: купленное уходит вниз'}</span></div>`:''}
-  <div class="hero dark"><div class="basket-hero-head"><div class="k">${showBought?(progress.estimated?'Куплено · примерно':'Куплено'):!all?'Покупки не нужны':!sh.toBuy.length?'Покупки для дома':rec.missing.length?'Доступные покупки':approximate?'Примерная стоимость':catalogPrices?'По ценам каталога':'План покупок'}</div>
+  <div class="hero dark balance-card balance-basket"><div class="balance-face"><div class="basket-hero-head"><div class="k">${showBought?(progress.spentUnknown?'Известные расходы':progress.estimated?'Уже потратили · примерно':'Уже потратили'):!all?'Покупки не нужны':!sh.toBuy.length?'Покупки для дома':rec.missing.length?'Доступные покупки':approximate?'Примерная стоимость':catalogPrices?'По ценам каталога':'План покупок'}</div>
     ${save_>0&&!showBought?`<span class="badge basket-saving" title="По сравнению с самым дорогим магазином">Экономия ${rub(save_)}</span>`:''}<button class="rb tap basket-hero-more" data-act="basketMore" aria-label="Ещё действия с корзиной" aria-haspopup="dialog">${I.more}</button></div>
-    <div class="big"><span class="cn" data-ck="${showBought?'boughtB':'sumB'}" data-n="${heroSum}">${rubN(heroSum)}</span><small>₽</small></div>
-    <div class="basket-purchase-totals"><span>Осталось купить<b data-basket-remaining>${progress.unknown?'от ':progress.remainingEstimated&&progress.remaining>0?'≈ ':''}${rub(progress.remaining)}${progress.unknown?' + '+progress.unknown+' без цены':''}</b></span><span>${progress.left?'Товаров в списке':'Все покупки отмечены'}<b>${progress.left||progress.done}</b></span></div>
-    <div class="sub" style="color:rgba(255,255,255,.7)">${showBought?(progress.spent<=S.budget?`Остаток бюджета ${progress.estimated?'≈ ':''}${rub(S.budget-progress.spent)}`:`Бюджет превышен на ${rub(progress.spent-S.budget)}`):unpriced?`Ещё ${unpriced} ${plural(unpriced,'товар без цены','товара без цены','товаров без цены')}`:rec.missing.length?'Сумма за доступные товары':tot<=S.budget?`в бюджете ${rub(S.budget)} · останется ${rub(S.budget-tot)}`:`выше бюджета на ${rub(tot-S.budget)}`}</div>
-    <div class="bar"><i style="width:${all?done/all*100:0}%"></i></div>
-    <div class="chips">${rec.set.filter(s=>rec.alloc[s]).map(s=>`<span>${smark(s)}${SN(s)}</span>`).join('')}<span style="padding-left:10px">Куплено ${done} из ${all}</span></div>${shortNote(rec.total,true)}</div>
+    <div class="balance-amount"><div class="big"><span class="cn" data-ck="${showBought?'boughtB':'sumB'}" data-n="${heroSum}">${rubN(heroSum)}</span><small>₽</small></div>
+    <span class="balance-limit">Бюджет ${rub(S.budget)}</span></div>
+    <div class="bar"><i style="transform:scaleX(${all?done/all:0})"></i></div>
+    <div class="chips">${rec.set.filter(s=>rec.alloc[s]).map(s=>`<span>${smark(s)}${SN(s)}</span>`).join('')}<span>Куплено ${done} из ${all}</span></div>
+   </div>
+   <div class="basket-purchase-totals"><span>Ещё купить<b data-basket-remaining>${progress.unknown?'от ':progress.remainingEstimated&&progress.remaining>0?'≈ ':''}${rub(progress.remaining)}${progress.unknown?' + '+progress.unknown+' без цены':''}</b></span><span>${progress.spentUnknown?'Часть чеков без цены':progress.spent>S.budget?'Бюджет превышен':'Сейчас в бюджете'}<b>${progress.spentUnknown?'—':(progress.estimated?'≈ ':'')+rub(Math.abs(S.budget-progress.spent))}</b></span><span>${S.budget-progress.total>=0?'После покупок останется':'После покупок сверх бюджета'}<b>${progress.unknown||progress.spentUnknown?'Есть товары без цены':'≈ '+rub(Math.abs(S.budget-progress.total))}</b></span></div>
+   <p class="balance-delivery">Доставка и сборы не включены</p>${shortNote(rec.total,true)}</div>
   ${missingNote(rec)}
   ${BasketUpdates.banner()}
   ${all?`<button class="btn ${S.shopMode?'lime':'soft'} tap basket-main-action" data-act="shopMode" aria-pressed="${!!S.shopMode}">${I.bag}${S.shopMode?finishShopping:deliveryBasket?'Собрать':'Я в магазине'}</button>
@@ -1302,33 +1307,40 @@ function pPantry(){
   <p class="foot">Эти продукты вычитаются из покупок, а блюда с ними попадают в меню чаще.</p>`;
 }
 
+const PROFILE_PANELS={fam:['Семья',pFamily],bud:['Бюджет',pBudget],st:['Магазины',pStores],eat:['Что едите',pEat],taste:['Вкусы',pPrefs],pan:['Кухня и запасы',pPantry]};
+function sheetProfilePanel(key){
+ const panel=PROFILE_PANELS[key];if(!panel)return;
+ openSheet(`<section class="profile-panel"><div class="shead"><h2 class="lt">${panel[0]}</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div><div id="profile-settings-body" data-panel="${key}">${panel[1]()}</div><button class="btn" data-act="closeSheet">Готово</button></section>`);
+ bindInputs();afterRender($('#profile-settings-body'));
+}
 function vProfile(){
-  /* разделы сворачиваются; при входе в профиль все свёрнуты — сводка видна в шапке раздела */
-  const settingsIcon={family:I.people,money:I.money,cart:I.cart,plate:I.fork,heart:I.heart,house:I.pantry};
-  const sec=(title,body,k,def,hint,ic)=>k?`<details class="sec settings-section" data-k="p:${k}" ${dOpen('p:'+k,def)?'open':''}><summary class="h2 settings-row"><span class="settings-icon" aria-hidden="true">${settingsIcon[ic]||I.user}</span><span class="settings-title">${title}</span><small>${hint||''}</small><span class="chev" aria-hidden="true">${I.chev}</span></summary><div class="secb settings-body">${body}</div></details>`:`<div class="h2 settings-group-title">${title}</div>${body}`;
-  const ri=(cls,ic)=>`<span class="ri ${cls}">${ic}</span>`;
-  return `<div class="screen profile-screen" role="region" aria-label="Профиль"><div class="top"><div class="who"></div><span class="brand-lockup"><img class="brand-mascot" src="brand/tobi-logo-transparent.webp" width="40" height="40" alt=""><img class="brand-signature" src="brand/tobi-wordmark.svg" alt="TOBI"></span></div>
-  ${TabiPersonal.profileCard(S.family[0])}
-  ${TabiPlans.card()}
-  <div class="list"><button class="row" data-plus="open"><span class="ri">${I.bag}</span><span class="rl">Мои покупки<div>Любимые товары, повтор закупки и цены</div></span><span class="chev">${I.chev}</span></button></div>
-  ${TabiPlans.shopping().length?'<button class="btn soft" data-plan="basic-list">Мой список продуктов</button>':''}
-  <section class="settings-group" aria-labelledby="settings-main-title"><h2 class="settings-group-title" id="settings-main-title">Основное</h2><div class="settings-list">
-  ${sec('Семья',pFamily(),'fam',false,S.family.length+' '+plural(S.family.length,'человек','человека','человек'),'family')}
-  ${sec('Бюджет',pBudget(),'bud',false,rub(S.budget),'money')}
-  ${sec('Магазины',pStores(),'st',false,S.home?esc((S.home.label||S.home.town||S.city).split(' · ')[0]):activeStores().length+' вкл.','cart')}
-  </div></section>
-  <section class="settings-group" aria-labelledby="settings-food-title"><h2 class="settings-group-title" id="settings-food-title">Питание и быт</h2><div class="settings-list">
-  ${sec('Что едите',pEat(),'eat',false,(S.eatOff||[]).length?'выключено '+(S.eatOff||[]).length:'всё подходит','plate')}
-  ${sec('Вкусы',pPrefs(),'taste',false,[PREFS.filter(p=>S.prefs[p.id]).length&&PREFS.filter(p=>S.prefs[p.id]).map(p=>p.n).join(', '),S.likes.length&&S.likes.length+' любимых',(S.nodish||[]).length&&'не предлагаем '+S.nodish.length].filter(Boolean).join(' · ')||'','heart')}
-  ${sec('Кухня и запасы',pPantry(),'pan',false,[PREP()>1&&'готовка раз в '+PREP()+' дня',!kit().oven&&'без духовки',!kit().stove&&'без плиты',kit().mc&&'мультиварка',Object.keys(S.pantry).length&&Object.keys(S.pantry).length+' дома'].filter(Boolean).join(' · '),'house')}
-  </div></section>
-  ${sec('Ещё',`<div class="list">
-    <button class="row tap" data-personal="appearance-open">${ri('lime',I.appearance)}<span class="rl">Оформление<div data-appearance-hint>${esc(TabiPersonal.appearanceHint())}</div></span><span class="chev">${I.chev}</span></button>
-    <button class="row tap" data-quick="widgets">${ri('lime',I.widgets)}<span class="rl">Виджеты и команды для iPhone<div>Обед, дневник и бюджет — одним нажатием</div></span><span class="chev">${I.chev}</span></button>
-    ${standalone()?'':`<button class="row tap" data-act="install">${ri('lime',I.install)}<span class="rl">Поставить на экран телефона<div>Со значком, работает без интернета</div></span><span class="chev">${I.chev}</span></button>`}
-    <button class="row tap" data-act="wizard">${ri('lime',I.restart)}<span class="rl">Пройти настройку заново</span><span class="chev">${I.chev}</span></button>
-    </div>`)}
-  </div>`;
+ const art=name=>`<img class="service-image" src="img2/services/tobi-${name}-v1.webp" width="280" height="280" alt="" loading="lazy" decoding="async">`;
+ const action=(key,title,hint,image,cls='')=>`<button class="profile-service ${cls} tap" data-act="profilePanel" data-v="${key}" aria-haspopup="dialog"><span class="service-art"><span class="service-copy"><b>${title}</b>${hint?`<small>${hint}</small>`:''}</span>${art(image)}</span></button>`;
+ const stores=activeStores();
+ return `<div class="screen profile-screen" role="region" aria-label="Профиль"><div class="top"><span class="brand-lockup"><img class="brand-mascot" src="brand/tobi-logo-transparent.webp" width="40" height="40" alt=""><img class="brand-signature" src="brand/tobi-wordmark.svg" alt="TOBI"></span></div>
+ ${TabiPersonal.profileCard(S.family[0])}
+ ${TabiPlans.card()}
+ <div class="profile-services" aria-label="Настройки и сервисы">
+  ${action('fam','Семья',S.family.length+' '+plural(S.family.length,'человек','человека','человек'),'family','service-family service-tall')}
+  ${action('bud','Бюджет',rub(S.budget),'wallet','service-budget service-wide')}
+  <div class="service-pair service-tools">
+   <button class="profile-service service-compact tap" data-act="profilePanel" data-v="st" aria-haspopup="dialog"><span class="service-art service-store-art"><span class="service-store-marks">${stores.slice(0,3).map(s=>smark(s)).join('')||I.pin}</span></span><b>Магазины</b></button>
+   <button class="profile-service service-compact tap" data-personal="appearance-open" aria-haspopup="dialog"><span class="service-art">${art('appearance')}</span><b>Оформление</b></button>
+  </div>
+  <button class="profile-service service-purchases service-wide tap" data-plus="open" aria-haspopup="dialog"><span class="service-art"><span class="service-copy"><b>Мои покупки</b><small>${TabiPlans.has('savedProducts')?'Списки':'TOBI Плюс'}</small></span>${art('groceries')}</span></button>
+  ${action('pan','Кухня','И запасы','pantry','service-pantry service-tall')}
+  <div class="service-pair service-food">
+   <button class="profile-service service-compact tap" data-act="profilePanel" data-v="eat" aria-haspopup="dialog"><span class="service-art service-menu-art"><strong>${S.days}</strong><small>${plural(S.days,'день меню','дня меню','дней меню')}</small></span><b>Что едите</b></button>
+   <button class="profile-service service-compact tap" data-act="profilePanel" data-v="taste" aria-haspopup="dialog"><span class="service-art">${art('bowl')}</span><b>Вкусы</b></button>
+  </div>
+ </div>
+ ${TabiPlans.shopping().length?'<button class="btn soft" data-plan="basic-list">Мой список продуктов</button>':''}
+ <div class="profile-utilities">
+  <button class="profile-utility tap" data-quick="widgets">${I.widgets}<span>Виджет iPhone<small>TOBI Плюс</small></span>${I.chev}</button>
+  ${standalone()?'':`<button class="profile-utility tap" data-act="install">${I.install}<span>На экран телефона<small>Сохранённое меню офлайн</small></span>${I.chev}</button>`}
+  <button class="profile-utility tap" data-act="wizard">${I.restart}<span>Настроить заново</span>${I.chev}</button>
+ </div>
+ </div>`;
 }
 
 /* ------------------------------ шторки ------------------------------ */
@@ -1341,8 +1353,9 @@ function openSheet(html){
   document.body.style.overflow='hidden';
 }
 function closeSheet(){
+  const refreshProfile=!!$('#profile-settings-body')&&WIZ==null&&S.tab==='profile';
   const sh=$('#layer .sheet');
-  if(sh){sh.classList.add('out');sheetOut(()=>{if(sh.isConnected)sh.remove()})}
+  if(sh){sh.classList.add('out');sheetOut(()=>{if(sh.isConnected)sh.remove();if(refreshProfile&&!$('#layer .sheet:not(.out)'))render(true)})}
   document.body.classList.remove('sheet-on');
   document.body.style.overflow='';
 }
@@ -1601,6 +1614,7 @@ function render(keepScroll){ resub();
   if(typeof ShoppingPlus!=='undefined')ShoppingPlus.checkPrices();
 }
 function rerenderBody(){ // перерисовать текущий экран/шаг без прыжка прокрутки
+  const profileBody=$('#profile-settings-body');if(profileBody){const panel=PROFILE_PANELS[profileBody.dataset.panel];if(panel){morph(profileBody,panel[1]());bindInputs();afterRender(profileBody);if(WIZ==null&&S.tab==='profile')render(true)}return}
   if(WIZ!=null&&WPV)render();
   else if(WIZ!=null){const w=$('.wiz'),y=w?w.scrollTop:0;morph($('#wbody'),WSTEPS[WIZ].b());bindInputs();afterRender($('#wbody'));if(w)w.scrollTop=y}
   else render(true);
@@ -1660,7 +1674,8 @@ const A={
   recipesMore:()=>{const key=recipePageKey(),box=$('#rbox'),before=layoutBefore(box),count=box.querySelectorAll('.rc').length,y=scrollY;RECIPE_PAGES.set(key,(RECIPE_PAGES.get(key)||12)+24);if(RECIPE_PAGES.size>32)RECIPE_PAGES.delete(RECIPE_PAGES.keys().next().value);rRefresh();scrollTo(0,y);playLayout(before);fadeIn([...box.querySelectorAll('.rc')].slice(count))},
   favoriteMore:()=>{FAV_EXPANDED=!FAV_EXPANDED;$('#favoriteChoices').innerHTML=favoriteChoices()},
   // #BUDGET_SHORTCUT — сразу открываем нужную настройку, без поиска в профиле.
-  editBudget:()=>{S.tab='profile';Object.keys(DK).forEach(k=>{if(k.startsWith('p:'))delete DK[k]});DK['p:bud']=true;save();render();requestAnimationFrame(()=>document.querySelector('[data-k="p:bud"]')?.scrollIntoView({block:'start',behavior:CALM.matches?'instant':'smooth'}))},
+  profilePanel:a=>sheetProfilePanel(a.dataset.v),
+  editBudget:()=>{S.tab='profile';save();render();sheetProfilePanel('bud')},
   completeMenu:()=>{if(!reconcileBudgetPlan())toast('Изменились параметры меню. Проверьте настройки перед пересборкой.');render(true)},
   basketMore:()=>sheetBasketMore(),
   basketSettings:()=>sheetBasketSettings(),
