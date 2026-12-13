@@ -1,0 +1,133 @@
+/* Phone layout is a composition, not a scaled-down desktop screen. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media(max-width:680px),(max-width:1024px) and (hover:none) and (pointer:coarse){
+ :root{--phone-gutter:16px}
+ html[data-theme] #app.app{width:100%;max-width:680px;min-width:0;padding:calc(env(safe-area-inset-top) + 16px) var(--phone-gutter) calc(env(safe-area-inset-bottom) + 112px)}
+ #app .screen{min-width:0;max-width:100%}
+ #app .home-screen{display:block}
+ #app .top{gap:12px;margin-bottom:20px;align-items:center}
+ #app .top .who{min-width:0;flex:1}
+ #app .top .who span{font-size:13px;line-height:1.4}
+ #app .top .who>b{font-size:20px;line-height:1.3;letter-spacing:-.025em;white-space:normal}
+ #app .top>.ava{width:46px;height:46px;flex:none}
+ html[data-theme] :is(#app,#layer) :is(.field,input,textarea,select){font-size:16px;min-width:0;max-width:100%}
+ html[data-theme] :is(#app,#layer) :is(.btn,.scanner-primary){min-height:52px;font-size:16px;line-height:1.35;height:auto;padding-block:13px}
+ html[data-theme] :is(#app,#layer) .rb{min-width:44px;min-height:44px;flex-shrink:0}
+ #app .foot,#layer .foot{font-size:13px;line-height:1.55}
+ #app .h2{gap:12px;line-height:1.35;margin-top:24px}
+ html[data-theme] #app :is(.home-screen,.basket-screen) .balance-card.hero{padding:5px!important;border-radius:36px!important}
+ html[data-theme] #app .balance-card .balance-face{padding:16px 14px;border-radius:30px;min-height:0}
+ html[data-theme] #app .balance-card .balance-heading{gap:8px;align-items:center}
+ html[data-theme] #app .balance-card :is(.balance-heading .k,.basket-hero-head .k){font-size:13px!important;line-height:1.35;padding:5px 7px}
+ html[data-theme] #app .balance-card .balance-percent{font-size:11px;padding:6px 8px}
+ html[data-theme] #app .balance-card .balance-amount{margin-top:12px;padding:12px 8px}
+ html[data-theme] #app .balance-card .big{font-size:52px!important;letter-spacing:-.04em!important}
+ html[data-theme] #app .balance-card .balance-limit{font-size:14px}
+ html[data-theme] #app .balance-card :is(.home-budget-details,.basket-purchase-totals){margin-inline:10px!important}
+ html[data-theme] #app .balance-card :is(.home-budget-details,.basket-purchase-totals)>span{font-size:13px;min-height:44px;align-items:center;gap:12px}
+ html[data-theme] #app .balance-card :is(.home-budget-details,.basket-purchase-totals) b{font-size:15px;max-width:56%}
+ html[data-theme] #app .balance-basket .basket-hero-head{flex-wrap:wrap;row-gap:8px}
+ html[data-theme] #app .balance-basket .basket-hero-head .k{max-width:none;flex:1;min-width:0}
+ html[data-theme] #app .balance-basket .basket-saving{font-size:10px;max-width:45%}
+ html[data-theme] #app .balance-basket .basket-hero-more{width:36px;height:36px;min-width:36px;min-height:36px}
+ #app .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;overflow:visible;margin:16px 0;padding-inline:0;width:100%;max-width:100%}
+ #app .days .dchip{width:100%;min-width:0;min-height:64px;height:auto;padding:8px 0;font-size:12px}
+ #app .days .dchip b{font-size:21px}
+ html[data-theme] #app .seg button{min-height:46px;font-size:15px;line-height:1.3}
+ #app .meal{gap:12px;padding:12px;align-items:center}
+ #app .meal .dp{width:76px;height:86px;flex:none}
+ #app .meal .mn{font-size:16px;line-height:1.4;font-weight:650}
+ #app .meal .mm{font-size:13px;line-height:1.5}
+ #app .meal .atec{width:42px;height:44px;min-width:42px}
+ #app .recipes-screen .rgrid{grid-template-columns:minmax(0,1fr);gap:14px;grid-auto-rows:auto;align-items:start}
+ #app .recipes-screen .rc{padding:0;min-height:0;height:auto}
+ #app .recipes-screen .rc-open{display:grid;grid-template-columns:112px minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:14px;row-gap:8px;padding:10px;min-height:146px;width:100%;height:auto;flex:0 0 auto;align-content:start;text-align:left}
+ #app .recipes-screen .rc .rt{grid-column:1;grid-row:1/4;position:static;width:112px;height:126px;margin:0;border-radius:18px;object-fit:cover}
+ #app .recipes-screen .rc .rn{grid-column:2;grid-row:1;margin:0;min-height:0;font-size:16px;line-height:1.4;padding-right:40px;overflow-wrap:anywhere;-webkit-line-clamp:unset;display:block}
+ #app .recipes-screen .rc .rm{grid-column:2;grid-row:2;margin:0;gap:6px;flex-wrap:wrap;font-size:13px}
+ #app .recipes-screen .rc .rm b{font-size:15px}
+ #app .recipes-screen .rc .rk{grid-column:2;grid-row:3;font-size:13px;margin:0}
+ #app .recipes-screen .rc .kb{top:17px;left:16px;font-size:11px;max-width:100px}
+ #app .recipes-screen .rc .star{width:44px;height:44px;top:3px;right:3px;background:transparent;color:var(--ink2);box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+ #app .recipes-screen .rc .star.on{color:var(--accentText);background:var(--limeBg)}
+ #app .recipes-screen .recipe-filters{margin:16px 0 22px;padding-inline:0;max-width:100%;width:100%}
+ #app .recipes-screen .recipe-filters .pill{min-height:46px;padding:10px 15px;font-size:14px;flex-shrink:0}
+ #app .recipes-screen .recipe-count{font-size:14px}
+ #app .recipes-screen .rsearch input{font-size:16px;min-width:0}
+ #app .basket-settings-entry{min-height:64px;padding:13px 16px}
+ #app .basket-settings-entry :is(b,strong){font-size:15px}
+ #app .basket-settings-entry small{font-size:13px}
+ #app .it{gap:10px;padding-block:14px;align-items:center}
+ #app .it .nm{font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+ #app .it .nm>div{font-size:13px;line-height:1.4}
+ #app .it .chk{min-width:38px;min-height:42px}
+ #app .basket-list-heading{font-size:18px;gap:12px;margin-block:24px 12px}
+ #app .basket-list-heading .pill{font-size:14px;min-height:46px}
+ #app .health-workspace{display:block}
+ #app .health-scan-column{position:static}
+ html[data-theme] #app .scanner-hero{padding:20px;margin-top:0}
+ html[data-theme] #app .scanner-hero h1{font-size:27px;line-height:1.2}
+ html[data-theme] #app .scanner-hero>p{font-size:15px;line-height:1.5;margin:8px 0 12px}
+ #app .scan-plan-access{font-size:14px;min-height:48px}
+ #app .health-connections{padding:20px}
+ #app .health-connections p{font-size:15px;line-height:1.5}
+ #app .health-connections button small{font-size:13px}
+ #app .health-controls{gap:12px;margin-block:22px 18px}
+ #app .health-controls .mini{font-size:13px}
+ #app .health-macros :is(span,small){font-size:12px}
+ #app .health-week-nav{gap:8px;flex-wrap:wrap}
+ #app .health-week-range{font-size:13px;min-width:120px}
+ #app .health-week :is(button,b){font-size:12px}
+ #app .profile-services{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:192px 144px 192px 144px;grid-template-areas:"family budget" "stores appearance" "purchases pantry" "food taste";gap:16px}
+ #app .profile-services>.service-pair{display:contents}
+ #app .service-tools>.profile-service:first-child{grid-area:stores}
+ #app .service-tools>.profile-service:last-child{grid-area:appearance}
+ #app .service-food>.profile-service:first-child{grid-area:food}
+ #app .service-food>.profile-service:last-child{grid-area:taste}
+ #app .service-compact .service-art{height:112px;flex-basis:112px;border-radius:30px}
+ #app .service-compact>b{font-size:14px;line-height:1.35;overflow-wrap:normal}
+ #app .service-tall .service-copy{left:18px;top:18px}
+ #app .service-copy b{font-size:21px;line-height:1.15}
+ #app .service-copy small{font-size:14px;line-height:1.4}
+ #app .service-tall .service-image{height:74%;bottom:-7%;right:-10%}
+ #app .service-wide .service-copy{left:18px;top:18px;max-width:78%}
+ #app .service-wide .service-copy b{font-size:19px}
+ #app .service-budget .service-copy small{font-size:21px}
+ #app .service-wide .service-image{width:82%;height:78%;right:-12%;bottom:-8%}
+ #app .service-menu-art small{font-size:12px}
+ #app .profile-utility{min-height:76px;padding:16px 6px}
+ #app .profile-utility>span{font-size:16px}
+ #app .profile-utility small{font-size:13px;line-height:1.4}
+ #app .profile-screen .plan-profile-card{min-height:72px;margin-bottom:24px}
+ #app .profile-screen .plan-profile-card b{font-size:16px}
+ #app .profile-screen .plan-profile-card small{font-size:13px;line-height:1.4}
+ html[data-theme] #tabbar{bottom:calc(env(safe-area-inset-bottom) + 8px);padding:7px}
+ html[data-theme] #tabbar .tw{width:min(416px,calc(100vw - 32px));gap:3px}
+ html[data-theme] #tabbar .tab,html[data-theme] #tabbar .tab.on{height:60px}
+ html[data-theme] #tabbar .tab .tl{font-size:11px;line-height:15px}
+ html[data-theme] #layer .sheet{top:var(--tobi-viewport-offset,0px);bottom:auto;height:min(100dvh,var(--tobi-viewport-height,100dvh))}
+ html[data-theme] #layer .sheet .pnl{width:100%;max-width:600px;max-height:calc(min(100dvh,var(--tobi-viewport-height,100dvh)) - env(safe-area-inset-top) - 8px);padding:8px 18px calc(env(safe-area-inset-bottom) + 24px);overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-padding-bottom:28px}
+ #layer .pnl :is(.g2,.g3,.health-editor-grid){grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ #layer .pnl .lbl{font-size:15px;line-height:1.4;margin-top:18px}
+ #layer .pnl .shead{align-items:flex-start;gap:12px}
+ #layer .pnl .shead :is(h2,h2.lt){font-size:25px;line-height:1.25;overflow-wrap:anywhere}
+ #layer #plan-sheet .plan-options{grid-template-columns:minmax(0,1fr)}
+ #layer #plan-sheet .plan-option{padding:22px;margin-top:14px}
+ #layer #plan-sheet .plan-option h3{font-size:20px}
+ #layer #plan-sheet .plan-option :is(p,li){font-size:14px;line-height:1.5}
+ .wiz{top:var(--tobi-viewport-offset,0px);bottom:auto;height:min(100dvh,var(--tobi-viewport-height,100dvh))}
+ .wiz .wfoot{bottom:max(0px,calc(100dvh - var(--tobi-viewport-height,100dvh) - var(--tobi-viewport-offset,0px)))}
+ body.keyboard-open #tabbar{display:none!important}
+ body.keyboard-open #layer .sheet .pnl{padding-bottom:16px}
+}
+@media(max-width:375px){
+ :root{--phone-gutter:12px}
+ html[data-theme] #app .balance-card .big{font-size:46px!important}
+ #app .top .who>b{font-size:18px}
+ #app .profile-services{grid-template-rows:180px 140px 180px 140px;gap:14px}
+ #app .service-copy b{font-size:19px}
+ #app .health-controls{grid-template-columns:minmax(0,1fr)}
+ #app .recipes-screen .rc-open{grid-template-columns:96px minmax(0,1fr);column-gap:12px}
+ #app .recipes-screen .rc .rt{width:96px;height:122px}
+ #app .recipes-screen .rc .rn{padding-right:34px}
+}
