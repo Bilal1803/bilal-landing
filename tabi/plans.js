@@ -2,6 +2,7 @@
 window.TabiPlans=(()=>{
  'use strict';
  const config=window.TABI_PLAN_CONFIG,plans=config.plans;
+ const publicPlan=config.publicAccess?.plan==='maximum'?'maximum':null;
  const keys={state:'tabi_plan_state_v1',device:'tabi_scanner_device_v1',test:'tabi_plan_test_v1',shopping:'tabi_basic_shopping_v1'};
  const local=['localhost','127.0.0.1','[::1]','::1'].includes(location.hostname)||location.protocol==='file:';
  const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))||fallback}catch(e){return fallback}};
@@ -12,8 +13,9 @@ window.TabiPlans=(()=>{
   const testing=local&&test.enabled===true,source=testing?test:state;
   let id=Object.hasOwn(plans,source.plan)?source.plan:'free';
   if(!testing&&(!source.checkedAt||Date.now()-source.checkedAt>86400000||source.expiresAt&&Date.parse(source.expiresAt)<=Date.now()))id='free';
-  const plan=plans[id],used=source.period===period()?Math.max(0,Math.floor(Number(source.used)||0)):0,remaining=Math.max(0,plan.photoScans-used);
-  return {id,plan,used,remaining,period:period(),testing,code:state.code||'',enabled:testing||state.enabled===true,allowed:remaining>0&&(testing||state.enabled===true),resetAt:state.resetAt||'',expiresAt:state.expiresAt||null};
+  if(publicPlan&&!testing)id=publicPlan;
+  const plan=publicPlan&&!testing?{...plans[id],priceRub:0}:plans[id],used=source.period===period()?Math.max(0,Math.floor(Number(source.used)||0)):0,remaining=Math.max(0,plan.photoScans-used);
+  return {id,plan,used,remaining,period:period(),testing,code:state.code||'',enabled:testing||state.enabled===true,allowed:remaining>0&&(testing||state.enabled===true&&(!publicPlan||state.plan===publicPlan)),resetAt:state.resetAt||'',expiresAt:state.expiresAt||null};
  }
  const has=feature=>snapshot().plan.features[feature]===true;
  // #FREE_CORE — бесплатный каталог содержит все приёмы пищи, а не только первые завтраки.
@@ -43,6 +45,8 @@ window.TabiPlans=(()=>{
  function card(){const s=snapshot();return `<button class="plan-profile-card tap" data-plan="open"><span class="plan-card-icon">${I.star}</span><span><b data-plan-name>${esc(s.plan.name)}</b><small data-plan-quota>${summary()}</small></span><span class="plan-card-price">${s.plan.priceRub} ₽${s.plan.priceRub?'<small>/ мес.</small>':''}</span><span class="chev">${I.chev}</span></button>`}
  function offer(feature='menu'){const labels={planning:'Планирование до месяца',menu:'Меню на каждый день',budget:'Бюджет и подбор магазинов',catalog:'Все 300 рецептов',foodCalculation:'Расчёт КБЖУ по граммовке',iphoneWidgets:'Команды и виджеты iPhone'};return `<div class="plan-offer"><div><b>${labels[feature]||'Больше возможностей'}</b><span>Тариф «${esc(plans.medium.name)}» · ${plans.medium.priceRub} ₽/мес.</span></div><button class="pill tap" data-plan="open">Посмотреть</button></div>`}
  function show(reason=''){
+  if(publicPlan){const s=snapshot();openSheet(`<div id="plan-sheet"><div class="shead"><h2 class="lt">${esc(s.plan.name)}</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div><p class="plan-intro">Максимальный доступ открыт всем. Бесплатно, без подписки и списаний.</p><div class="plan-limit-note" role="status">${summary()} в этом месяце</div><p class="note">Все рецепты, меню до 30 дней и семья до 10 человек.</p><button class="btn soft" data-plan="refresh">Проверить доступ</button></div>`);return}
+
   const s=snapshot(),higher=s.id==='free'?'medium':s.id==='medium'?'maximum':null;
   const exhausted=s.plan.photoScans>0&&s.remaining===0;
   openSheet(`<div id="plan-sheet"><div class="shead"><h2 class="lt">Тарифы</h2><button class="rb" data-act="closeSheet" aria-label="Закрыть">${I.x}</button></div><p class="plan-intro">Больше удобства в ежедневных покупках.</p>${reason==='family'?`<p class="note">${familyLimit()===1?'Для семьи до 10 человек — платные тарифы. Участники сохранены.':'В одной семье — до 10 человек.'}</p>`:''}${reason==='planning'?'<p class="foot">На бесплатном тарифе можно составлять меню на неделю. Планирование до месяца доступно в платных тарифах.</p>':''}${reason==='scanner'?`<div class="plan-limit-note" role="status">${exhausted?'Фото на этот месяц закончились.':s.id==='free'?'Фото-скан доступен на платных тарифах.':'Не удалось подключить сканер. Попробуйте позже.'}</div><button class="btn soft" data-health="manual">Ввести блюдо и граммовку</button>${higher?`<button class="btn" data-plan="connect" data-id="${higher}">Перейти на «${esc(plans[higher].name)}»</button>`:''}`:''}<div class="plan-options" aria-label="Сравнение тарифов">${Object.entries(plans).map(([id,p])=>`<article class="plan-option ${id===s.id?'current':''} ${id==='medium'?'featured':''}">

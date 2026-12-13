@@ -90,5 +90,9 @@
     "l",
     "d",
     "s"
-  ]
+  ],
+  "publicAccess": {
+    "plan": "maximum",
+    "priceRub": 0
+  }
 }
